@@ -42,6 +42,28 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+
+  /*
+   * Brand accent: Classic Volt (#CEFF00). shadcn already uses --accent for neutral hover
+   * surfaces, so the brand color lives under --brand-*.
+   *   --brand            filled backgrounds (buttons, badges)
+   *   --brand-foreground text/icons on --brand (15.4:1)
+   *   --brand-ink        accent text, outlines and links on the page (light: olive, 5.8:1 on white,
+   *                      5.3:1 on muted; dark: the volt itself, 15–17:1)
+   *   --brand-soft       tinted surface for accent-secondary / ghost hover (ink on it: 5.3:1)
+   */
+  --brand: oklch(0.932 0.2277 122.6);
+  --brand-foreground: oklch(0.2 0.04 122);
+  --brand-ink: oklch(0.5 0.124 124);
+  --brand-soft: oklch(0.965 0.05 122);
+}
+
+/* Wide-gamut screens get a more vivid volt at the same lightness and hue. */
+@supports (color: color(display-p3 1 1 1)) {
+  :root {
+    --brand: oklch(0.932 0.2499 122.6);
+    --brand-ink: oklch(0.5 0.1449 124);
+  }
 }
 
 html {
@@ -144,6 +166,10 @@ textarea {
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-soft: var(--brand-soft);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -199,6 +225,9 @@ textarea {
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+
+  --brand-ink: var(--brand);
+  --brand-soft: color-mix(in oklch, var(--brand) 14%, var(--card));
 }
 
 @layer base {

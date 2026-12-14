@@ -31,6 +31,12 @@ const VARIANTS = {
   ghost: "ghost",
   danger: "destructive",
   link: "link",
+  // Brand accent (volt) versions
+  accent: "accent",
+  "accent-outline": "accent-outline",
+  "accent-secondary": "accent-secondary",
+  "accent-ghost": "accent-ghost",
+  "accent-link": "accent-link",
 } as const
 // Phones get 44px touch targets; desktop steps down to the preset's sizes.
 const SIZES = {
@@ -40,7 +46,7 @@ const SIZES = {
 } as const
 
 function buttonExtra(variant: keyof typeof VARIANTS, size: keyof typeof SIZES, extra?: string) {
-  return cx(variant === "link" ? "h-auto! px-0!" : SIZES[size].extra, "data-pending:opacity-70", extra)
+  return cx(variant === "link" || variant === "accent-link" ? "h-auto! px-0!" : SIZES[size].extra, "data-pending:opacity-70", extra)
 }
 
 /** Button classes for links and other elements that should look like a button. */

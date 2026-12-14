@@ -156,7 +156,7 @@ function Catalog() {
               </div>
               <div className="text-xl font-semibold tabular-nums">{formatMoney(total)}</div>
             </div>
-            <Link to="/checkout" className={buttonClass("primary", "lg")}>
+            <Link to="/checkout" className={buttonClass("accent", "lg")}>
               Review order
             </Link>
           </div>
@@ -214,7 +214,12 @@ function ProductCard({
                   onClick={() => setSelectedId(v.id)}
                   className={cx(
                     "relative h-10 min-w-14 rounded-3xl border px-3 text-sm font-medium tabular-nums",
-                    active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground",
+                    n > 0
+                      ? // In the order: accent outline (thicker when it's also the one being viewed)
+                        cx("border-brand-ink bg-card text-brand-ink", active && "ring-1 ring-brand-ink")
+                      : active
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-card text-foreground",
                     v.soldOut && !active && "text-muted-foreground line-through",
                   )}
                 >
@@ -223,7 +228,7 @@ function ProductCard({
                     <span
                       className={cx(
                         "absolute -top-2 -right-2 flex size-5 items-center justify-center rounded-full text-[11px] font-semibold",
-                        active ? "bg-card text-primary ring-1 ring-primary" : "bg-primary text-primary-foreground",
+                        "bg-brand text-brand-foreground ring-2 ring-card",
                       )}
                     >
                       {n}

@@ -18,6 +18,16 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
+        // Brand accent (volt) versions of each variant. Contrast is AA in light and dark.
+        accent:
+          "bg-brand text-brand-foreground hover:bg-[color-mix(in_oklch,var(--brand),black_8%)] focus-visible:border-brand-ink focus-visible:ring-brand/50",
+        "accent-outline":
+          "border-brand-ink bg-transparent text-brand-ink hover:bg-brand-soft aria-expanded:bg-brand-soft focus-visible:ring-brand/40",
+        "accent-secondary":
+          "bg-brand-soft text-brand-ink hover:bg-[color-mix(in_oklch,var(--brand-soft),var(--brand-ink)_10%)] aria-expanded:bg-brand-soft focus-visible:ring-brand/40",
+        "accent-ghost":
+          "text-brand-ink hover:bg-brand-soft aria-expanded:bg-brand-soft focus-visible:ring-brand/40",
+        "accent-link": "text-brand-ink underline-offset-4 hover:underline",
       },
       size: {
         default:
