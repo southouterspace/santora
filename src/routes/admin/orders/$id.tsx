@@ -51,7 +51,7 @@ function AdminOrderPage() {
         <StatusBadge status={o.status} />
       </div>
 
-      <div className="card mb-4 flex flex-wrap gap-2 p-3">
+      <div className="card mb-4 flex flex-col gap-2 p-3 *:w-full sm:flex-row sm:flex-wrap sm:*:w-auto">
         {o.status === "awaiting_payment" ? <Btn onClick={() => setConfirm("paid")}>Mark paid</Btn> : null}
         {o.status === "paid" || o.status === "awaiting_payment" ? (
           <Btn variant={o.status === "paid" ? "primary" : "secondary"} onClick={() => setTrackingOpen(true)}>
@@ -65,12 +65,12 @@ function AdminOrderPage() {
           </Btn>
         ) : null}
         {o.status !== "cancelled" && o.status !== "refunded" ? (
-          <Btn variant="ghost" className="text-destructive" onClick={() => setConfirm("cancelled")}>
+          <Btn variant="danger" onClick={() => setConfirm("cancelled")}>
             Cancel order
           </Btn>
         ) : null}
         {o.paidAt && o.status !== "refunded" ? (
-          <Btn variant="ghost" onClick={() => setConfirm("refunded")}>
+          <Btn variant="secondary" onClick={() => setConfirm("refunded")}>
             Refund in full
           </Btn>
         ) : null}
@@ -80,7 +80,7 @@ function AdminOrderPage() {
           </Btn>
         ) : null}
         {o.status === "paid" ? (
-          <Btn variant="ghost" onClick={() => setConfirm("awaiting_payment")}>
+          <Btn variant="secondary" onClick={() => setConfirm("awaiting_payment")}>
             Undo paid
           </Btn>
         ) : null}
@@ -406,21 +406,22 @@ function MoneyForm({ order: o, onSaved }: { order: OrderT; onSaved: () => void }
     >
       <h2 className="font-semibold">Costs, refunds & notes</h2>
       {error ? <Alert>{error}</Alert> : null}
-      <div className="grid grid-cols-2 gap-3">
-        <TextField label="Shipping you paid ($)" name="shippingCost" inputMode="decimal" defaultValue={centsToInput(o.shippingCostCents)} />
-        <TextField label="Refunded ($)" name="refund" inputMode="decimal" defaultValue={centsToInput(o.refundCents)} description="Partial refunds" />
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <TextField label="Shipping Cost" name="shippingCost" inputMode="decimal" defaultValue={centsToInput(o.shippingCostCents)} />
+        <TextField label="Partial Refund" name="refund" inputMode="decimal" defaultValue={centsToInput(o.refundCents)} />
       </div>
-      <div className="grid grid-cols-2 gap-3">
-        <TextField label="Delivery status (manual)" name="trackingStatus" defaultValue={o.trackingStatus ?? ""} placeholder="In transit" />
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <TextField label="Delivery Status" name="trackingStatus" defaultValue={o.trackingStatus ?? ""} placeholder="In transit" />
         <TextField
-          label="ETA (manual)"
+          label="ETA"
           name="trackingEta"
           type="date"
+          inputClassName="min-w-0 appearance-none"
           defaultValue={o.trackingEta ? new Date(o.trackingEta).toISOString().slice(0, 10) : ""}
         />
       </div>
       <TextAreaField label="Private note" name="adminNote" defaultValue={o.adminNote ?? ""} rows={2} />
-      <Btn type="submit" variant="secondary">
+      <Btn type="submit" variant="secondary" className="w-full sm:w-auto">
         Save
       </Btn>
     </form>
