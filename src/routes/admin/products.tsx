@@ -114,7 +114,7 @@ function ProductsPage() {
                     </div>
                     <div className="shrink-0 text-right text-sm">
                       <div className="font-semibold tabular-nums">{formatMoney(p.listPriceCents)}</div>
-                      <div className={cx("text-xs tabular-nums", p.costCents === null ? "text-amber-700" : "text-muted-foreground")}>
+                      <div className={cx("text-xs tabular-nums", p.costCents === null ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground")}>
                         {p.costCents === null ? "No cost" : `Cost ${formatMoney(p.costCents)} · ${formatPercent(margin ?? 0, 0)}`}
                       </div>
                     </div>

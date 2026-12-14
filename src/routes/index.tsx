@@ -122,7 +122,7 @@ function Catalog() {
       </div>
 
       {hasSpecial ? (
-        <p className="mb-2 text-sm text-emerald-700">Your account pricing is applied below.</p>
+        <p className="mb-2 text-sm text-emerald-700 dark:text-emerald-300">Your account pricing is applied below.</p>
       ) : null}
 
       {filtered.length === 0 ? (
@@ -242,7 +242,7 @@ function ProductCard({
             <span className="ml-2 text-muted-foreground tabular-nums line-through">{formatMoney(p.listPriceCents)}</span>
           ) : null}
           {p.soldOut ? <span className="ml-2 font-medium text-destructive">Sold out</span> : null}
-          {!p.soldOut && p.stock !== null && p.stock <= 5 ? <span className="ml-2 text-amber-700">Only {p.stock} left</span> : null}
+          {!p.soldOut && p.stock !== null && p.stock <= 5 ? <span className="ml-2 text-amber-700 dark:text-amber-300">Only {p.stock} left</span> : null}
         </div>
         {canOrder ? (
           <QtyInput

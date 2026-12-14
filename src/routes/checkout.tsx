@@ -143,8 +143,8 @@ function CheckoutPage() {
           )}
         </form>
         {cart.code && quote?.codeMessage ? <p className="mt-2 text-sm text-destructive">{quote.codeMessage}</p> : null}
-        {cart.code && q?.discountNote ? <p className="mt-2 text-sm text-amber-700">{DISCOUNT_NOTES[q.discountNote]}</p> : null}
-        {q?.discountCode ? <p className="mt-2 text-sm text-emerald-700">Code {q.discountCode} applied.</p> : null}
+        {cart.code && q?.discountNote ? <p className="mt-2 text-sm text-amber-700 dark:text-amber-300">{DISCOUNT_NOTES[q.discountNote]}</p> : null}
+        {q?.discountCode ? <p className="mt-2 text-sm text-emerald-700 dark:text-emerald-300">Code {q.discountCode} applied.</p> : null}
       </section>
 
       <form
@@ -231,7 +231,7 @@ function CheckoutPage() {
               <Row label="List price" value={<span className="text-muted-foreground line-through">{formatMoney(q.listSubtotalCents)}</span>} />
             ) : null}
             <Row label="Subtotal" value={formatMoney(q?.subtotalCents)} />
-            {q?.discountCents ? <Row label={`Discount (${q.discountCode})`} value={`−${formatMoney(q.discountCents)}`} className="text-emerald-700" /> : null}
+            {q?.discountCents ? <Row label={`Discount (${q.discountCode})`} value={`−${formatMoney(q.discountCents)}`} className="text-emerald-700 dark:text-emerald-300" /> : null}
             {quote && quote.shippingMode !== "none" ? (
               <Row label="Shipping" value={q?.shippingCents ? formatMoney(q.shippingCents) : "Free"} />
             ) : null}

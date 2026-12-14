@@ -470,15 +470,15 @@ export function SelectionBar({ count, onClear, children }: { count: number; onCl
 // ---------- Small display pieces ----------
 
 const STATUS_STYLE: Record<string, string> = {
-  awaiting_payment: "bg-amber-100 text-amber-800",
-  paid: "bg-blue-100 text-blue-800",
-  shipped: "bg-indigo-100 text-indigo-800",
-  delivered: "bg-emerald-100 text-emerald-800",
+  awaiting_payment: "bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300",
+  paid: "bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-300",
+  shipped: "bg-indigo-100 dark:bg-indigo-900/40 text-indigo-800 dark:text-indigo-300",
+  delivered: "bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300",
   cancelled: "bg-muted text-muted-foreground",
   refunded: "bg-muted text-muted-foreground",
-  active: "bg-emerald-100 text-emerald-800",
-  invited: "bg-blue-100 text-blue-800",
-  pending: "bg-amber-100 text-amber-800",
+  active: "bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300",
+  invited: "bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-300",
+  pending: "bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300",
   disabled: "bg-muted text-muted-foreground",
 }
 
@@ -517,10 +517,10 @@ export function PageHeader({ title, description, actions }: { title: ReactNode; 
 
 export function Alert({ tone = "error", children }: { tone?: "error" | "info" | "success" | "warning"; children: ReactNode }) {
   const styles = {
-    error: "border-red-200 bg-red-50 text-destructive",
-    info: "border-blue-200 bg-blue-50 text-blue-900",
-    success: "border-emerald-200 bg-emerald-50 text-emerald-900",
-    warning: "border-amber-200 bg-amber-50 text-amber-900",
+    error: "border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/50 text-destructive",
+    info: "border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/50 text-blue-900 dark:text-blue-300",
+    success: "border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-300",
+    warning: "border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-300",
   }
   return (
     <AlertBox role={tone === "error" ? "alert" : "status"} className={styles[tone]}>

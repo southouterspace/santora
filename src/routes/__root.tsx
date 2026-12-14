@@ -12,6 +12,8 @@ import { useEffect, useState, type ReactNode } from "react"
 import { Btn, Modal, Sheet, Toasts, cx } from "~/components/ui"
 import { CartProvider, useCart } from "~/lib/cart"
 import { authClient } from "~/lib/auth-client"
+import { themeBootScript, useTheme, type ThemeChoice } from "~/lib/theme"
+import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react"
 import { confirmAge, getViewer } from "~/server/fns/session"
 import appCss from "~/styles.css?url"
 
@@ -75,8 +77,13 @@ function StorefrontGate({ children }: { children: ReactNode }) {
     return (
       <>
         {preview ? (
-          <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-sm text-amber-900">
-            Preview: the shop is hidden from customers until the storefront is turned on.
+          <div className="mx-auto max-w-3xl px-4 pt-4">
+            <div
+              title="The shop is hidden from customers until the storefront is turned on."
+              className="rounded-3xl border border-amber-200 bg-amber-50 px-4 py-2 text-center text-sm font-medium text-amber-900 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-300"
+            >
+              Preview Mode
+            </div>
           </div>
         ) : null}
         {children}
@@ -98,8 +105,10 @@ function StorefrontGate({ children }: { children: ReactNode }) {
 
 function RootDocument({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        {/* Sets light/dark before first paint so there is no flash of the wrong theme. */}
+        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
         <HeadContent />
       </head>
       <body>
@@ -163,27 +172,22 @@ function SiteHeader() {
               Sign in
             </Link>
           )}
+          <ThemeSwitch compact />
         </nav>
         <div className="flex items-center gap-1 sm:hidden">
           {isAdmin ? <AdminLink /> : null}
           {user && count > 0 && !inAdmin ? (
-            <Link to="/checkout" className="rounded-full bg-primary px-3 py-1.5 text-sm font-medium text-white">
+            <Link to="/checkout" className="rounded-full bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground">
               Cart · {count}
             </Link>
           ) : null}
-          {user ? (
-            <button
-              type="button"
-              onClick={() => setMenuOpen(true)}
-              className="flex h-10 items-center rounded-2xl px-3 text-sm font-medium text-muted-foreground hover:bg-muted"
-            >
-              Menu
-            </button>
-          ) : (
-            <Link to="/login" className="rounded-2xl px-3 py-2 text-sm font-medium text-primary">
-              Sign in
-            </Link>
-          )}
+          <button
+            type="button"
+            onClick={() => setMenuOpen(true)}
+            className="flex h-10 items-center rounded-2xl px-3 text-sm font-medium text-muted-foreground hover:bg-muted"
+          >
+            Menu
+          </button>
         </div>
       </div>
       <Sheet open={menuOpen} onOpenChange={setMenuOpen} title={user?.name || user?.email || "Menu"}>
@@ -193,19 +197,64 @@ function SiteHeader() {
               key={l.to}
               to={l.to}
               onClick={() => setMenuOpen(false)}
-              className="border-b border-border py-3.5 text-base"
+              className="py-3.5 text-base"
               activeProps={{ className: "font-semibold" }}
               activeOptions={{ exact: l.to === "/" }}
             >
               {l.label}
             </Link>
           ))}
-          <button type="button" onClick={signOut} className="py-3.5 text-left text-base text-destructive">
-            Sign out
-          </button>
+          {user ? null : (
+            <Link to="/login" onClick={() => setMenuOpen(false)} className="py-3.5 text-base">
+              Sign in
+            </Link>
+          )}
+          <div className="flex items-center justify-between gap-3 py-3">
+            <span className="text-base">Theme</span>
+            <ThemeSwitch />
+          </div>
+          {user ? (
+            <button type="button" onClick={signOut} className="py-3.5 text-left text-base text-destructive">
+              Sign out
+            </button>
+          ) : null}
         </nav>
       </Sheet>
     </header>
+  )
+}
+
+const THEMES: Array<{ value: ThemeChoice; label: string; Icon: typeof SunIcon }> = [
+  { value: "light", label: "Light", Icon: SunIcon },
+  { value: "dark", label: "Dark", Icon: MoonIcon },
+  { value: "system", label: "System", Icon: MonitorIcon },
+]
+
+/** Light / Dark / System. Compact shows icons only (desktop header). */
+function ThemeSwitch({ compact = false }: { compact?: boolean }) {
+  const [theme, setTheme] = useTheme()
+  return (
+    <div role="radiogroup" aria-label="Theme" className="inline-flex rounded-full bg-muted p-0.5">
+      {THEMES.map(({ value, label, Icon }) => (
+        <button
+          key={value}
+          type="button"
+          role="radio"
+          aria-checked={theme === value}
+          aria-label={label}
+          title={label}
+          onClick={() => setTheme(value)}
+          className={cx(
+            "flex items-center gap-1.5 rounded-full text-sm text-muted-foreground transition-colors",
+            compact ? "size-8 justify-center" : "h-9 px-3",
+            theme === value && "bg-background text-foreground shadow-sm",
+          )}
+        >
+          <Icon className="size-4" />
+          {compact ? null : <span>{label}</span>}
+        </button>
+      ))}
+    </div>
   )
 }
 
@@ -213,7 +262,7 @@ function AdminLink() {
   return (
     <Link
       to="/admin"
-      className="rounded-full bg-primary px-3 py-1.5 text-sm font-medium text-white hover:bg-primary/80"
+      className="rounded-full bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/80"
       activeProps={{ "aria-current": "page" }}
     >
       Admin

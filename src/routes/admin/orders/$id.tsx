@@ -100,7 +100,7 @@ function AdminOrderPage() {
                       {i.quantity} × {formatMoney(i.unitPriceCents)}
                       {i.unitPriceCents !== i.listPriceCents ? <span className="ml-1 line-through">{formatMoney(i.listPriceCents)}</span> : null}
                       {" · cost "}
-                      {i.unitCostCents === null ? <span className="text-amber-700">not set</span> : formatMoney(i.unitCostCents)}
+                      {i.unitCostCents === null ? <span className="text-amber-700 dark:text-amber-300">not set</span> : formatMoney(i.unitCostCents)}
                     </div>
                   </div>
                   <div className="font-medium tabular-nums">{formatMoney(i.unitPriceCents * i.quantity)}</div>
@@ -147,7 +147,7 @@ function AdminOrderPage() {
                 {formatMoney(profit.profit)} {profit.revenue > 0 ? <span className="font-normal text-muted-foreground">({formatPercent((profit.profit / profit.revenue) * 100)})</span> : null}
               </dd>
             </dl>
-            {missingCost ? <p className="mt-2 text-xs text-amber-700">Some items had no cost when ordered, so profit is overstated.</p> : null}
+            {missingCost ? <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">Some items had no cost when ordered, so profit is overstated.</p> : null}
             {!o.paidAt ? <p className="mt-2 text-xs text-muted-foreground">Counts toward the dashboard once marked paid.</p> : null}
           </section>
 
