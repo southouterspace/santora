@@ -31,6 +31,8 @@ NODE_PATH=$(npm root -g) node scripts/smoke.mjs   # phone-size end-to-end run ag
 
 ## Deploy to Cloudflare
 
+Production runs at https://santora.southouterspace.workers.dev. Cloudflare Workers Builds watches `main`: every push runs `npm ci && npm run build`, applies new D1 migrations, and deploys. The steps below are only for setting it up from scratch.
+
 ```sh
 npx wrangler d1 create santora-db         # paste the printed database_id into wrangler.jsonc
 npm run db:migrate:remote

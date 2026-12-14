@@ -12,14 +12,13 @@
     {
       "binding": "DB",
       "database_name": "santora-db",
-      // Replace with the id printed by `wrangler d1 create santora-db`.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "d481bc23-2061-4b7e-9462-e3df76ef003d",
       "migrations_dir": "drizzle"
     }
   ],
   "vars": {
-    // Public URL of the site, used in emailed links. Override per environment.
-    "APP_URL": "http://localhost:3000",
+    // Public URL of the site, used in emailed links and passkeys. .dev.vars overrides it locally.
+    "APP_URL": "https://santora.southouterspace.workers.dev",
     // "log" prints emails to the Worker log. Set to "resend" and add the RESEND_API_KEY secret to send real email.
     "EMAIL_PROVIDER": "log",
     "EMAIL_FROM": "Santora Health Supps <orders@example.com>",
