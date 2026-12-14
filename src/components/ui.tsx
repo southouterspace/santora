@@ -418,7 +418,7 @@ export function DockedSheet({ open, label, children }: { open: boolean; label: s
         initialFocus="none"
         finalFocus="none"
         aria-label={label}
-        className="docked-sheet pb-safe z-30 mx-auto w-full max-w-2xl rounded-t-4xl border-0 data-[side=bottom]:border-t-0 bg-card bg-clip-border px-4 pt-4 text-base text-card-foreground shadow-[0_-4px_16px_rgba(0,0,0,0.06)] sm:rounded-t-4xl dark:shadow-none"
+        className="docked-sheet pb-safe z-30 mx-auto w-full max-w-2xl rounded-t-4xl px-4 pt-[15px] text-base"
       >
         {children}
       </SheetContent>
