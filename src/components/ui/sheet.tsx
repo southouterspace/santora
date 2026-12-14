@@ -43,6 +43,7 @@ function SheetContent({
   children,
   side = "right",
   showCloseButton = true,
+  overlay = true,
   ...props
 }: Omit<
   React.ComponentProps<typeof SheetPrimitive.DialogContent>,
@@ -52,10 +53,12 @@ function SheetContent({
 } & {
   side?: "top" | "right" | "bottom" | "left"
   showCloseButton?: boolean
+  /** Dim the page behind the sheet. Off for a docked, non-modal sheet. */
+  overlay?: boolean
 }) {
   return (
     <>
-      <SheetOverlay />
+      {overlay ? <SheetOverlay /> : null}
       <SheetPrimitive.DialogContent
         data-side={side}
         className={cn(

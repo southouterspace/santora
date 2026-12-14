@@ -402,6 +402,30 @@ export function Sheet({
   )
 }
 
+/**
+ * A bottom sheet docked over the page: same component and slide-up animation as Sheet, but
+ * non-modal (no overlay, the page stays scrollable and usable), no close button, and it can't be
+ * swiped or tapped away. It slides in when `open` turns true and out when it turns false.
+ */
+export function DockedSheet({ open, label, children }: { open: boolean; label: string; children: ReactNode }) {
+  useBottomBarCanvas(open)
+  return (
+    <SheetRoot open={open} modal={false} dismissible={false} closeOnOutsidePress={false} onOpenChange={() => {}}>
+      <SheetContent
+        side="bottom"
+        overlay={false}
+        showCloseButton={false}
+        initialFocus="none"
+        finalFocus="none"
+        aria-label={label}
+        className="pb-safe z-30 mx-auto w-full max-w-2xl rounded-t-4xl border-x border-border bg-card px-4 pt-3 text-base text-card-foreground shadow-[0_-4px_16px_rgba(0,0,0,0.06)] sm:rounded-t-4xl"
+      >
+        {children}
+      </SheetContent>
+    </SheetRoot>
+  )
+}
+
 export function Modal({
   open,
   onOpenChange,
@@ -476,20 +500,25 @@ export function SelectAllRow({
 }
 
 let bottomBars = 0
-/**
- * Bar pinned to the bottom of the screen. While one is showing, the page's canvas takes the bar's
- * color, so the area under it (the home-indicator zone and Safari's toolbar on iOS) matches the bar
- * instead of showing the darker page background.
- */
-export function BottomBar({ className, children }: { className?: string; children: ReactNode }) {
+/** While `on`, the page canvas takes the bar color so the zone under a bottom bar matches it. */
+function useBottomBarCanvas(on: boolean) {
   useEffect(() => {
+    if (!on) return
     bottomBars++
     document.documentElement.classList.add("has-bottom-bar")
     return () => {
       bottomBars--
       if (bottomBars === 0) document.documentElement.classList.remove("has-bottom-bar")
     }
-  }, [])
+  }, [on])
+}
+/**
+ * Bar pinned to the bottom of the screen. While one is showing, the page's canvas takes the bar's
+ * color, so the area under it (the home-indicator zone and Safari's toolbar on iOS) matches the bar
+ * instead of showing the darker page background.
+ */
+export function BottomBar({ className, children }: { className?: string; children: ReactNode }) {
+  useBottomBarCanvas(true)
   return (
     <div className={cx("pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card px-4 pt-3", className)}>{children}</div>
   )

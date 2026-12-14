@@ -1,8 +1,8 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router"
 import { SearchIcon, XIcon } from "lucide-react"
-import { useDeferredValue, useMemo, useState } from "react"
+import { useDeferredValue, useMemo, useRef, useState } from "react"
 import { TrustBadges } from "~/components/badges"
-import { BottomBar, QtyInput, buttonClass, cx } from "~/components/ui"
+import { DockedSheet, QtyInput, buttonClass, cx } from "~/components/ui"
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "~/components/ui/input-group"
 import { useCart } from "~/lib/cart"
 import { formatMoney } from "~/lib/money"
@@ -77,6 +77,11 @@ function Catalog() {
   )
 
   const total = products.reduce((s, p) => s + (quantities[p.id] ?? 0) * p.priceCents, 0)
+  const barOpen = canOrder && count > 0
+  // Keep the last totals on the bar while it slides away after the cart empties.
+  const lastShown = useRef({ count, total })
+  if (barOpen) lastShown.current = { count, total }
+  const shown = barOpen ? { count, total } : lastShown.current
   const hasSpecial = products.some((p) => p.priceCents < p.listPriceCents)
 
   return (
@@ -146,22 +151,20 @@ function Catalog() {
 
       {!(canOrder && count > 0) ? <div aria-hidden="true" className="page-fade-b fixed inset-x-0 bottom-0 z-20" /> : null}
 
-      {canOrder && count > 0 ? (
-        <BottomBar>
-          <div aria-hidden="true" className="page-fade-b absolute inset-x-0 bottom-full" />
-          <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
-            <div>
-              <div className="text-xs text-muted-foreground">
-                {count} item{count === 1 ? "" : "s"}
-              </div>
-              <div className="text-xl font-semibold tabular-nums">{formatMoney(total)}</div>
+      <DockedSheet open={barOpen} label="Your order">
+        <div aria-hidden="true" className="page-fade-b absolute inset-x-0 bottom-full" />
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <div className="text-xs text-muted-foreground">
+              {shown.count} item{shown.count === 1 ? "" : "s"}
             </div>
-            <Link to="/checkout" className={buttonClass("accent", "lg")}>
-              Review order
-            </Link>
+            <div className="text-xl font-semibold tabular-nums">{formatMoney(shown.total)}</div>
           </div>
-        </BottomBar>
-      ) : null}
+          <Link to="/checkout" className={buttonClass("accent", "lg")}>
+            Review order
+          </Link>
+        </div>
+      </DockedSheet>
     </div>
   )
 }
