@@ -19,7 +19,7 @@ function AccountPage() {
   const [pwError, setPwError] = useState<string | null>(null)
 
   return (
-    <div className="mx-auto max-w-xl px-4 py-6">
+    <div className="page mx-auto max-w-xl px-4 pt-6 pb-16">
       <PageHeader title="Account" description={a.email} />
       {viewer.flags.passkeys ? <Passkeys /> : null}
       <form
@@ -98,7 +98,7 @@ function Passkeys() {
 
   return (
     <section id="passkeys" className="card mb-4 flex scroll-mt-20 flex-col gap-4 p-4">
-      <div>
+      <div className="flex flex-col gap-1">
         <h2 className="text-lg font-semibold">Passkeys</h2>
         <p className="text-sm text-muted-foreground">Sign in with Face ID, Touch ID or your phone's screen lock instead of a password.</p>
       </div>

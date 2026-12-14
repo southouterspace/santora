@@ -80,42 +80,57 @@ function CustomersPage() {
         </section>
       ) : null}
 
-      <Input type="search" aria-label="Search customers" placeholder="Search by name, email or phone" value={query} onValueChange={setQuery} className="mb-3 h-11 text-base sm:h-10" />
+      <div className="flex flex-col gap-3">
+        <Input
+          type="search"
+          aria-label="Search customers"
+          placeholder="Search by name, email or phone"
+          value={query}
+          onValueChange={setQuery}
+          className="h-11 text-base sm:h-10"
+        />
 
-      {filtered.length === 0 ? (
-        <div className="card p-8 text-center text-muted-foreground">{customers.length ? "No matches." : "No customers yet. Invite your first one."}</div>
-      ) : (
-        <ul className="card divide-y divide-border/60">
-          {filtered.map((c) => {
-            const pricing =
-              c.percentOff != null
-                ? `${formatPercent(c.percentOff)} off`
-                : c.tierName
-                  ? `${c.tierName} (${formatPercent(c.tierPercentOff ?? 0)} off)`
-                  : "List price"
-            return (
-              <li key={c.id}>
-                <Link to="/admin/customers/$id" params={{ id: String(c.id) }} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-muted">
-                  <div className="min-w-0">
-                    <div className="truncate font-medium">{c.name || c.email}</div>
-                    <div className="truncate text-sm text-muted-foreground">{c.email}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {pricing}
-                      {c.overrides ? ` · ${c.overrides} custom price${c.overrides === 1 ? "" : "s"}` : ""}
+        {filtered.length === 0 ? (
+          <div className="card p-8 text-center text-muted-foreground">
+            {customers.length ? "No matches." : "No customers yet. Invite your first one."}
+          </div>
+        ) : (
+          <ul className="card divide-y divide-border/60">
+            {filtered.map((c) => {
+              const pricing =
+                c.percentOff != null
+                  ? `${formatPercent(c.percentOff)} off`
+                  : c.tierName
+                    ? `${c.tierName} (${formatPercent(c.tierPercentOff ?? 0)} off)`
+                    : "List price"
+              return (
+                <li key={c.id}>
+                  <Link
+                    to="/admin/customers/$id"
+                    params={{ id: String(c.id) }}
+                    className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-muted"
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate font-medium">{c.name || c.email}</div>
+                      <div className="truncate text-sm text-muted-foreground">{c.email}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {pricing}
+                        {c.overrides ? ` · ${c.overrides} custom price${c.overrides === 1 ? "" : "s"}` : ""}
+                      </div>
                     </div>
-                  </div>
-                  <div className="flex shrink-0 flex-col items-end gap-1">
-                    <StatusBadge status={c.status} />
-                    <span className="text-xs text-muted-foreground tabular-nums">
-                      {c.orders} order{c.orders === 1 ? "" : "s"} · {formatMoney(c.spentCents)}
-                    </span>
-                  </div>
-                </Link>
-              </li>
-            )
-          })}
-        </ul>
-      )}
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      <StatusBadge status={c.status} />
+                      <span className="text-xs text-muted-foreground tabular-nums">
+                        {c.orders} order{c.orders === 1 ? "" : "s"} · {formatMoney(c.spentCents)}
+                      </span>
+                    </div>
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </div>
 
       <InviteSheet open={inviteOpen} tiers={tiers} onClose={() => setInviteOpen(false)} onDone={() => router.invalidate()} />
       <TiersSheet open={tiersOpen} tiers={tiers} onClose={() => setTiersOpen(false)} onChange={() => router.invalidate()} />
@@ -127,7 +142,11 @@ function InviteSheet({ open, tiers, onClose, onDone }: { open: boolean; tiers: T
   const [error, setError] = useState<string | null>(null)
   const [tierId, setTierId] = useState("none")
   const [send, setSend] = useState(true)
-  const [result, setResult] = useState<{ link: string; emailed: boolean; name: string } | null>(null)
+  const [result, setResult] = useState<{
+    link: string
+    emailed: boolean
+    name: string
+  } | null>(null)
 
   return (
     <Sheet
@@ -145,7 +164,9 @@ function InviteSheet({ open, tiers, onClose, onDone }: { open: boolean; tiers: T
       {result ? (
         <div className="flex flex-col gap-3 pb-4">
           <Alert tone="success">
-            {result.emailed ? `We emailed ${result.name} an invite.` : `Send ${result.name} this link (text or email). It works for 14 days.`}
+            {result.emailed
+              ? `We emailed ${result.name} an invite.`
+              : `Send ${result.name} this link (text or email). It works for 14 days.`}
           </Alert>
           <Input readOnly value={result.link} className="h-11 text-sm sm:h-10" onFocus={(e) => e.currentTarget.select()} />
           <Btn
@@ -186,7 +207,11 @@ function InviteSheet({ open, tiers, onClose, onDone }: { open: boolean; tiers: T
                 },
               })
               if ("error" in res) return setError(res.error ?? "Couldn't create the customer.")
-              setResult({ link: res.inviteLink ?? "", emailed: res.emailed, name: v.name })
+              setResult({
+                link: res.inviteLink ?? "",
+                emailed: res.emailed,
+                name: v.name,
+              })
               onDone()
             } catch (err) {
               setError(errorMessage(err))
@@ -201,9 +226,20 @@ function InviteSheet({ open, tiers, onClose, onDone }: { open: boolean; tiers: T
             label="Pricing tier"
             value={tierId}
             onValueChange={setTierId}
-            options={[{ value: "none", label: "No tier (list price)" }, ...tiers.map((t) => ({ value: String(t.id), label: `${t.name} · ${formatPercent(t.percentOff)} off` }))]}
+            options={[
+              { value: "none", label: "No tier (list price)" },
+              ...tiers.map((t) => ({
+                value: String(t.id),
+                label: `${t.name} · ${formatPercent(t.percentOff)} off`,
+              })),
+            ]}
           />
-          <TextField label="Or their own % off (optional)" name="percentOff" inputMode="decimal" description="Overrides the tier. You can set exact prices per product after." />
+          <TextField
+            label="Or their own % off (optional)"
+            name="percentOff"
+            inputMode="decimal"
+            description="Overrides the tier. You can set exact prices per product after."
+          />
           <CheckField checked={send} onCheckedChange={(c) => setSend(c === true)}>
             Email them the invite now
           </CheckField>
@@ -219,7 +255,12 @@ function InviteSheet({ open, tiers, onClose, onDone }: { open: boolean; tiers: T
 function TiersSheet({ open, tiers, onClose, onChange }: { open: boolean; tiers: Tier[]; onClose: () => void; onChange: () => void }) {
   const [error, setError] = useState<string | null>(null)
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title="Pricing tiers" description="Group customers by discount, like Wholesale 20% off. Changing a tier updates everyone in it.">
+    <Sheet
+      open={open}
+      onOpenChange={(o) => !o && onClose()}
+      title="Pricing tiers"
+      description="Group customers by discount, like Wholesale 20% off. Changing a tier updates everyone in it."
+    >
       <div className="flex flex-col gap-3 pb-4">
         {tiers.map((t) => (
           <form
@@ -228,7 +269,13 @@ function TiersSheet({ open, tiers, onClose, onChange }: { open: boolean; tiers: 
             onSubmit={async (e) => {
               e.preventDefault()
               const v = formValues(e.currentTarget)
-              await saveTier({ data: { id: t.id, name: v.name, percentOff: Number(v.percentOff) } })
+              await saveTier({
+                data: {
+                  id: t.id,
+                  name: v.name,
+                  percentOff: Number(v.percentOff),
+                },
+              })
               toast.success("Tier saved")
               onChange()
             }}
@@ -259,7 +306,9 @@ function TiersSheet({ open, tiers, onClose, onChange }: { open: boolean; tiers: 
             const form = e.currentTarget
             const v = formValues(form)
             try {
-              await saveTier({ data: { name: v.name, percentOff: Number(v.percentOff || 0) } })
+              await saveTier({
+                data: { name: v.name, percentOff: Number(v.percentOff || 0) },
+              })
               form.reset()
               onChange()
             } catch (err) {

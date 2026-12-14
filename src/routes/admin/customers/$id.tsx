@@ -67,7 +67,7 @@ function CustomerPage() {
 
   return (
     <div>
-      <Link to="/admin/customers" className="text-sm text-primary underline">
+      <Link to="/admin/customers" className="back-link self-start text-sm text-primary underline">
         All customers
       </Link>
       <div className="mt-2">
@@ -84,7 +84,7 @@ function CustomerPage() {
         />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[22rem_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
         <div className="flex flex-col gap-4">
           <form
             className="card flex flex-col gap-4 p-4"

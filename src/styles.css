@@ -60,6 +60,51 @@ body {
   min-height: 100dvh;
 }
 
+/*
+ * Vertical rhythm. Page sections sit 24px apart (header to content included), groups inside a
+ * section use gap-4 (16px), and tight pairs (label + help text) use gap-1/2. Pages opt in with
+ * .page; admin pages get it from .page-outlet. These rules override ad-hoc margins on purpose.
+ */
+/* Site header scrolls away going down and slides back on any upward scroll. */
+:root {
+  --header-offset: 3.5rem;
+}
+html[data-header="hidden"] {
+  --header-offset: 0px;
+}
+.site-header {
+  transition: transform 180ms ease;
+}
+html[data-header="hidden"] .site-header {
+  transform: translateY(-100%);
+}
+.under-header {
+  top: var(--header-offset);
+  transition: top 180ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-header,
+  .under-header {
+    transition: none;
+  }
+}
+
+:is(.page, .page-outlet > *) > * {
+  margin-bottom: 0;
+}
+:is(.page, .page-outlet > *) > * + * {
+  margin-top: 1.5rem;
+}
+:is(.page, .page-outlet > *) > .back-link + * {
+  margin-top: 0.5rem;
+}
+:is(.page, .page-outlet > *) > :empty:not(input, textarea, [aria-hidden]) {
+  display: none;
+}
+:is(.page, .page-outlet > *) > .sticky + * {
+  margin-top: 0.75rem;
+}
+
 /* iOS zooms into inputs under 16px; keep form controls at 16px on phones. */
 input,
 select,

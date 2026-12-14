@@ -43,7 +43,7 @@ function AdminOrderPage() {
 
   return (
     <div>
-      <Link to="/admin/orders" className="text-sm text-primary underline">
+      <Link to="/admin/orders" className="back-link self-start text-sm text-primary underline">
         All orders
       </Link>
       <div className="mt-2 mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -91,7 +91,7 @@ function AdminOrderPage() {
         ) : null}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex flex-col gap-4">
           <section className="card">
             <ul className="divide-y divide-border/60">

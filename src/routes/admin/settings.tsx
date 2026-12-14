@@ -58,7 +58,7 @@ function SettingsPage() {
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader title="Settings" description="Undecided items like shipping, tax and inventory can be changed here anytime." />
-      <div className="flex flex-col gap-4 pb-24">
+      <div className="flex flex-col gap-6 pb-24">
         <Card title="Your sign-in" description="Add a passkey or change your password.">
           <Link to="/account" hash="passkeys" className="text-sm font-medium text-primary underline">
             Manage passkeys and password

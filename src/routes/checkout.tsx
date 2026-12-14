@@ -75,7 +75,7 @@ function CheckoutPage() {
   const p = info.profile
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-6 pb-16">
+    <div className="page mx-auto max-w-3xl px-4 pt-6 pb-16">
       <div className="mb-4 flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Review order</h1>
         <Link to="/" className="text-sm text-primary underline">
@@ -148,7 +148,7 @@ function CheckoutPage() {
       </section>
 
       <form
-        className="mt-4 flex flex-col gap-4"
+        className="flex flex-col gap-6"
         onSubmit={async (e) => {
           e.preventDefault()
           setError(null)
@@ -204,9 +204,11 @@ function CheckoutPage() {
           <TextAreaField label="Note for the order (optional)" name="note" rows={2} />
         </section>
 
-        <section className="card flex flex-col gap-3 p-4">
-          <h2 className="text-lg font-semibold">How will you pay?</h2>
-          <p className="text-sm text-muted-foreground">You'll get payment details right after you place the order.</p>
+        <section className="card flex flex-col gap-4 p-4">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-lg font-semibold">How will you pay?</h2>
+            <p className="text-sm text-muted-foreground">You'll get payment details right after you place the order.</p>
+          </div>
           <RadioGroup
             aria-label="Payment method"
             value={payment}

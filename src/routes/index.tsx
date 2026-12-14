@@ -80,8 +80,8 @@ function Catalog() {
   const hasSpecial = products.some((p) => p.priceCents < p.listPriceCents)
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pt-4 pb-28">
-      <div className="sticky top-14 z-30 -mx-4 bg-background px-4 pt-2 pb-3">
+    <div className="page mx-auto max-w-3xl px-4 pt-4 pb-28">
+      <div className="under-header sticky z-30 -mx-4 bg-background px-4 pt-2 pb-3">
         <div aria-hidden="true" className="page-fade-t" />
         <InputGroup className="h-11 w-full bg-card shadow-sm ring-1 ring-foreground/5">
           <InputGroupAddon>
@@ -121,19 +121,19 @@ function Catalog() {
         </div>
       </div>
 
-      {hasSpecial ? (
-        <p className="mb-2 text-sm text-emerald-700 dark:text-emerald-300">Your account pricing is applied below.</p>
-      ) : null}
+      <div className="flex flex-col gap-2">
+        {hasSpecial ? <p className="text-sm text-emerald-700 dark:text-emerald-300">Your account pricing is applied below.</p> : null}
 
-      {filtered.length === 0 ? (
-        <p className="py-12 text-center text-muted-foreground">No products match “{query}”.</p>
-      ) : (
-        <ul className="card divide-y divide-border/60">
-          {filtered.map((g) => (
-            <ProductCard key={g.key} group={g} canOrder={canOrder} quantities={quantities} setQuantity={setQuantity} />
-          ))}
-        </ul>
-      )}
+        {filtered.length === 0 ? (
+          <p className="py-12 text-center text-muted-foreground">No products match “{query}”.</p>
+        ) : (
+          <ul className="card divide-y divide-border/60">
+            {filtered.map((g) => (
+              <ProductCard key={g.key} group={g} canOrder={canOrder} quantities={quantities} setQuantity={setQuantity} />
+            ))}
+          </ul>
+        )}
+      </div>
 
       {!canOrder ? (
         <p className="mt-4 text-center text-sm text-muted-foreground">
@@ -242,7 +242,9 @@ function ProductCard({
             <span className="ml-2 text-muted-foreground tabular-nums line-through">{formatMoney(p.listPriceCents)}</span>
           ) : null}
           {p.soldOut ? <span className="ml-2 font-medium text-destructive">Sold out</span> : null}
-          {!p.soldOut && p.stock !== null && p.stock <= 5 ? <span className="ml-2 text-amber-700 dark:text-amber-300">Only {p.stock} left</span> : null}
+          {!p.soldOut && p.stock !== null && p.stock <= 5 ? (
+            <span className="ml-2 text-amber-700 dark:text-amber-300">Only {p.stock} left</span>
+          ) : null}
         </div>
         {canOrder ? (
           <QtyInput

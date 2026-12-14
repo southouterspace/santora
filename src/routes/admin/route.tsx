@@ -20,7 +20,7 @@ const NAV = [
 function AdminLayout() {
   return (
     <div>
-      <nav className="sticky top-14 z-30 border-b border-border bg-card">
+      <nav className="under-header sticky z-30 border-b border-border bg-card">
         <div className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-2 [scrollbar-width:none]">
           {NAV.map((n) => (
             <Link
@@ -35,7 +35,7 @@ function AdminLayout() {
           ))}
         </div>
       </nav>
-      <div className="mx-auto max-w-6xl px-4 py-6">
+      <div className="page-outlet mx-auto max-w-6xl px-4 pt-6 pb-16">
         <Outlet />
       </div>
     </div>

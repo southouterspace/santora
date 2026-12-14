@@ -30,7 +30,12 @@ export const Route = createFileRoute("/admin/products")({
 
 type Product = Awaited<ReturnType<typeof adminListProducts>>[number]
 /** Starting values for a new option of an existing product. */
-type Template = { name: string; category: string; description: string | null; optionLabel: string }
+type Template = {
+  name: string
+  category: string
+  description: string | null
+  optionLabel: string
+}
 type Editing = Product | "new" | { template: Template } | null
 
 function ProductsPage() {
@@ -73,57 +78,94 @@ function ProductsPage() {
       />
       {missingCost > 0 ? (
         <div className="mb-3">
-          <Alert tone="warning">{missingCost} active product{missingCost === 1 ? " has" : "s have"} no cost, so profit can't be counted for them.</Alert>
+          <Alert tone="warning">
+            {missingCost} active product{missingCost === 1 ? " has" : "s have"} no cost, so profit can't be counted for them.
+          </Alert>
         </div>
       ) : null}
-      <Input type="search" aria-label="Search products" placeholder="Search products" value={query} onValueChange={setQuery} className="mb-3 h-11 text-base sm:h-10" />
+      <div className="flex flex-col gap-3">
+        <Input
+          type="search"
+          aria-label="Search products"
+          placeholder="Search products"
+          value={query}
+          onValueChange={setQuery}
+          className="h-11 text-base sm:h-10"
+        />
 
-      <div className="card divide-y divide-border/60">
-        <SelectAllRow shownIds={filtered.map((p) => p.id)} selected={selected} onChange={setSelected} />
-        {groups.map((g) => (
-          <div key={g.key}>
-            <div className="flex items-center justify-between gap-3 bg-muted/50 px-3 py-2">
-              <div className="min-w-0">
-                <div className="truncate font-semibold">{g.name}</div>
-                <div className="text-xs text-muted-foreground">
-                  {g.category} · {g.variants.length} {g.variants.length === 1 ? "option" : "options"} · {g.optionLabel}
+        <div className="card divide-y divide-border/60">
+          <SelectAllRow shownIds={filtered.map((p) => p.id)} selected={selected} onChange={setSelected} />
+          {groups.map((g) => (
+            <div key={g.key}>
+              <div className="flex items-center justify-between gap-3 bg-muted/50 px-3 py-2">
+                <div className="min-w-0">
+                  <div className="truncate font-semibold">{g.name}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {g.category} · {g.variants.length} {g.variants.length === 1 ? "option" : "options"} · {g.optionLabel}
+                  </div>
                 </div>
+                <Btn
+                  variant="secondary"
+                  size="sm"
+                  onClick={() =>
+                    setEditing({
+                      template: {
+                        name: g.name,
+                        category: g.category,
+                        description: g.description,
+                        optionLabel: g.optionLabel,
+                      },
+                    })
+                  }
+                >
+                  Add option
+                </Btn>
               </div>
-              <Btn
-                variant="secondary"
-                size="sm"
-                onClick={() =>
-                  setEditing({ template: { name: g.name, category: g.category, description: g.description, optionLabel: g.optionLabel } })
-                }
-              >
-                Add option
-              </Btn>
+              {g.variants.map((p) => {
+                const margin =
+                  p.costCents !== null && p.listPriceCents > 0 ? ((p.listPriceCents - p.costCents) / p.listPriceCents) * 100 : null
+                return (
+                  <div
+                    key={p.id}
+                    className={cx("flex items-center gap-3 border-t border-border py-2.5 pr-3 pl-6", !p.active && "opacity-60")}
+                  >
+                    <input
+                      type="checkbox"
+                      aria-label={`Select ${p.name} ${p.strength}`}
+                      className="size-4 shrink-0 accent-primary"
+                      checked={selected.has(p.id)}
+                      onChange={() => toggle(p.id)}
+                    />
+                    <button
+                      type="button"
+                      className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left"
+                      onClick={() => setEditing(p)}
+                    >
+                      <div className="min-w-0">
+                        <div className="truncate font-medium">{p.strength || "Default"}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {!p.active ? "Hidden" : "Shown"}
+                          {trackInventory ? ` · Stock ${p.stock ?? "∞"}` : ""}
+                        </div>
+                      </div>
+                      <div className="shrink-0 text-right text-sm">
+                        <div className="font-semibold tabular-nums">{formatMoney(p.listPriceCents)}</div>
+                        <div
+                          className={cx(
+                            "text-xs tabular-nums",
+                            p.costCents === null ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground",
+                          )}
+                        >
+                          {p.costCents === null ? "No cost" : `Cost ${formatMoney(p.costCents)} · ${formatPercent(margin ?? 0, 0)}`}
+                        </div>
+                      </div>
+                    </button>
+                  </div>
+                )
+              })}
             </div>
-            {g.variants.map((p) => {
-              const margin = p.costCents !== null && p.listPriceCents > 0 ? ((p.listPriceCents - p.costCents) / p.listPriceCents) * 100 : null
-              return (
-                <div key={p.id} className={cx("flex items-center gap-3 border-t border-border py-2.5 pr-3 pl-6", !p.active && "opacity-60")}>
-                  <input type="checkbox" aria-label={`Select ${p.name} ${p.strength}`} className="size-4 shrink-0 accent-primary" checked={selected.has(p.id)} onChange={() => toggle(p.id)} />
-                  <button type="button" className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left" onClick={() => setEditing(p)}>
-                    <div className="min-w-0">
-                      <div className="truncate font-medium">{p.strength || "Default"}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {!p.active ? "Hidden" : "Shown"}
-                        {trackInventory ? ` · Stock ${p.stock ?? "∞"}` : ""}
-                      </div>
-                    </div>
-                    <div className="shrink-0 text-right text-sm">
-                      <div className="font-semibold tabular-nums">{formatMoney(p.listPriceCents)}</div>
-                      <div className={cx("text-xs tabular-nums", p.costCents === null ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground")}>
-                        {p.costCents === null ? "No cost" : `Cost ${formatMoney(p.costCents)} · ${formatPercent(margin ?? 0, 0)}`}
-                      </div>
-                    </div>
-                  </button>
-                </div>
-              )
-            })}
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
 
       <ProductSheet
@@ -181,7 +223,11 @@ function ProductSheet({
   }, [key])
 
   return (
-    <Sheet open={product !== null} onOpenChange={(o) => !o && onClose()} title={p ? `Edit ${p.name} ${p.strength}`.trim() : t.name ? `Add an option to ${t.name}` : "Add product"}>
+    <Sheet
+      open={product !== null}
+      onOpenChange={(o) => !o && onClose()}
+      title={p ? `Edit ${p.name} ${p.strength}`.trim() : t.name ? `Add an option to ${t.name}` : "Add product"}
+    >
       <form
         key={key}
         className="flex flex-col gap-4 pb-4"
@@ -243,13 +289,31 @@ function ProductSheet({
         </div>
         <div className="grid grid-cols-2 gap-3">
           <TextField label="List price ($)" name="listPrice" inputMode="decimal" defaultValue={centsToInput(p?.listPriceCents)} required />
-          <TextField label="Your cost ($)" name="cost" inputMode="decimal" defaultValue={centsToInput(p?.costCents)} description="Used for profit" />
+          <TextField
+            label="Your cost ($)"
+            name="cost"
+            inputMode="decimal"
+            defaultValue={centsToInput(p?.costCents)}
+            description="Used for profit"
+          />
         </div>
         <div className="grid grid-cols-2 gap-3">
           {trackInventory ? (
-            <TextField label="Stock" name="stock" inputMode="numeric" defaultValue={p?.stock?.toString() ?? ""} description="Blank = unlimited" />
+            <TextField
+              label="Stock"
+              name="stock"
+              inputMode="numeric"
+              defaultValue={p?.stock?.toString() ?? ""}
+              description="Blank = unlimited"
+            />
           ) : null}
-          <TextField label="Sort order" name="sortOrder" inputMode="numeric" defaultValue={String(p?.sortOrder ?? 0)} description="Lower shows first" />
+          <TextField
+            label="Sort order"
+            name="sortOrder"
+            inputMode="numeric"
+            defaultValue={String(p?.sortOrder ?? 0)}
+            description="Lower shows first"
+          />
           <TextField label="SKU (optional)" name="sku" defaultValue={p?.sku ?? ""} />
         </div>
         <TextAreaField label="Description (optional)" name="description" defaultValue={p?.description ?? t.description ?? ""} rows={2} />
@@ -294,7 +358,13 @@ function BulkSheet({ open, ids, onClose, onDone }: { open: boolean; ids: number[
           const percent = Number(v.percent)
           if (!Number.isFinite(percent) || percent === 0) return setError("Enter a percent, like 10 or -5.")
           try {
-            await bulkAdjustPrices({ data: { ids, field: v.field === "cost" ? "costCents" : "listPriceCents", percent } })
+            await bulkAdjustPrices({
+              data: {
+                ids,
+                field: v.field === "cost" ? "costCents" : "listPriceCents",
+                percent,
+              },
+            })
             toast.success("Prices updated")
             onDone()
           } catch (err) {
@@ -312,7 +382,9 @@ function BulkSheet({ open, ids, onClose, onDone }: { open: boolean; ids: number[
           </label>
         </fieldset>
         <TextField label="Change by %" name="percent" inputMode="decimal" placeholder="10 raises 10%, -5 lowers 5%" required />
-        <p className="text-xs text-muted-foreground">Customers with percent-off pricing follow the new list price. Fixed customer prices don't change.</p>
+        <p className="text-xs text-muted-foreground">
+          Customers with percent-off pricing follow the new list price. Fixed customer prices don't change.
+        </p>
         <Btn type="submit" size="lg">
           Apply
         </Btn>

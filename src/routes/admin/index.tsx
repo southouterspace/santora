@@ -261,7 +261,7 @@ function Dashboard() {
         {t.taxCollectedCents ? <p className="mt-2 text-xs text-muted-foreground">Tax collected ({formatMoney(t.taxCollectedCents)}) is left out of profit.</p> : null}
       </section>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2">
         <section className="card p-4">
           <h2 className="font-semibold">Products by profit</h2>
           <div className="table-wrap mt-2">

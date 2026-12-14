@@ -11,7 +11,7 @@ export const Route = createFileRoute("/orders/")({
 function OrdersPage() {
   const orders = Route.useLoaderData()
   return (
-    <div className="mx-auto max-w-3xl px-4 py-6">
+    <div className="page mx-auto max-w-3xl px-4 pt-6 pb-16">
       <PageHeader title="My orders" />
       {orders.length === 0 ? (
         <div className="card p-8 text-center">

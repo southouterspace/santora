@@ -17,8 +17,8 @@ function OrderPage() {
   const awaiting = order.status === "awaiting_payment"
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-6">
-      <Link to="/orders" className="text-sm text-primary underline">
+    <div className="page mx-auto max-w-3xl px-4 pt-6 pb-16">
+      <Link to="/orders" className="back-link self-start text-sm text-primary underline">
         All orders
       </Link>
       <div className="mt-2 mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -95,7 +95,7 @@ function OrderPage() {
 
       <section className="card mt-4 p-4">
         <h2 className="font-semibold">History</h2>
-        <ol className="mt-2 flex flex-col gap-2">
+        <ol className="mt-3 flex flex-col gap-2">
           {events.map((e) => (
             <li key={e.id} className="flex gap-3 text-sm">
               <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" />
