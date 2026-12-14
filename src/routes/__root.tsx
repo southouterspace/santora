@@ -13,7 +13,6 @@ import { Btn, Modal, Sheet, Toasts, cx } from "~/components/ui"
 import { CartProvider, useCart } from "~/lib/cart"
 import { authClient } from "~/lib/auth-client"
 import { syncThemeColor, themeBootScript, useTheme, type ThemeChoice } from "~/lib/theme"
-import { useAutoHideHeader } from "~/lib/auto-hide-header"
 import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react"
 import { confirmAge, getViewer } from "~/server/fns/session"
 import appCss from "~/styles.css?url"
@@ -115,7 +114,6 @@ function SiteHeader() {
   const isAdmin = user?.role === "admin"
   const inAdmin = pathname.startsWith("/admin")
   const preview = !viewer.flags.storefront && isAdmin && !inAdmin
-  useAutoHideHeader(menuOpen)
   useEffect(() => syncThemeColor(), [preview])
 
   const links: Array<{ to: string; label: string }> = user
@@ -134,7 +132,7 @@ function SiteHeader() {
   }
 
   return (
-    <header className="site-header sticky top-0 z-40 border-b border-border bg-background">
+    <header className="site-header relative z-40 border-b border-border bg-background">
       {preview ? (
         <div className="preview-strip bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200">
           <p className="mx-auto flex h-7 max-w-6xl items-center justify-center gap-2 px-4 text-xs font-medium">

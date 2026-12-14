@@ -81,7 +81,7 @@ function Catalog() {
 
   return (
     <div className="page mx-auto max-w-3xl px-4 pt-4 pb-28">
-      <div className="under-header sticky z-30 -mx-4 bg-background px-4 pt-2 pb-3">
+      <div className="sticky top-0 z-30 -mx-4 bg-background px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-3">
         <div aria-hidden="true" className="page-fade-t" />
         <InputGroup className="h-11 w-full bg-card shadow-sm ring-1 ring-foreground/5">
           <InputGroupAddon>

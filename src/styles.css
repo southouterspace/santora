@@ -65,35 +65,6 @@ body {
  * section use gap-4 (16px), and tight pairs (label + help text) use gap-1/2. Pages opt in with
  * .page; admin pages get it from .page-outlet. These rules override ad-hoc margins on purpose.
  */
-/*
- * Site header scrolls off with the page and comes back on any upward scroll.
- * --header-shift (0 to the header's height) is driven by useAutoHideHeader.
- */
-:root {
-  --header-shift: 0px;
-}
-.site-header {
-  transform: translateY(calc(-1 * var(--header-shift)));
-}
-.site-header {
-  will-change: transform;
-}
-.under-header {
-  top: calc(var(--header-h, 57px) - var(--header-shift));
-}
-.header-snapping .site-header {
-  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.header-snapping .under-header {
-  transition: top 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-@media (prefers-reduced-motion: reduce) {
-  .header-snapping .site-header,
-  .header-snapping .under-header {
-    transition: none;
-  }
-}
-
 :is(.page, .page-outlet > *) > * {
   margin-bottom: 0;
 }
