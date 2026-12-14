@@ -102,7 +102,7 @@ function Catalog() {
             </InputGroupAddon>
           ) : null}
         </InputGroup>
-        <div className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+        <div className="scroll-fade-x -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
           {categories.map((c) => (
             <button
               key={c}
