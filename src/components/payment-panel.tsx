@@ -1,3 +1,4 @@
+import { VenmoLogo, ZelleLogo } from "~/components/payment-logos"
 import { useState } from "react"
 import { buttonClass } from "~/components/ui"
 import { formatMoney } from "~/lib/money"
@@ -52,7 +53,7 @@ export function PaymentPanel({
         {showVenmo ? (
           <>
             <a href={venmoLink(payment.venmoHandle, totalCents, note)} target="_blank" rel="noreferrer" className={buttonClass("primary", "lg", "w-full")}>
-              Pay with Venmo
+              Pay with <VenmoLogo mono className="h-[1.15em]! translate-y-px" />
             </a>
             <CopyRow label="Venmo" value={`@${payment.venmoHandle.replace(/^@/, "")}`} />
           </>
@@ -60,6 +61,7 @@ export function PaymentPanel({
         {showZelle ? (
           <>
             <p className="mt-1 text-sm text-muted-foreground">
+              <ZelleLogo className="mr-1 inline align-[-0.2em]" />
               Zelle: open your bank app, choose Zelle, and send {formatMoney(totalCents)} to:
             </p>
             {payment.zellePhone ? <CopyRow label="Zelle phone" value={payment.zellePhone} /> : null}

@@ -3,6 +3,7 @@ import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group"
 import { useEffect, useRef, useState } from "react"
 import { Spinner } from "~/components/ui/spinner"
 import { CheckIcon } from "lucide-react"
+import { PaymentMethodLabel } from "~/components/payment-logos"
 import {
   Alert,
   Btn,
@@ -196,7 +197,7 @@ function CheckoutPage() {
                 className="flex cursor-pointer items-center gap-3 rounded-3xl bg-input/50 px-4 py-3 ring-1 ring-transparent has-data-checked:bg-card has-data-checked:ring-primary"
               >
                 <RadioGroupItem value={m} />
-                <span className="font-medium">{m === "venmo" ? "Venmo" : "Zelle"}</span>
+                <PaymentMethodLabel method={m} className="text-lg" />
               </label>
             ))}
           </RadioGroup>

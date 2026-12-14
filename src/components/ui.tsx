@@ -341,7 +341,7 @@ export function Segmented<T extends string>({
   label,
   className,
 }: {
-  options: Option<T>[]
+  options: Array<{ value: T; label: ReactNode; /** Accessible name when the label is a logo. */ text?: string }>
   value: T
   onChange: (v: T) => void
   label: string
@@ -363,6 +363,7 @@ export function Segmented<T extends string>({
         <ToggleGroupItem
           key={o.value}
           value={o.value}
+          aria-label={o.text}
           className="h-10 flex-1 px-3 data-pressed:bg-primary data-pressed:text-primary-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground sm:h-9"
         >
           {o.label}

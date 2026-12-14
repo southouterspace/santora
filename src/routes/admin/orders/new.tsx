@@ -17,6 +17,7 @@ import {
 import { Input } from "~/components/ui/input"
 import { Spinner } from "~/components/ui/spinner"
 import { CheckIcon } from "lucide-react"
+import { PaymentMethodLabel } from "~/components/payment-logos"
 import { formatMoney } from "~/lib/money"
 import { adminCustomerCatalog, adminDeleteDraft, adminDraftSetup, adminQuote, adminSaveOrder } from "~/server/fns/drafts"
 
@@ -289,8 +290,8 @@ function NewOrderPage() {
                 value={payment}
                 onChange={setPayment}
                 options={[
-                  { value: "venmo", label: "Venmo" },
-                  { value: "zelle", label: "Zelle" },
+                  { value: "venmo", label: <PaymentMethodLabel method="venmo" mono />, text: "Venmo" },
+                  { value: "zelle", label: <PaymentMethodLabel method="zelle" mono />, text: "Zelle" },
                 ]}
               />
               <form
