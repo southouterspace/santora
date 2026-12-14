@@ -15,6 +15,7 @@ import {
   toast,
 } from "~/components/ui"
 import { Input } from "~/components/ui/input"
+import { Spinner } from "~/components/ui/spinner"
 import { formatMoney } from "~/lib/money"
 import { adminCustomerCatalog, adminDeleteDraft, adminDraftSetup, adminQuote, adminSaveOrder } from "~/server/fns/drafts"
 
@@ -43,6 +44,8 @@ function NewOrderPage() {
     Object.fromEntries((draft?.items ?? []).map((i) => [i.productId, i.quantity])),
   )
   const [code, setCode] = useState(draft?.code ?? "")
+  const [codeInput, setCodeInput] = useState(draft?.code ?? "")
+  const [checkingCode, setCheckingCode] = useState(false)
   const [payment, setPayment] = useState<"venmo" | "zelle">(draft?.paymentMethod ?? "venmo")
   const [form, setForm] = useState({
     name: draft?.name ?? "",
@@ -92,9 +95,14 @@ function NewOrderPage() {
   )
 
   useEffect(() => {
-    if (!userId || items.length === 0) return setQuote(null)
+    if (!userId || items.length === 0) {
+      setCheckingCode(false)
+      return setQuote(null)
+    }
     const t = setTimeout(() => {
-      adminQuote({ data: { userId, items, code: code.trim() || null } }).then(setQuote, () => setQuote(null))
+      adminQuote({ data: { userId, items, code: code.trim() || null } })
+        .then(setQuote, () => setQuote(null))
+        .finally(() => setCheckingCode(false))
     }, 250)
     return () => clearTimeout(t)
   }, [userId, items, code])
@@ -284,8 +292,49 @@ function NewOrderPage() {
                   { value: "zelle", label: "Zelle" },
                 ]}
               />
-              <TextField label="Discount code" name="code" value={code} onValueChange={(v) => setCode(v.toUpperCase())} />
-              {quote?.codeMessage && code.trim() ? <p className="text-sm text-destructive">{quote.codeMessage}</p> : null}
+              <form
+                className="flex items-end gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  const next = codeInput.trim().toUpperCase()
+                  if (!next || next === code) return
+                  if (items.length) setCheckingCode(true)
+                  setCode(next)
+                }}
+              >
+                <TextField
+                  label="Discount code"
+                  name="code"
+                  className="flex-1"
+                  value={codeInput}
+                  onValueChange={(v) => setCodeInput(v.toUpperCase())}
+                  autoComplete="off"
+                  disabled={checkingCode}
+                />
+                {checkingCode ? (
+                  <Btn type="button" variant="secondary" className="min-w-28" disabled>
+                    <Spinner data-icon="inline-start" />
+                    Checking
+                  </Btn>
+                ) : code ? (
+                  <Btn
+                    type="button"
+                    variant="secondary"
+                    className="min-w-28"
+                    onClick={() => {
+                      setCode("")
+                      setCodeInput("")
+                    }}
+                  >
+                    Remove
+                  </Btn>
+                ) : (
+                  <Btn type="submit" variant="secondary" className="min-w-28" disabled={!codeInput.trim()}>
+                    Apply
+                  </Btn>
+                )}
+              </form>
+              {quote?.codeMessage && code && !checkingCode ? <p className="text-sm text-destructive">{quote.codeMessage}</p> : null}
               <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 border-t border-border pt-3 text-sm">
                 {quote ? (
                   <>

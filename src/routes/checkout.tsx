@@ -1,6 +1,7 @@
 import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router"
 import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group"
 import { useEffect, useRef, useState } from "react"
+import { Spinner } from "~/components/ui/spinner"
 import {
   Alert,
   Btn,
@@ -35,6 +36,7 @@ function CheckoutPage() {
   const [quote, setQuote] = useState<QuoteResult | null>(null)
   const [loading, setLoading] = useState(true)
   const [codeInput, setCodeInput] = useState(cart.code)
+  const [checkingCode, setCheckingCode] = useState(false)
   const [payment, setPayment] = useState<"venmo" | "zelle">("venmo")
   const [accept, setAccept] = useState(false)
   const [saveAddress, setSaveAddress] = useState(true)
@@ -52,7 +54,10 @@ function CheckoutPage() {
       } catch (err) {
         if (id === seq.current) setError(errorMessage(err))
       } finally {
-        if (id === seq.current) setLoading(false)
+        if (id === seq.current) {
+          setLoading(false)
+          setCheckingCode(false)
+        }
       }
     }, 250)
     return () => clearTimeout(t)
@@ -114,7 +119,10 @@ function CheckoutPage() {
           className="flex items-end gap-2"
           onSubmit={(e) => {
             e.preventDefault()
-            cart.setCode(codeInput.trim().toUpperCase())
+            const next = codeInput.trim().toUpperCase()
+            if (!next || next === cart.code) return
+            setCheckingCode(true)
+            cart.setCode(next)
           }}
         >
           <TextField
@@ -125,10 +133,17 @@ function CheckoutPage() {
             onValueChange={setCodeInput}
             autoCapitalize="characters"
             autoComplete="off"
+            disabled={checkingCode}
           />
-          {cart.code ? (
+          {checkingCode ? (
+            <Btn type="button" variant="secondary" className="min-w-28" disabled>
+              <Spinner data-icon="inline-start" />
+              Checking
+            </Btn>
+          ) : cart.code ? (
             <Btn
               variant="secondary"
+              className="min-w-28"
               onClick={() => {
                 setCodeInput("")
                 cart.setCode("")
@@ -137,7 +152,7 @@ function CheckoutPage() {
               Remove
             </Btn>
           ) : (
-            <Btn type="submit" variant="secondary">
+            <Btn type="submit" variant="secondary" className="min-w-28" disabled={!codeInput.trim()}>
               Apply
             </Btn>
           )}
