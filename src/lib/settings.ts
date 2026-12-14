@@ -46,7 +46,7 @@ export interface StoreSettings {
 }
 
 export const DEFAULT_SETTINGS: StoreSettings = {
-  storeName: "Santora Health Supps",
+  storeName: "Santora Health",
   tagline: "Research compounds, simple ordering.",
   // Contact and payment details are set in Admin > Settings (or loaded by the private seed).
   notifyEmail: "",

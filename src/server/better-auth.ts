@@ -23,7 +23,7 @@ function appOrigin() {
 function createAuth() {
   const origin = appOrigin()
   return betterAuth({
-    appName: "Santora Health Supps",
+    appName: "Santora Health",
     baseURL: origin,
     secret: e.BETTER_AUTH_SECRET,
     trustedOrigins: [origin, "http://localhost:3000", "http://127.0.0.1:3000"],
@@ -73,7 +73,7 @@ function createAuth() {
         },
       }),
       ...(flags.passkeys
-        ? [passkey({ rpID: new URL(origin).hostname, rpName: "Santora Health Supps", origin })]
+        ? [passkey({ rpID: new URL(origin).hostname, rpName: "Santora Health", origin })]
         : []),
       tanstackStartCookies(), // must be last
     ],

@@ -4,7 +4,7 @@
 interface __BaseEnv_Env {
 	DB: D1Database;
 	EMAIL_PROVIDER: "log";
-	EMAIL_FROM: "Santora Health Supps <orders@example.com>";
+	EMAIL_FROM: "Santora Health <orders@example.com>";
 	BETTER_AUTH_SECRET: string;
 	APP_URL: string;
 	ADMIN_EMAILS: string;

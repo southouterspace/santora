@@ -162,7 +162,7 @@ export function SwitchField({
         {...props}
         className="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full bg-gray-300 p-0.5 transition-colors data-checked:bg-brand-700"
       >
-        <SwitchThumb className="block size-6 rounded-full bg-white shadow transition-transform data-checked:translate-x-5" />
+        <SwitchThumb className="block size-6 rounded-full bg-white shadow transition-transform" />
       </Switch>
     </label>
   )

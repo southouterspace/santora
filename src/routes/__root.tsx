@@ -23,7 +23,7 @@ export const Route = createRootRoute({
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { name: "theme-color", content: "#ffffff" },
       { name: "robots", content: "noindex" },
-      { title: "Santora Health Supps" },
+      { title: "Santora Health" },
     ],
     links: [{ rel: "stylesheet", href: appCss }],
   }),

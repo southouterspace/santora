@@ -1,6 +1,6 @@
-# Santora Health Supps ordering site
+# Santora Health ordering site
 
-Invite-only product list and ordering site for Santora Health Supps, with an admin back office.
+Invite-only product list and ordering site for Santora Health, with an admin back office.
 
 - **Customers:** sign in (passkey, password, or emailed sign-in link), see their own prices, search the list, set quantities, apply a discount code, place an order, and pay by Venmo or Zelle. They get an order number by email and can see order history and tracking.
 - **Admin:** profit dashboard by day, month or year; products and list/cost prices (with bulk % changes); customers, invites, tiers and per-customer prices; orders (mark paid, add tracking, refunds, shipping cost); discount codes; store settings.

@@ -21,7 +21,7 @@
     "APP_URL": "https://santora.southouterspace.workers.dev",
     // "log" prints emails to the Worker log. Set to "resend" and add the RESEND_API_KEY secret to send real email.
     "EMAIL_PROVIDER": "log",
-    "EMAIL_FROM": "Santora Health Supps <orders@example.com>",
+    "EMAIL_FROM": "Santora Health <orders@example.com>",
     // Feature flags (see src/lib/flags.ts). Empty = defaults: storefront hidden, admin works.
     // Add "storefront" here (or in the dashboard) to open the store to customers.
     "FEATURE_FLAGS": ""
