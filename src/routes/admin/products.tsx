@@ -13,6 +13,8 @@ import {
   errorMessage,
   formValues,
   toast,
+  SelectAllRow,
+  SelectionBar,
 } from "~/components/ui"
 import { centsToInput, formatMoney, formatPercent, parseMoney } from "~/lib/money"
 import { groupVariants } from "~/lib/variants"
@@ -63,11 +65,6 @@ function ProductsPage() {
         description={`${products.filter((p) => p.active).length} active of ${products.length}`}
         actions={
           <>
-            {selected.size > 0 ? (
-              <Btn variant="secondary" size="sm" onClick={() => setBulkOpen(true)}>
-                Change prices ({selected.size})
-              </Btn>
-            ) : null}
             <Btn size="sm" onClick={() => setEditing("new")}>
               Add product
             </Btn>
@@ -82,15 +79,7 @@ function ProductsPage() {
       <Input type="search" aria-label="Search products" placeholder="Search products" value={query} onValueChange={setQuery} className="mb-3 h-11 text-base sm:h-10" />
 
       <div className="card divide-y divide-border/60">
-        <label className="flex items-center gap-3 px-3 py-2 text-xs text-muted-foreground">
-          <input
-            type="checkbox"
-            className="size-4 accent-primary"
-            checked={filtered.length > 0 && filtered.every((p) => selected.has(p.id))}
-            onChange={(e) => setSelected(e.target.checked ? new Set(filtered.map((p) => p.id)) : new Set())}
-          />
-          Select all shown
-        </label>
+        <SelectAllRow shownIds={filtered.map((p) => p.id)} selected={selected} onChange={setSelected} />
         {groups.map((g) => (
           <div key={g.key}>
             <div className="flex items-center justify-between gap-3 bg-muted/50 px-3 py-2">
@@ -157,6 +146,12 @@ function ProductsPage() {
           router.invalidate()
         }}
       />
+      <SelectionBar count={selected.size} onClear={() => setSelected(new Set())}>
+        <Btn size="sm" onClick={() => setBulkOpen(true)}>
+          Change prices
+        </Btn>
+      </SelectionBar>
+      {selected.size > 0 ? <div className="h-20" aria-hidden="true" /> : null}
     </div>
   )
 }

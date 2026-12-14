@@ -2,7 +2,7 @@
 // Pages use these so the look stays consistent and can be restyled in one place.
 
 import { MinusIcon, PlusIcon } from "lucide-react"
-import { useId, type ComponentProps, type ReactNode } from "react"
+import { useEffect, useId, useRef, type ComponentProps, type ReactNode } from "react"
 import { Alert as AlertBox, AlertDescription } from "~/components/ui/alert"
 import { Badge } from "~/components/ui/badge"
 import { Button, buttonVariants } from "~/components/ui/button"
@@ -408,6 +408,63 @@ export function Modal({
 
 export function Toasts() {
   return <Toaster />
+}
+
+// ---------- Multi-select ----------
+
+/** "Select all shown" row. Shows a dash when some are picked; tapping it then clears the selection. */
+export function SelectAllRow({
+  shownIds,
+  selected,
+  onChange,
+  className,
+}: {
+  shownIds: number[]
+  selected: Set<number>
+  onChange: (next: Set<number>) => void
+  className?: string
+}) {
+  const ref = useRef<HTMLInputElement>(null)
+  const all = shownIds.length > 0 && shownIds.every((id) => selected.has(id))
+  const some = selected.size > 0 && !all
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = some
+  }, [some])
+  return (
+    <div className={cx("flex items-center justify-between gap-3 px-3 py-2 text-xs text-muted-foreground", className)}>
+      <label className="flex items-center gap-3">
+        <input
+          ref={ref}
+          type="checkbox"
+          className="size-4 accent-primary"
+          checked={all}
+          onChange={() => onChange(selected.size > 0 ? new Set() : new Set(shownIds))}
+        />
+        {selected.size > 0 ? `${selected.size} selected` : "Select all shown"}
+      </label>
+      {selected.size > 0 ? (
+        <button type="button" className="font-medium text-foreground underline-offset-2 hover:underline" onClick={() => onChange(new Set())}>
+          Clear
+        </button>
+      ) : null}
+    </div>
+  )
+}
+
+/** Bar pinned to the bottom of the screen while items are selected: count, Clear, and the main action. */
+export function SelectionBar({ count, onClear, children }: { count: number; onClear: () => void; children: ReactNode }) {
+  if (count === 0) return null
+  return (
+    <div className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card px-4 pt-3 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]">
+      <div className="mx-auto flex max-w-6xl items-center gap-2">
+        <span className="mr-auto text-sm font-medium tabular-nums">{count} selected</span>
+        <Btn variant="secondary" size="sm" onClick={onClear}>
+          Clear
+        </Btn>
+        {children}
+      </div>
+    </div>
+  )
 }
 
 // ---------- Small display pieces ----------

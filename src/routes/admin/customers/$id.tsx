@@ -15,6 +15,8 @@ import {
   errorMessage,
   formValues,
   toast,
+  SelectAllRow,
+  SelectionBar,
 } from "~/components/ui"
 import { centsToInput, formatMoney, formatPercent, parseMoney } from "~/lib/money"
 import { adminGetCustomer, createAccountLink, saveCustomer, setCustomerPrice } from "~/server/fns/admin"
@@ -191,13 +193,9 @@ function CustomerPage() {
               <h2 className="font-semibold">Their prices</h2>
               <p className="text-sm text-muted-foreground">Tap a product to give this customer a special price.</p>
             </div>
-            {selected.size ? (
-              <Btn size="sm" onClick={() => setEditing(data.products.filter((p) => selected.has(p.id)))}>
-                Set price for {selected.size}
-              </Btn>
-            ) : null}
           </div>
           <Input type="search" aria-label="Search products" placeholder="Search products" value={query} onValueChange={setQuery} className="my-3 h-11 text-base sm:h-10" />
+          <SelectAllRow className="border-b border-border/60 px-0" shownIds={rows.map((p) => p.id)} selected={selected} onChange={setSelected} />
           <ul className="divide-y divide-border/60">
             {rows.map((p) => {
               const custom = p.source === "product_fixed" || p.source === "product_percent"
@@ -240,6 +238,12 @@ function CustomerPage() {
           router.invalidate()
         }}
       />
+      <SelectionBar count={selected.size} onClear={() => setSelected(new Set())}>
+        <Btn size="sm" onClick={() => setEditing(data.products.filter((p) => selected.has(p.id)))}>
+          Set price
+        </Btn>
+      </SelectionBar>
+      {selected.size > 0 ? <div className="h-20" aria-hidden="true" /> : null}
     </div>
   )
 }
