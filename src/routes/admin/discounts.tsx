@@ -37,7 +37,7 @@ function codeState(c: Code): { label: string; tone: string } {
   if (c.expiresAt && c.expiresAt < now) return { label: "Expired", tone: "bg-muted text-muted-foreground" }
   if (c.startsAt && c.startsAt > now) return { label: "Scheduled", tone: "bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-300" }
   if (c.maxUses != null && c.uses >= c.maxUses) return { label: "Used up", tone: "bg-muted text-muted-foreground" }
-  return { label: "Live", tone: "bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300" }
+  return { label: "Live", tone: "bg-brand-soft text-brand-ink" }
 }
 
 function DiscountsPage() {

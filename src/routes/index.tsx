@@ -122,7 +122,7 @@ function Catalog() {
       </div>
 
       <div className="flex flex-col gap-2">
-        {hasSpecial ? <p className="text-sm text-emerald-700 dark:text-emerald-300">Your account pricing is applied below.</p> : null}
+        {hasSpecial ? <p className="text-sm font-medium text-brand-ink">Your account pricing is applied below.</p> : null}
 
         {filtered.length === 0 ? (
           <p className="py-12 text-center text-muted-foreground">No products match “{query}”.</p>

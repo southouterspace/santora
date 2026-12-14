@@ -547,7 +547,7 @@ export function Alert({ tone = "error", children }: { tone?: "error" | "info" | 
   const styles = {
     error: "border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/50 text-destructive",
     info: "border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/50 text-blue-900 dark:text-blue-300",
-    success: "border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-300",
+    success: "border-brand-ink/30 bg-brand-soft text-brand-ink",
     warning: "border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-300",
   }
   return (
