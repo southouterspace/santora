@@ -1,0 +1,157 @@
+import { createFileRoute, redirect } from "@tanstack/react-router"
+import { useEffect, useState } from "react"
+import { Alert, Btn, PageHeader, TextField, errorMessage, formValues, toast } from "~/components/ui"
+import { authClient } from "~/lib/auth-client"
+import { getAccount, updateAccount } from "~/server/fns/shop"
+
+export const Route = createFileRoute("/account")({
+  beforeLoad: ({ context }) => {
+    if (!context.viewer.user) throw redirect({ to: "/login" })
+  },
+  loader: () => getAccount(),
+  component: AccountPage,
+})
+
+function AccountPage() {
+  const a = Route.useLoaderData()
+  const { viewer } = Route.useRouteContext()
+  const [error, setError] = useState<string | null>(null)
+  const [pwError, setPwError] = useState<string | null>(null)
+
+  return (
+    <div className="mx-auto max-w-xl px-4 py-6">
+      <PageHeader title="Account" description={a.email} />
+      <form
+        className="card flex flex-col gap-4 p-4"
+        onSubmit={async (e) => {
+          e.preventDefault()
+          setError(null)
+          try {
+            const v = formValues(e.currentTarget)
+            await updateAccount({ data: { name: v.name, phone: v.phone, line1: v.line1, line2: v.line2, city: v.city, state: v.state, postalCode: v.postalCode } })
+            toast.success("Saved")
+          } catch (err) {
+            setError(errorMessage(err))
+          }
+        }}
+      >
+        <h2 className="text-lg font-semibold">Details</h2>
+        {error ? <Alert>{error}</Alert> : null}
+        <TextField label="Name" name="name" defaultValue={a.name} autoComplete="name" required />
+        <TextField label="Phone" name="phone" type="tel" defaultValue={a.phone} autoComplete="tel" />
+        <TextField label="Street address" name="line1" defaultValue={a.line1} autoComplete="address-line1" />
+        <TextField label="Apt, suite" name="line2" defaultValue={a.line2} autoComplete="address-line2" />
+        <div className="grid grid-cols-6 gap-3">
+          <TextField label="City" name="city" defaultValue={a.city} autoComplete="address-level2" className="col-span-6 sm:col-span-3" />
+          <TextField label="State" name="state" defaultValue={a.state} autoComplete="address-level1" className="col-span-3 sm:col-span-1" />
+          <TextField label="ZIP" name="postalCode" defaultValue={a.postalCode} autoComplete="postal-code" className="col-span-3 sm:col-span-2" />
+        </div>
+        <Btn type="submit">Save details</Btn>
+      </form>
+
+      <form
+        className="card mt-4 flex flex-col gap-4 p-4"
+        onSubmit={async (e) => {
+          e.preventDefault()
+          setPwError(null)
+          const form = e.currentTarget
+          const v = formValues(form)
+          try {
+            const res = await authClient.changePassword({ currentPassword: v.current, newPassword: v.next, revokeOtherSessions: true })
+            if (res.error) return setPwError(res.error.status === 400 ? "Current password is incorrect." : (res.error.message ?? "Couldn't change the password."))
+            form.reset()
+            toast.success("Password changed")
+          } catch (err) {
+            setPwError(errorMessage(err))
+          }
+        }}
+      >
+        <h2 className="text-lg font-semibold">Change password</h2>
+        {pwError ? <Alert>{pwError}</Alert> : null}
+        <input type="email" name="username" autoComplete="username" value={a.email} readOnly hidden />
+        <TextField label="Current password" name="current" type="password" autoComplete="current-password" required />
+        <TextField label="New password" name="next" type="password" autoComplete="new-password" minLength={8} required />
+        <Btn type="submit" variant="secondary">
+          Change password
+        </Btn>
+      </form>
+
+      {viewer.flags.passkeys ? <Passkeys /> : null}
+    </div>
+  )
+}
+
+type PasskeyRow = { id: string; name?: string | null; createdAt: Date | string; deviceType?: string }
+
+function Passkeys() {
+  const [list, setList] = useState<PasskeyRow[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  async function load() {
+    const res = await authClient.passkey.listUserPasskeys()
+    setList((res.data as PasskeyRow[] | null) ?? [])
+  }
+  useEffect(() => {
+    load()
+  }, [])
+
+  return (
+    <section className="card mt-4 flex flex-col gap-4 p-4">
+      <div>
+        <h2 className="text-lg font-semibold">Passkeys</h2>
+        <p className="text-sm text-gray-600">Sign in with Face ID, Touch ID or your phone's screen lock instead of a password.</p>
+      </div>
+      {error ? <Alert>{error}</Alert> : null}
+      {list === null ? (
+        <p className="text-sm text-gray-500">Loading…</p>
+      ) : list.length === 0 ? (
+        <p className="text-sm text-gray-500">No passkeys yet.</p>
+      ) : (
+        <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200">
+          {list.map((p) => (
+            <li key={p.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+              <div>
+                <div className="font-medium">{p.name || "Passkey"}</div>
+                <div className="text-xs text-gray-500">Added {new Date(p.createdAt).toLocaleDateString()}</div>
+              </div>
+              <Btn
+                variant="ghost"
+                size="sm"
+                onClick={async () => {
+                  const res = await authClient.passkey.deletePasskey({ id: p.id })
+                  if (res.error) return setError(res.error.message ?? "Couldn't remove the passkey.")
+                  toast.success("Passkey removed")
+                  load()
+                }}
+              >
+                Remove
+              </Btn>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Btn
+        variant="secondary"
+        onClick={async () => {
+          setError(null)
+          const res = await authClient.passkey.addPasskey({ name: deviceName() })
+          if (res?.error) return setError(res.error.message ?? "Couldn't add the passkey.")
+          toast.success("Passkey added")
+          load()
+        }}
+      >
+        Add a passkey
+      </Btn>
+    </section>
+  )
+}
+
+function deviceName() {
+  const ua = typeof navigator === "undefined" ? "" : navigator.userAgent
+  if (/iPhone/.test(ua)) return "iPhone"
+  if (/iPad/.test(ua)) return "iPad"
+  if (/Android/.test(ua)) return "Android"
+  if (/Mac/.test(ua)) return "Mac"
+  if (/Windows/.test(ua)) return "Windows PC"
+  return "This device"
+}

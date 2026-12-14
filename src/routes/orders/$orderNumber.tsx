@@ -1,0 +1,119 @@
+import { createFileRoute, Link } from "@tanstack/react-router"
+import { z } from "zod"
+import { PaymentPanel } from "~/components/payment-panel"
+import { Alert, StatusBadge, buttonClass } from "~/components/ui"
+import { formatMoney } from "~/lib/money"
+import { getMyOrder } from "~/server/fns/shop"
+
+export const Route = createFileRoute("/orders/$orderNumber")({
+  validateSearch: z.object({ placed: z.boolean().optional() }),
+  loader: ({ params }) => getMyOrder({ data: { orderNumber: params.orderNumber } }),
+  component: OrderPage,
+})
+
+function OrderPage() {
+  const { order, items, events, payment, storeName } = Route.useLoaderData()
+  const { placed } = Route.useSearch()
+  const awaiting = order.status === "awaiting_payment"
+
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-6">
+      <Link to="/orders" className="text-sm text-brand-700 underline">
+        All orders
+      </Link>
+      <div className="mt-2 mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-semibold">Order {order.orderNumber}</h1>
+        <StatusBadge status={order.status} />
+      </div>
+
+      {placed ? (
+        <div className="mb-4">
+          <Alert tone="success">Thanks! Your order is in. We emailed you a copy. Pay below to get it moving.</Alert>
+        </div>
+      ) : null}
+
+      {awaiting ? (
+        <div className="mb-4">
+          <PaymentPanel payment={payment} method={order.paymentMethod} totalCents={order.totalCents} orderNumber={order.orderNumber} storeName={storeName} />
+        </div>
+      ) : null}
+
+      {order.trackingUrl || order.trackingNumber ? (
+        <section className="card mb-4 p-4">
+          <h2 className="font-semibold">Shipping</h2>
+          {order.trackingStatus ? <p className="mt-1 text-sm capitalize">{order.trackingStatus}</p> : null}
+          {order.trackingEta && order.status !== "delivered" ? (
+            <p className="text-sm text-gray-600">Expected {new Date(order.trackingEta).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</p>
+          ) : null}
+          {order.deliveredAt ? <p className="text-sm text-gray-600">Delivered {new Date(order.deliveredAt).toLocaleDateString()}</p> : null}
+          {order.trackingNumber ? <p className="mt-1 text-sm text-gray-500">Tracking {order.trackingNumber}</p> : null}
+          {order.trackingUrl ? (
+            <a href={order.trackingUrl} target="_blank" rel="noreferrer" className={buttonClass("secondary", "md", "mt-3 w-full sm:w-auto")}>
+              Track package
+            </a>
+          ) : null}
+        </section>
+      ) : null}
+
+      <section className="card divide-y divide-gray-100">
+        {items.map((i) => (
+          <div key={i.id} className="flex items-center justify-between gap-3 px-4 py-3">
+            <div>
+              <div className="font-medium">{i.name}</div>
+              <div className="text-sm text-gray-500">
+                {i.strength} · {i.quantity} × {formatMoney(i.unitPriceCents)}
+              </div>
+            </div>
+            <div className="font-medium tabular-nums">{formatMoney(i.unitPriceCents * i.quantity)}</div>
+          </div>
+        ))}
+        <dl className="flex flex-col gap-1 px-4 py-3 text-sm">
+          <Line label="Subtotal" value={formatMoney(order.subtotalCents)} />
+          {order.discountCents ? <Line label={`Discount${order.discountCode ? ` (${order.discountCode})` : ""}`} value={`−${formatMoney(order.discountCents)}`} /> : null}
+          {order.shippingCents ? <Line label="Shipping" value={formatMoney(order.shippingCents)} /> : null}
+          {order.taxCents ? <Line label="Tax" value={formatMoney(order.taxCents)} /> : null}
+          {order.refundCents ? <Line label="Refunded" value={`−${formatMoney(order.refundCents)}`} /> : null}
+          <div className="mt-1 flex justify-between text-base font-semibold">
+            <dt>Total</dt>
+            <dd className="tabular-nums">{formatMoney(order.totalCents)}</dd>
+          </div>
+        </dl>
+      </section>
+
+      {order.shipAddress ? (
+        <section className="card mt-4 p-4 text-sm">
+          <h2 className="font-semibold">Ship to</h2>
+          <p className="mt-1 whitespace-pre-line text-gray-700">
+            {order.customerName}
+            {"\n"}
+            {[order.shipAddress.line1, order.shipAddress.line2, `${order.shipAddress.city}, ${order.shipAddress.state} ${order.shipAddress.postalCode}`]
+              .filter(Boolean)
+              .join("\n")}
+          </p>
+        </section>
+      ) : null}
+
+      <section className="card mt-4 p-4">
+        <h2 className="font-semibold">History</h2>
+        <ol className="mt-2 flex flex-col gap-2">
+          {events.map((e) => (
+            <li key={e.id} className="flex gap-3 text-sm">
+              <span className="mt-1.5 size-2 shrink-0 rounded-full bg-brand-600" />
+              <span className="flex-1">{e.message}</span>
+              <time className="text-gray-500">{new Date(e.createdAt).toLocaleDateString()}</time>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </div>
+  )
+}
+
+function Line({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between">
+      <dt className="text-gray-600">{label}</dt>
+      <dd className="tabular-nums">{value}</dd>
+    </div>
+  )
+}

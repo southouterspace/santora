@@ -1,0 +1,141 @@
+import { passkey } from "@better-auth/passkey"
+import { betterAuth } from "better-auth"
+import { drizzleAdapter } from "better-auth/adapters/drizzle"
+import { APIError, createAuthMiddleware } from "better-auth/api"
+import { admin, magicLink } from "better-auth/plugins"
+import { tanstackStartCookies } from "better-auth/tanstack-start"
+import { env } from "cloudflare:workers"
+import { eq } from "drizzle-orm"
+import { flags } from "./flags"
+import { hashPassword, verifyPassword } from "./crypto"
+import { db, schema } from "./db"
+import { sendAuthEmail } from "./emails"
+import { loadSettings } from "./settings-store"
+
+type Env = { APP_URL?: string; BETTER_AUTH_SECRET?: string }
+const e = env as unknown as Env
+
+function appOrigin() {
+  return (e.APP_URL ?? "http://localhost:3000").replace(/\/$/, "")
+}
+
+function createAuth() {
+  const origin = appOrigin()
+  return betterAuth({
+    appName: "Santora Health Supps",
+    baseURL: origin,
+    secret: e.BETTER_AUTH_SECRET,
+    trustedOrigins: [origin, "http://localhost:3000", "http://127.0.0.1:3000"],
+    database: drizzleAdapter(db(), {
+      provider: "sqlite",
+      schema: {
+        user: schema.users,
+        session: schema.sessions,
+        account: schema.accounts,
+        verification: schema.verifications,
+        passkey: schema.passkeys,
+      },
+    }),
+    session: {
+      expiresIn: 60 * 60 * 24 * 30,
+      updateAge: 60 * 60 * 24,
+    },
+    user: {
+      additionalFields: {
+        phone: { type: "string", required: false, input: true },
+        status: { type: "string", required: false, input: false, defaultValue: "active" },
+        termsAcceptedAt: { type: "number", required: false, input: false },
+      },
+    },
+    emailAndPassword: {
+      enabled: true,
+      minPasswordLength: 8,
+      autoSignIn: true,
+      revokeSessionsOnPasswordReset: true,
+      resetPasswordTokenExpiresIn: 60 * 60,
+      // PBKDF2 via Web Crypto: Better Auth's default scrypt is too CPU-heavy for Workers.
+      password: {
+        hash: hashPassword,
+        verify: ({ hash, password }) => verifyPassword(password, hash),
+      },
+      sendResetPassword: async ({ user, url }) => {
+        await sendAuthEmail(await loadSettings(), user.email, user.name, url, "reset")
+      },
+    },
+    plugins: [
+      admin({ defaultRole: "customer", adminRoles: ["admin"] }),
+      magicLink({
+        disableSignUp: true, // only existing customers can use sign-in links
+        expiresIn: 60 * 15,
+        sendMagicLink: async ({ email, url }) => {
+          await sendAuthEmail(await loadSettings(), email, "", url, "magic")
+        },
+      }),
+      ...(flags.passkeys
+        ? [passkey({ rpID: new URL(origin).hostname, rpName: "Santora Health Supps", origin })]
+        : []),
+      tanstackStartCookies(), // must be last
+    ],
+    databaseHooks: {
+      user: {
+        create: {
+          // Self sign-up follows the store's sign-up setting. Admin-created users set their own status.
+          before: async (user) => {
+            const settings = await loadSettings()
+            const status = (user as { status?: string }).status
+            if (status && status !== "active") return { data: user }
+            return {
+              data: {
+                ...user,
+                status: settings.signupMode === "approval" ? "pending" : "active",
+                termsAcceptedAt: Date.now(),
+              },
+            }
+          },
+        },
+      },
+      session: {
+        create: {
+          // Only active accounts can sign in, whatever the method.
+          before: async (session) => {
+            const [u] = await db()
+              .select({ status: schema.users.status })
+              .from(schema.users)
+              .where(eq(schema.users.id, session.userId))
+            if (u?.status === "pending") {
+              throw new APIError("FORBIDDEN", { message: "Your account is waiting for approval." })
+            }
+            if (u?.status === "disabled") {
+              throw new APIError("FORBIDDEN", { message: "This account is not active. Contact us for help." })
+            }
+            if (u?.status === "invited") {
+              // First successful sign-in (e.g. a sign-in link) activates an invited account.
+              await db().update(schema.users).set({ status: "active" }).where(eq(schema.users.id, session.userId))
+            }
+            await db().update(schema.users).set({ lastLoginAt: Date.now() }).where(eq(schema.users.id, session.userId))
+            return { data: session }
+          },
+        },
+      },
+    },
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path === "/sign-up/email") {
+          const settings = await loadSettings()
+          if (!flags.openSignup || settings.signupMode === "invite") {
+            throw new APIError("FORBIDDEN", { message: "Accounts are by invitation only." })
+          }
+        }
+      }),
+    },
+  })
+}
+
+let instance: ReturnType<typeof createAuth> | null = null
+
+export function getAuth() {
+  instance ??= createAuth()
+  return instance
+}
+
+export type Auth = ReturnType<typeof createAuth>

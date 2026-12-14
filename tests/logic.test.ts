@@ -1,0 +1,108 @@
+import { describe, expect, it } from "vitest"
+import { parseFlags } from "../src/lib/flags"
+import { formatMoney, parseMoney } from "../src/lib/money"
+import { allocate, quoteCart, resolvePrice, type QuoteLine } from "../src/lib/pricing"
+import { bucketKey, orderProfit, totals, type ProfitOrder } from "../src/lib/profit"
+import { detectCarrier, parseTrackingInput } from "../src/lib/tracking"
+
+const settings = {
+  shipping: { mode: "none", flatCents: 1500, freeOverCents: 20000, collectAddress: true },
+  tax: { ratePercent: 0 },
+} as Parameters<typeof quoteCart>[2]
+
+const line = (over: Partial<QuoteLine> = {}): QuoteLine => ({
+  productId: 1,
+  name: "BPC-157",
+  strength: "10mg",
+  quantity: 1,
+  listPriceCents: 3500,
+  unitPriceCents: 3500,
+  unitCostCents: 1000,
+  ...over,
+})
+
+describe("resolvePrice", () => {
+  const pricing = { percentOff: 10, tierPercentOff: 5, overrides: { 2: { fixedPriceCents: 2000, percentOff: null }, 3: { fixedPriceCents: null, percentOff: 50 } } }
+  it("uses list price with no pricing", () => expect(resolvePrice(1, 3500, null).unitPriceCents).toBe(3500))
+  it("product fixed price wins", () => expect(resolvePrice(2, 3500, pricing)).toMatchObject({ unitPriceCents: 2000, source: "product_fixed" }))
+  it("product percent beats customer percent", () => expect(resolvePrice(3, 3500, pricing).unitPriceCents).toBe(1750))
+  it("customer percent beats tier", () => expect(resolvePrice(1, 3500, pricing)).toMatchObject({ unitPriceCents: 3150, source: "customer" }))
+  it("tier applies when customer has none", () =>
+    expect(resolvePrice(1, 3500, { ...pricing, percentOff: null }).unitPriceCents).toBe(3325))
+})
+
+describe("quoteCart", () => {
+  it("totals quantities", () => {
+    const q = quoteCart([line({ quantity: 2 }), line({ productId: 2, quantity: 0 })], null, settings)
+    expect(q.itemCount).toBe(2)
+    expect(q.totalCents).toBe(7000)
+    expect(q.costCents).toBe(2000)
+  })
+  it("stackable fixed code comes off the customer's price", () => {
+    const q = quoteCart([line({ unitPriceCents: 3150, quantity: 2 })], { code: "W5", type: "fixed", value: 500, stackable: true, productIds: [], minSubtotalCents: null }, settings)
+    expect(q.discountCents).toBe(500)
+    expect(q.totalCents).toBe(5800)
+  })
+  it("non-stackable code gives the better of special price or list minus code", () => {
+    const code = { code: "P20", type: "percent" as const, value: 20, stackable: false, productIds: [], minSubtotalCents: null }
+    // Special price 10% off, code 20% off list: customer pays list - 20%.
+    expect(quoteCart([line({ unitPriceCents: 3150 })], code, settings).totalCents).toBe(2800)
+    // Special price 30% off already beats the code: nothing more comes off.
+    const q = quoteCart([line({ unitPriceCents: 2450 })], code, settings)
+    expect(q.totalCents).toBe(2450)
+    expect(q.discountNote).toBe("better_price")
+  })
+  it("respects minimum order", () => {
+    const q = quoteCart([line()], { code: "BIG", type: "fixed", value: 500, stackable: true, productIds: [], minSubtotalCents: 10000 }, settings)
+    expect(q.discountCents).toBe(0)
+    expect(q.discountNote).toBe("minimum")
+  })
+  it("free shipping code and free-over threshold", () => {
+    const flat = { ...settings, shipping: { ...settings.shipping, mode: "free_over" } } as typeof settings
+    expect(quoteCart([line()], null, flat).shippingCents).toBe(1500)
+    expect(quoteCart([line({ quantity: 6 })], null, flat).shippingCents).toBe(0)
+    expect(quoteCart([line()], { code: "SHIP", type: "free_shipping", value: 0, stackable: true, productIds: [], minSubtotalCents: null }, flat).shippingCents).toBe(0)
+  })
+  it("allocate splits exactly", () => {
+    const parts = allocate(100, [1, 1, 1])
+    expect(parts.reduce((a, b) => a + b, 0)).toBe(100)
+  })
+})
+
+describe("profit", () => {
+  const o: ProfitOrder = {
+    id: 1, orderNumber: "S-1001", userId: "u", customerName: "C", paidAt: Date.UTC(2026, 11, 14, 3),
+    subtotalCents: 13050, discountCents: 500, shippingCents: 0, taxCents: 0, costCents: 4500, shippingCostCents: 0, refundCents: 0, missingCost: false,
+  }
+  it("matches the smoke-test order", () => expect(orderProfit(o).profit).toBe(8050))
+  it("totals margin", () => expect(totals([o]).marginPercent).toBeCloseTo(64.14, 1))
+  it("buckets by store time zone", () => {
+    // 03:00 UTC on Dec 14 is still Dec 13 in Chicago.
+    expect(bucketKey(o.paidAt, "day", "America/Chicago")).toBe("2026-12-13")
+    expect(bucketKey(o.paidAt, "month", "America/Chicago")).toBe("2026-12")
+  })
+})
+
+describe("tracking", () => {
+  it("detects carriers", () => {
+    expect(detectCarrier("1Z999AA10123456784")).toBe("ups")
+    expect(detectCarrier("9400111899223856925171")).toBe("usps")
+    expect(detectCarrier("123456789012")).toBe("fedex")
+  })
+  it("parses pasted links", () => {
+    expect(parseTrackingInput("https://www.ups.com/track?tracknum=1Z999AA10123456784")).toMatchObject({ carrier: "ups", number: "1Z999AA10123456784" })
+  })
+})
+
+describe("flags and money", () => {
+  it("parses flags with defaults and overrides", () => {
+    const f = parseFlags("storefront,-passkeys,bogus")
+    expect(f.storefront).toBe(true)
+    expect(f.passkeys).toBe(false)
+    expect(parseFlags("").storefront).toBe(false)
+  })
+  it("money round trips", () => {
+    expect(parseMoney("$1,234.50")).toBe(123450)
+    expect(formatMoney(123450)).toBe("$1,234.50")
+  })
+})

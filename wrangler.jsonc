@@ -1,0 +1,32 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "santora",
+  "compatibility_date": "2026-12-13",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "src/server.ts",
+  "observability": { "enabled": true },
+  "upload_source_maps": true,
+  // Refresh tracking status for shipped orders every 6 hours (no-op unless a tracking provider is configured).
+  "triggers": { "crons": ["0 */6 * * *"] },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "santora-db",
+      // Replace with the id printed by `wrangler d1 create santora-db`.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "drizzle"
+    }
+  ],
+  "vars": {
+    // Public URL of the site, used in emailed links. Override per environment.
+    "APP_URL": "http://localhost:3000",
+    // "log" prints emails to the Worker log. Set to "resend" and add the RESEND_API_KEY secret to send real email.
+    "EMAIL_PROVIDER": "log",
+    "EMAIL_FROM": "Santora Health Supps <orders@example.com>",
+    // Feature flags (see src/lib/flags.ts). Empty = defaults: storefront hidden, admin works.
+    // Add "storefront" here (or in the dashboard) to open the store to customers.
+    "FEATURE_FLAGS": ""
+  }
+  // Secrets (set with `wrangler secret put NAME`): BETTER_AUTH_SECRET (required, 32+ random chars),
+  // RESEND_API_KEY (to send email), EASYPOST_API_KEY (optional, for live tracking)
+}

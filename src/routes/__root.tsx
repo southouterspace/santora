@@ -1,0 +1,257 @@
+/// <reference types="vite/client" />
+import {
+  createRootRoute,
+  HeadContent,
+  Link,
+  Outlet,
+  Scripts,
+  useRouter,
+  useRouterState,
+} from "@tanstack/react-router"
+import { useState, type ReactNode } from "react"
+import { Btn, Modal, Sheet, Toasts, cx } from "~/components/ui"
+import { CartProvider, useCart } from "~/lib/cart"
+import { authClient } from "~/lib/auth-client"
+import { confirmAge, getViewer } from "~/server/fns/session"
+import appCss from "~/styles.css?url"
+
+export const Route = createRootRoute({
+  beforeLoad: async () => ({ viewer: await getViewer() }),
+  head: () => ({
+    meta: [
+      { charSet: "utf-8" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { name: "theme-color", content: "#ffffff" },
+      { name: "robots", content: "noindex" },
+      { title: "Santora Health Supps" },
+    ],
+    links: [{ rel: "stylesheet", href: appCss }],
+  }),
+  component: RootComponent,
+  notFoundComponent: () => (
+    <div className="mx-auto max-w-md px-4 py-16 text-center">
+      <h1 className="text-2xl font-semibold">Page not found</h1>
+      <Link to="/" className="mt-4 inline-block text-brand-700 underline">
+        Go home
+      </Link>
+    </div>
+  ),
+})
+
+function RootComponent() {
+  const { viewer } = Route.useRouteContext()
+  return (
+    <RootDocument>
+      <CartProvider userId={viewer.user?.id ?? null}>
+        <div className="flex min-h-dvh flex-col">
+          <SiteHeader />
+          <main className="flex-1">
+            <StorefrontGate>
+              <Outlet />
+            </StorefrontGate>
+          </main>
+          <SiteFooter />
+        </div>
+        <AgeGate />
+        <Toasts />
+      </CartProvider>
+    </RootDocument>
+  )
+}
+
+// Paths that keep working while the storefront flag is off, so the owner can set up and sign in.
+const ALWAYS_OPEN = ["/login", "/setup", "/reset-password", "/account-link", "/terms", "/admin", "/account"]
+
+function StorefrontGate({ children }: { children: ReactNode }) {
+  const { viewer } = Route.useRouteContext()
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  const open =
+    viewer.flags.storefront ||
+    viewer.user?.role === "admin" ||
+    ALWAYS_OPEN.some((p) => pathname === p || pathname.startsWith(`${p}/`))
+  if (open) return <>{children}</>
+  return (
+    <div className="mx-auto max-w-md px-4 py-20 text-center">
+      <h1 className="text-2xl font-semibold tracking-tight">{viewer.store.storeName}</h1>
+      <p className="mt-2 text-gray-600">Our ordering site is coming soon.</p>
+      {viewer.store.supportEmail ? (
+        <a href={`mailto:${viewer.store.supportEmail}`} className="mt-4 inline-block text-brand-700 underline">
+          Contact us
+        </a>
+      ) : null}
+    </div>
+  )
+}
+
+function RootDocument({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en">
+      <head>
+        <HeadContent />
+      </head>
+      <body>
+        {children}
+        <Scripts />
+      </body>
+    </html>
+  )
+}
+
+function SiteHeader() {
+  const { viewer } = Route.useRouteContext()
+  const { count } = useCart()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const router = useRouter()
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  const user = viewer.user
+  const isAdmin = user?.role === "admin"
+  const inAdmin = pathname.startsWith("/admin")
+
+  const links: Array<{ to: string; label: string }> = user
+    ? [
+        { to: "/", label: "Shop" },
+        { to: "/orders", label: "My orders" },
+        { to: "/account", label: "Account" },
+        ...(isAdmin ? [{ to: "/admin", label: "Admin" }] : []),
+      ]
+    : [{ to: "/", label: "Shop" }]
+
+  async function signOut() {
+    setMenuOpen(false)
+    await authClient.signOut()
+    await router.invalidate()
+    router.navigate({ to: "/" })
+  }
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-gray-200 bg-white/95 backdrop-blur">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
+        <Link to="/" className="truncate text-base font-bold tracking-tight">
+          {viewer.store.storeName}
+          {inAdmin ? <span className="ml-2 rounded bg-gray-900 px-1.5 py-0.5 text-xs text-white">Admin</span> : null}
+        </Link>
+        <nav className="hidden items-center gap-1 sm:flex">
+          {links.map((l) => (
+            <Link
+              key={l.to}
+              to={l.to}
+              className="rounded-md px-3 py-2 text-sm text-gray-700 hover:bg-gray-100"
+              activeProps={{ className: "font-semibold text-gray-900" }}
+              activeOptions={{ exact: l.to === "/" }}
+            >
+              {l.label}
+            </Link>
+          ))}
+          {user ? (
+            <button type="button" onClick={signOut} className="rounded-md px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">
+              Sign out
+            </button>
+          ) : (
+            <Link to="/login" className="rounded-md px-3 py-2 text-sm font-medium text-brand-700 hover:bg-gray-100">
+              Sign in
+            </Link>
+          )}
+        </nav>
+        <div className="flex items-center gap-1 sm:hidden">
+          {user && count > 0 && !inAdmin ? (
+            <Link to="/checkout" className="rounded-full bg-brand-700 px-3 py-1.5 text-sm font-medium text-white">
+              Cart · {count}
+            </Link>
+          ) : null}
+          {user ? (
+            <button
+              type="button"
+              onClick={() => setMenuOpen(true)}
+              className="flex h-10 items-center rounded-md px-3 text-sm font-medium text-gray-700 hover:bg-gray-100"
+            >
+              Menu
+            </button>
+          ) : (
+            <Link to="/login" className="rounded-md px-3 py-2 text-sm font-medium text-brand-700">
+              Sign in
+            </Link>
+          )}
+        </div>
+      </div>
+      <Sheet open={menuOpen} onOpenChange={setMenuOpen} title={user?.name || user?.email || "Menu"}>
+        <nav className="flex flex-col pb-4">
+          {links.map((l) => (
+            <Link
+              key={l.to}
+              to={l.to}
+              onClick={() => setMenuOpen(false)}
+              className="border-b border-gray-100 py-3.5 text-base"
+              activeProps={{ className: "font-semibold" }}
+              activeOptions={{ exact: l.to === "/" }}
+            >
+              {l.label}
+            </Link>
+          ))}
+          <button type="button" onClick={signOut} className="py-3.5 text-left text-base text-red-700">
+            Sign out
+          </button>
+        </nav>
+      </Sheet>
+    </header>
+  )
+}
+
+function SiteFooter() {
+  const { viewer } = Route.useRouteContext()
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  if (pathname.startsWith("/admin")) return null
+  return (
+    <footer className="border-t border-gray-200 bg-gray-50">
+      <div className="mx-auto max-w-5xl px-4 py-6 text-xs leading-relaxed text-gray-500">
+        <p className="font-medium text-gray-700">Research use only.</p>
+        <p className="mt-1">{viewer.store.compliance.disclaimer}</p>
+        <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
+          <Link to="/terms" className="underline">
+            Terms &amp; research-use policy
+          </Link>
+          {viewer.store.supportEmail ? (
+            <a href={`mailto:${viewer.store.supportEmail}`} className="underline">
+              Contact
+            </a>
+          ) : null}
+          <span>
+            © {new Date().getFullYear()} {viewer.store.storeName}
+          </span>
+        </p>
+      </div>
+    </footer>
+  )
+}
+
+function AgeGate() {
+  const { viewer } = Route.useRouteContext()
+  const router = useRouter()
+  const [accepted, setAccepted] = useState(false)
+  const { ageGate, minAge } = viewer.store.compliance
+  const open = ageGate && !viewer.ageConfirmed && !accepted
+  return (
+    <Modal
+      open={open}
+      dismissible={false}
+      title={`Are you ${minAge} or older?`}
+      description={`This site sells research compounds to qualified researchers only. You must be at least ${minAge} to enter.`}
+    >
+      <p className="text-xs text-gray-500">{viewer.store.compliance.disclaimer}</p>
+      <div className={cx("mt-5 flex flex-col gap-2 sm:flex-row-reverse")}>
+        <Btn
+          className="w-full sm:w-auto"
+          onClick={async () => {
+            await confirmAge()
+            setAccepted(true)
+            router.invalidate()
+          }}
+        >
+          I'm {minAge} or older
+        </Btn>
+        <Btn variant="secondary" className="w-full sm:w-auto" onClick={() => window.location.assign("https://www.google.com")}>
+          Leave
+        </Btn>
+      </div>
+    </Modal>
+  )
+}

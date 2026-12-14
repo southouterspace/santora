@@ -1,0 +1,287 @@
+import { createFileRoute, useRouter } from "@tanstack/react-router"
+import { Input } from "@ui-sdk/react/input"
+import { useEffect, useMemo, useState } from "react"
+import {
+  Alert,
+  Btn,
+  PageHeader,
+  Sheet,
+  SwitchField,
+  TextAreaField,
+  TextField,
+  cx,
+  errorMessage,
+  formValues,
+  toast,
+} from "~/components/ui"
+import { centsToInput, formatMoney, formatPercent, parseMoney } from "~/lib/money"
+import { adminGetSettings, adminListProducts, bulkAdjustPrices, deleteProduct, saveProduct } from "~/server/fns/admin"
+
+export const Route = createFileRoute("/admin/products")({
+  loader: async () => {
+    const [products, settings] = await Promise.all([adminListProducts(), adminGetSettings()])
+    return { products, trackInventory: settings.inventory.track }
+  },
+  component: ProductsPage,
+})
+
+type Product = Awaited<ReturnType<typeof adminListProducts>>[number]
+
+function ProductsPage() {
+  const { products, trackInventory } = Route.useLoaderData()
+  const router = useRouter()
+  const [query, setQuery] = useState("")
+  const [editing, setEditing] = useState<Product | "new" | null>(null)
+  const [selected, setSelected] = useState<Set<number>>(new Set())
+  const [bulkOpen, setBulkOpen] = useState(false)
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return products.filter((p) => !q || `${p.name} ${p.strength} ${p.category} ${p.sku ?? ""}`.toLowerCase().includes(q))
+  }, [products, query])
+
+  const categories = useMemo(() => [...new Set(products.map((p) => p.category))].sort(), [products])
+  const missingCost = products.filter((p) => p.active && p.costCents === null).length
+
+  const toggle = (id: number) =>
+    setSelected((s) => {
+      const n = new Set(s)
+      if (n.has(id)) n.delete(id)
+      else n.add(id)
+      return n
+    })
+
+  return (
+    <div>
+      <PageHeader
+        title="Products"
+        description={`${products.filter((p) => p.active).length} active of ${products.length}`}
+        actions={
+          <>
+            {selected.size > 0 ? (
+              <Btn variant="secondary" size="sm" onClick={() => setBulkOpen(true)}>
+                Change prices ({selected.size})
+              </Btn>
+            ) : null}
+            <Btn size="sm" onClick={() => setEditing("new")}>
+              Add product
+            </Btn>
+          </>
+        }
+      />
+      {missingCost > 0 ? (
+        <div className="mb-3">
+          <Alert tone="warning">{missingCost} active product{missingCost === 1 ? " has" : "s have"} no cost, so profit can't be counted for them.</Alert>
+        </div>
+      ) : null}
+      <Input type="search" aria-label="Search products" placeholder="Search products" value={query} onValueChange={setQuery} className="input mb-3" />
+
+      <div className="card divide-y divide-gray-100">
+        <label className="flex items-center gap-3 px-3 py-2 text-xs text-gray-500">
+          <input
+            type="checkbox"
+            className="size-4"
+            checked={filtered.length > 0 && filtered.every((p) => selected.has(p.id))}
+            onChange={(e) => setSelected(e.target.checked ? new Set(filtered.map((p) => p.id)) : new Set())}
+          />
+          Select all shown
+        </label>
+        {filtered.map((p) => {
+          const margin = p.costCents !== null && p.listPriceCents > 0 ? ((p.listPriceCents - p.costCents) / p.listPriceCents) * 100 : null
+          return (
+            <div key={p.id} className={cx("flex items-center gap-3 px-3 py-2.5", !p.active && "opacity-60")}>
+              <input type="checkbox" aria-label={`Select ${p.name} ${p.strength}`} className="size-4 shrink-0" checked={selected.has(p.id)} onChange={() => toggle(p.id)} />
+              <button type="button" className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left" onClick={() => setEditing(p)}>
+                <div className="min-w-0">
+                  <div className="truncate font-medium">
+                    {p.name} <span className="font-normal text-gray-500">{p.strength}</span>
+                  </div>
+                  <div className="text-xs text-gray-500">
+                    {p.category}
+                    {!p.active ? " · Hidden" : ""}
+                    {trackInventory ? ` · Stock ${p.stock ?? "∞"}` : ""}
+                  </div>
+                </div>
+                <div className="shrink-0 text-right text-sm">
+                  <div className="font-semibold tabular-nums">{formatMoney(p.listPriceCents)}</div>
+                  <div className={cx("text-xs tabular-nums", p.costCents === null ? "text-amber-700" : "text-gray-500")}>
+                    {p.costCents === null ? "No cost" : `Cost ${formatMoney(p.costCents)} · ${formatPercent(margin ?? 0, 0)}`}
+                  </div>
+                </div>
+              </button>
+            </div>
+          )
+        })}
+      </div>
+
+      <ProductSheet
+        product={editing}
+        categories={categories}
+        trackInventory={trackInventory}
+        onClose={() => setEditing(null)}
+        onSaved={() => {
+          setEditing(null)
+          router.invalidate()
+        }}
+      />
+      <BulkSheet
+        open={bulkOpen}
+        ids={[...selected]}
+        onClose={() => setBulkOpen(false)}
+        onDone={() => {
+          setBulkOpen(false)
+          setSelected(new Set())
+          router.invalidate()
+        }}
+      />
+    </div>
+  )
+}
+
+function ProductSheet({
+  product,
+  categories,
+  trackInventory,
+  onClose,
+  onSaved,
+}: {
+  product: Product | "new" | null
+  categories: string[]
+  trackInventory: boolean
+  onClose: () => void
+  onSaved: () => void
+}) {
+  const [error, setError] = useState<string | null>(null)
+  const p = product && product !== "new" ? product : null
+  const [active, setActive] = useState(true)
+  const key = product === "new" ? "new" : (p?.id ?? "none")
+  useEffect(() => {
+    setActive(p?.active ?? true)
+    setError(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key])
+
+  return (
+    <Sheet open={product !== null} onOpenChange={(o) => !o && onClose()} title={p ? "Edit product" : "Add product"}>
+      <form
+        key={key}
+        className="flex flex-col gap-4 pb-4"
+        onSubmit={async (e) => {
+          e.preventDefault()
+          setError(null)
+          const v = formValues(e.currentTarget)
+          const list = parseMoney(v.listPrice)
+          if (list === null) return setError("Enter a list price.")
+          try {
+            await saveProduct({
+              data: {
+                id: p?.id,
+                name: v.name,
+                strength: v.strength,
+                category: v.category || "Other",
+                description: v.description || null,
+                sku: v.sku || null,
+                listPriceCents: list,
+                costCents: parseMoney(v.cost),
+                stock: v.stock === "" || v.stock === undefined ? null : Number(v.stock),
+                active,
+                sortOrder: Number(v.sortOrder || 0),
+              },
+            })
+            toast.success("Product saved")
+            onSaved()
+          } catch (err) {
+            setError(errorMessage(err))
+          }
+        }}
+      >
+        {error ? <Alert>{error}</Alert> : null}
+        <TextField label="Name" name="name" defaultValue={p?.name} required />
+        <div className="grid grid-cols-2 gap-3">
+          <TextField label="Strength / size" name="strength" defaultValue={p?.strength} placeholder="10mg" />
+          <TextField label="Category" name="category" defaultValue={p?.category} list="product-categories" />
+          <datalist id="product-categories">
+            {categories.map((c) => (
+              <option key={c} value={c} />
+            ))}
+          </datalist>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <TextField label="List price ($)" name="listPrice" inputMode="decimal" defaultValue={centsToInput(p?.listPriceCents)} required />
+          <TextField label="Your cost ($)" name="cost" inputMode="decimal" defaultValue={centsToInput(p?.costCents)} description="Used for profit" />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          {trackInventory ? (
+            <TextField label="Stock" name="stock" inputMode="numeric" defaultValue={p?.stock?.toString() ?? ""} description="Blank = unlimited" />
+          ) : null}
+          <TextField label="Sort order" name="sortOrder" inputMode="numeric" defaultValue={String(p?.sortOrder ?? 0)} description="Lower shows first" />
+          <TextField label="SKU (optional)" name="sku" defaultValue={p?.sku ?? ""} />
+        </div>
+        <TextAreaField label="Description (optional)" name="description" defaultValue={p?.description ?? ""} rows={2} />
+        <SwitchField
+          label="Show in store"
+          description="Turn off to hide it without deleting"
+          checked={active}
+          onCheckedChange={(c) => setActive(c)}
+        />
+        <Btn type="submit" size="lg">
+          Save product
+        </Btn>
+        {p ? (
+          <Btn
+            variant="ghost"
+            className="text-red-700"
+            onClick={async () => {
+              if (!window.confirm(`Delete ${p.name} ${p.strength}?`)) return
+              const res = await deleteProduct({ data: { id: p.id } })
+              toast(res.hidden ? "Product has orders, so it was hidden instead" : "Product deleted")
+              onSaved()
+            }}
+          >
+            Delete product
+          </Btn>
+        ) : null}
+      </form>
+    </Sheet>
+  )
+}
+
+function BulkSheet({ open, ids, onClose, onDone }: { open: boolean; ids: number[]; onClose: () => void; onDone: () => void }) {
+  const [error, setError] = useState<string | null>(null)
+  return (
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={`Change prices for ${ids.length} products`}>
+      <form
+        className="flex flex-col gap-4 pb-4"
+        onSubmit={async (e) => {
+          e.preventDefault()
+          setError(null)
+          const v = formValues(e.currentTarget)
+          const percent = Number(v.percent)
+          if (!Number.isFinite(percent) || percent === 0) return setError("Enter a percent, like 10 or -5.")
+          try {
+            await bulkAdjustPrices({ data: { ids, field: v.field === "cost" ? "costCents" : "listPriceCents", percent } })
+            toast.success("Prices updated")
+            onDone()
+          } catch (err) {
+            setError(errorMessage(err))
+          }
+        }}
+      >
+        {error ? <Alert>{error}</Alert> : null}
+        <fieldset className="flex gap-4 text-sm">
+          <label className="flex items-center gap-2">
+            <input type="radio" name="field" value="list" defaultChecked /> List price
+          </label>
+          <label className="flex items-center gap-2">
+            <input type="radio" name="field" value="cost" /> Cost
+          </label>
+        </fieldset>
+        <TextField label="Change by %" name="percent" inputMode="decimal" placeholder="10 raises 10%, -5 lowers 5%" required />
+        <p className="text-xs text-gray-500">Customers with percent-off pricing follow the new list price. Fixed customer prices don't change.</p>
+        <Btn type="submit" size="lg">
+          Apply
+        </Btn>
+      </form>
+    </Sheet>
+  )
+}

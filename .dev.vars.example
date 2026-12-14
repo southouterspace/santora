@@ -1,0 +1,7 @@
+# Copy to .dev.vars for local development. Never commit .dev.vars.
+# Generate with: openssl rand -base64 32
+BETTER_AUTH_SECRET=dev-only-secret-change-me-0123456789abcdef
+# Turn everything on locally.
+FEATURE_FLAGS=storefront,passkeys,magicLink,liveTracking,openSignup
+RESEND_API_KEY=
+EASYPOST_API_KEY=

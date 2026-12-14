@@ -1,0 +1,47 @@
+import { createFileRoute, Link } from "@tanstack/react-router"
+import { PageHeader, StatusBadge, buttonClass } from "~/components/ui"
+import { formatMoney } from "~/lib/money"
+import { getMyOrders } from "~/server/fns/shop"
+
+export const Route = createFileRoute("/orders/")({
+  loader: () => getMyOrders(),
+  component: OrdersPage,
+})
+
+function OrdersPage() {
+  const orders = Route.useLoaderData()
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-6">
+      <PageHeader title="My orders" />
+      {orders.length === 0 ? (
+        <div className="card p-8 text-center">
+          <p className="text-gray-600">You haven't placed any orders yet.</p>
+          <Link to="/" className={buttonClass("primary", "md", "mt-4")}>
+            Browse products
+          </Link>
+        </div>
+      ) : (
+        <ul className="card divide-y divide-gray-100">
+          {orders.map((o) => (
+            <li key={o.orderNumber}>
+              <Link
+                to="/orders/$orderNumber"
+                params={{ orderNumber: o.orderNumber }}
+                className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-gray-50"
+              >
+                <div>
+                  <div className="font-medium">{o.orderNumber}</div>
+                  <div className="text-sm text-gray-500">{new Date(o.createdAt).toLocaleDateString()}</div>
+                </div>
+                <div className="flex flex-col items-end gap-1">
+                  <span className="font-semibold tabular-nums">{formatMoney(o.totalCents)}</span>
+                  <StatusBadge status={o.status} />
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}

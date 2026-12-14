@@ -1,0 +1,29 @@
+// Feature flags for trunk-based development: code ships to main, features turn on per environment.
+// Set FEATURE_FLAGS in wrangler.jsonc vars (or the Cloudflare dashboard) to a comma-separated list,
+// e.g. "storefront,passkeys,magicLink". A name prefixed with "-" forces it off.
+
+export const FLAG_DEFAULTS = {
+  /** Customers can see and use the store. Off = visitors see "Coming soon"; admin still works. */
+  storefront: false,
+  /** Sign in with a passkey (Face ID, Touch ID, Windows Hello) and register passkeys. */
+  passkeys: true,
+  /** "Email me a sign-in link" on the login page. */
+  magicLink: true,
+  /** Live carrier status/ETA through a paid tracking service (choice of service is still TBD). */
+  liveTracking: false,
+  /** Lets the admin switch sign-up from invite-only to approval or open. */
+  openSignup: true,
+} as const
+
+export type FlagName = keyof typeof FLAG_DEFAULTS
+export type Flags = Record<FlagName, boolean>
+
+export function parseFlags(raw: string | undefined | null): Flags {
+  const flags: Flags = { ...FLAG_DEFAULTS }
+  for (const part of (raw ?? "").split(",").map((s) => s.trim()).filter(Boolean)) {
+    const off = part.startsWith("-")
+    const name = (off ? part.slice(1) : part) as FlagName
+    if (name in flags) flags[name] = !off
+  }
+  return flags
+}

@@ -1,0 +1,145 @@
+// End-to-end smoke test against a running dev server (npm run dev), on a phone-size screen.
+// Usage: node scripts/smoke.mjs [baseUrl] [screenshotDir]
+// Expects a fresh local database (no admin yet) with the seed products loaded.
+import { createRequire } from "node:module"
+
+// Uses whatever Playwright is installed (globally in CI images, or `npm i -D playwright`).
+const require = createRequire(import.meta.url)
+const { chromium, devices } = require("playwright")
+
+const BASE = process.argv[2] ?? "http://127.0.0.1:3000"
+const SHOTS = process.argv[3] ?? "/tmp/shots"
+const browser = await chromium.launch()
+const phone = { ...devices["iPhone 13"] }
+const log = (...a) => console.log("•", ...a)
+
+async function shot(page, name) {
+  await page.waitForTimeout(300)
+  await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: false })
+}
+
+async function go(page, url) {
+  await page.goto(url)
+  await page.waitForLoadState("networkidle")
+}
+
+async function passAgeGate(page) {
+  await page.waitForLoadState("networkidle") // wait for hydration so the click is handled
+  const btn = page.getByRole("button", { name: /or older/ })
+  if (await btn.isVisible().catch(() => false)) {
+    await btn.click()
+    await btn.waitFor({ state: "hidden" })
+  }
+}
+
+// --- Admin setup ---
+const admin = await browser.newContext(phone)
+const a = await admin.newPage()
+a.on("pageerror", (e) => console.error("admin pageerror:", e.message))
+await go(a, `${BASE}/`)
+await shot(a, "01-age-gate")
+await passAgeGate(a)
+await shot(a, "02-landing")
+await go(a, `${BASE}/login`)
+await a.waitForURL(/setup/)
+await a.waitForLoadState("networkidle")
+await a.getByLabel("Your name").fill("Store Owner")
+await a.getByLabel("Email", { exact: true }).fill("owner@example.com")
+await a.getByLabel("Password").fill("password123")
+await a.getByRole("button", { name: "Create owner account" }).click()
+await a.waitForURL(/\/admin$/)
+log("admin created")
+await shot(a, "03-admin-dashboard-empty")
+
+// Invite a customer with 10% off.
+await go(a, `${BASE}/admin/customers`)
+await a.getByRole("button", { name: "Invite customer" }).click()
+await a.getByLabel("Name", { exact: true }).fill("Casey Buyer")
+await a.getByLabel("Email", { exact: true }).fill("casey@example.com")
+await a.getByLabel(/own % off/).fill("10")
+await a.getByRole("button", { name: "Create invite" }).click()
+const linkInput = a.locator("input[readonly]")
+await linkInput.waitFor()
+const invite = await linkInput.inputValue()
+log("invite link", invite)
+await shot(a, "04-invite")
+
+// Discount code: 5 dollars off, stackable.
+await go(a, `${BASE}/admin/discounts`)
+await a.getByRole("button", { name: "New code" }).click()
+await a.getByLabel("Code", { exact: true }).fill("WELCOME5")
+await a.getByText("$ off", { exact: true }).click()
+await a.getByLabel("Dollars off").fill("5")
+await shot(a, "04b-discount-form")
+// The label has an enlarged touch target over the switch, so Playwright needs force.
+await a.getByRole("switch", { name: /Stack with customer pricing/ }).click({ force: true })
+await a.getByRole("button", { name: "Save code" }).click()
+await a.getByText("WELCOME5").first().waitFor()
+log("discount created")
+
+// --- Customer ---
+const cust = await browser.newContext(phone)
+const c = await cust.newPage()
+c.on("pageerror", (e) => console.error("customer pageerror:", e.message))
+await go(c, invite.replace(/^https?:\/\/[^/]+/, BASE))
+await passAgeGate(c)
+await c.getByLabel("Password", { exact: true }).fill("password123")
+await c.getByLabel("Confirm password").fill("password123")
+await c.getByRole("checkbox", { name: /agree to the/ }).click({ force: true })
+await shot(c, "05-accept-invite")
+await c.getByRole("button", { name: /Set password/ }).click()
+// Offered a passkey after the invite; skip it here (headless browsers have no authenticator).
+await c.getByRole("button", { name: "Not now" }).click()
+await c.waitForURL(`${BASE}/`)
+await c.getByText("Semaglutide").first().waitFor()
+await shot(c, "06-catalog")
+
+await c.getByLabel("Search products").fill("bpc")
+await c.getByRole("button", { name: "More BPC-157 10mg" }).click()
+await c.getByRole("button", { name: "More BPC-157 10mg" }).click()
+await c.getByLabel("Search products").fill("tirz")
+await c.getByRole("button", { name: "More Tirzepatide 30mg" }).click()
+await shot(c, "07-catalog-with-cart")
+await c.getByRole("link", { name: "Review order" }).click()
+await c.waitForURL(/checkout/)
+await c.getByText("Place order").waitFor()
+await c.getByLabel("Discount code").fill("welcome5")
+await c.getByRole("button", { name: "Apply" }).click()
+await c.getByText("Code WELCOME5 applied.").waitFor()
+await c.getByLabel("Street address").fill("123 Main St")
+await c.getByLabel("City").fill("Milwaukee")
+await c.getByLabel("State").fill("WI")
+await c.getByLabel("ZIP").fill("53202")
+await c.getByRole("checkbox", { name: /research use only/ }).click({ force: true })
+await shot(c, "08-checkout")
+const totalText = await c.getByRole("button", { name: /Place order/ }).innerText()
+log("checkout button:", totalText)
+await c.getByRole("button", { name: /Place order/ }).click()
+await c.waitForURL(/\/orders\/S-/)
+await shot(c, "09-order-placed")
+const orderNumber = c.url().match(/S-\d+/)[0]
+log("order placed", orderNumber)
+
+// --- Admin marks paid and ships ---
+await go(a, `${BASE}/admin/orders`)
+await a.getByText(orderNumber).click()
+await a.getByRole("button", { name: "Mark paid" }).click()
+await a.getByRole("button", { name: "Mark paid" }).last().click()
+await a.getByText("Payment received").first().waitFor()
+await a.getByRole("button", { name: /Add tracking/ }).click()
+await a.getByLabel("Tracking number or link").fill("9400111899223856925171")
+await a.getByRole("button", { name: "Save tracking" }).click()
+await a.getByText("Open carrier page").waitFor()
+await shot(a, "10-admin-order")
+await go(a, `${BASE}/admin`)
+await a.getByText("Profit by day").waitFor()
+await shot(a, "11-admin-dashboard")
+await go(a, `${BASE}/admin/products`)
+await shot(a, "12-admin-products")
+
+await go(c, `${BASE}/orders/${orderNumber}`)
+await c.getByRole("link", { name: "Track package" }).waitFor()
+await shot(c, "13-customer-order-shipped")
+
+await browser.close()
+log("smoke test passed")

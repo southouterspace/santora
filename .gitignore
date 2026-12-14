@@ -1,0 +1,10 @@
+node_modules
+dist
+.wrangler
+.dev.vars
+.env
+*.log
+.tanstack
+test-results
+# Private business data: supplier costs and payment details
+*.private.*

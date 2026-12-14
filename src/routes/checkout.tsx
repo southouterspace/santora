@@ -1,0 +1,280 @@
+import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router"
+import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/react/radio"
+import { useEffect, useRef, useState } from "react"
+import {
+  Alert,
+  Btn,
+  CheckField,
+  QtyInput,
+  TextAreaField,
+  TextField,
+  buttonClass,
+  errorMessage,
+  formValues,
+  toast,
+} from "~/components/ui"
+import { useCart } from "~/lib/cart"
+import { formatMoney } from "~/lib/money"
+import { DISCOUNT_NOTES } from "~/lib/pricing"
+import { getCheckoutInfo, placeOrder, quoteCartFn } from "~/server/fns/shop"
+
+export const Route = createFileRoute("/checkout")({
+  beforeLoad: ({ context }) => {
+    if (!context.viewer.user) throw redirect({ to: "/login" })
+  },
+  loader: () => getCheckoutInfo(),
+  component: CheckoutPage,
+})
+
+type QuoteResult = Awaited<ReturnType<typeof quoteCartFn>>
+
+function CheckoutPage() {
+  const info = Route.useLoaderData()
+  const router = useRouter()
+  const cart = useCart()
+  const [quote, setQuote] = useState<QuoteResult | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [codeInput, setCodeInput] = useState(cart.code)
+  const [payment, setPayment] = useState<"venmo" | "zelle">("venmo")
+  const [accept, setAccept] = useState(false)
+  const [saveAddress, setSaveAddress] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const seq = useRef(0)
+
+  const itemsKey = JSON.stringify(cart.items)
+  useEffect(() => {
+    const id = ++seq.current
+    setLoading(true)
+    const t = setTimeout(async () => {
+      try {
+        const res = await quoteCartFn({ data: { items: cart.items, code: cart.code || null } })
+        if (id === seq.current) setQuote(res)
+      } catch (err) {
+        if (id === seq.current) setError(errorMessage(err))
+      } finally {
+        if (id === seq.current) setLoading(false)
+      }
+    }, 250)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [itemsKey, cart.code])
+
+  if (cart.count === 0) {
+    return (
+      <div className="mx-auto max-w-md px-4 py-16 text-center">
+        <h1 className="text-2xl font-semibold">Your cart is empty</h1>
+        <p className="mt-2 text-gray-600">Add quantities on the product list to start an order.</p>
+        <Link to="/" className={buttonClass("primary", "lg", "mt-6")}>
+          Browse products
+        </Link>
+      </div>
+    )
+  }
+
+  const q = quote?.quote
+  const p = info.profile
+
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-6 pb-16">
+      <div className="mb-4 flex items-center justify-between">
+        <h1 className="text-2xl font-semibold">Review order</h1>
+        <Link to="/" className="text-sm text-brand-700 underline">
+          Keep shopping
+        </Link>
+      </div>
+
+      {quote?.problems.length ? (
+        <div className="mb-4">
+          <Alert tone="warning">{quote.problems.join(" ")}</Alert>
+        </div>
+      ) : null}
+
+      <section className="card divide-y divide-gray-100">
+        {(q?.lines ?? []).map((l) => (
+          <div key={l.productId} className="flex items-center gap-3 px-3 py-3 sm:px-4">
+            <div className="min-w-0 flex-1">
+              <div className="font-medium leading-snug">{l.name}</div>
+              <div className="text-sm text-gray-500">
+                {l.strength} · {formatMoney(l.unitPriceCents)} each
+              </div>
+              <div className="text-sm font-semibold tabular-nums">{formatMoney(l.lineSubtotalCents)}</div>
+            </div>
+            <QtyInput
+              label={`${l.name} ${l.strength}`}
+              value={cart.quantities[l.productId] ?? l.quantity}
+              onChange={(n) => cart.setQuantity(l.productId, n)}
+            />
+          </div>
+        ))}
+        {!q ? <div className="px-4 py-6 text-center text-sm text-gray-500">Loading your prices…</div> : null}
+      </section>
+
+      <section className="card mt-4 p-4">
+        <form
+          className="flex items-end gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            cart.setCode(codeInput.trim().toUpperCase())
+          }}
+        >
+          <TextField
+            label="Discount code"
+            name="code"
+            className="flex-1"
+            value={codeInput}
+            onValueChange={setCodeInput}
+            autoCapitalize="characters"
+            autoComplete="off"
+          />
+          {cart.code ? (
+            <Btn
+              variant="secondary"
+              onClick={() => {
+                setCodeInput("")
+                cart.setCode("")
+              }}
+            >
+              Remove
+            </Btn>
+          ) : (
+            <Btn type="submit" variant="secondary">
+              Apply
+            </Btn>
+          )}
+        </form>
+        {cart.code && quote?.codeMessage ? <p className="mt-2 text-sm text-red-600">{quote.codeMessage}</p> : null}
+        {cart.code && q?.discountNote ? <p className="mt-2 text-sm text-amber-700">{DISCOUNT_NOTES[q.discountNote]}</p> : null}
+        {q?.discountCode ? <p className="mt-2 text-sm text-emerald-700">Code {q.discountCode} applied.</p> : null}
+      </section>
+
+      <form
+        className="mt-4 flex flex-col gap-4"
+        onSubmit={async (e) => {
+          e.preventDefault()
+          setError(null)
+          if (!accept) return setError("Please confirm the research-use terms.")
+          const v = formValues(e.currentTarget)
+          try {
+            const res = await placeOrder({
+              data: {
+                items: cart.items,
+                code: cart.code || null,
+                paymentMethod: payment,
+                name: v.name,
+                phone: v.phone,
+                address: info.collectAddress
+                  ? { line1: v.line1, line2: v.line2, city: v.city, state: v.state, postalCode: v.postalCode }
+                  : null,
+                saveAddress,
+                note: v.note,
+                acceptTerms: true,
+              },
+            })
+            if ("error" in res) {
+              setError(res.error ?? "Couldn't place the order.")
+              if ("refresh" in res && res.refresh) router.invalidate()
+              return
+            }
+            cart.clear()
+            toast.success(`Order ${res.orderNumber} placed`)
+            await router.navigate({ to: "/orders/$orderNumber", params: { orderNumber: res.orderNumber }, search: { placed: true } })
+          } catch (err) {
+            setError(errorMessage(err))
+          }
+        }}
+      >
+        <section className="card flex flex-col gap-4 p-4">
+          <h2 className="text-lg font-semibold">Contact{info.collectAddress ? " & shipping" : ""}</h2>
+          <TextField label="Full name" name="name" defaultValue={p.name} autoComplete="name" required />
+          <TextField label="Phone" name="phone" type="tel" defaultValue={p.phone} autoComplete="tel" />
+          {info.collectAddress ? (
+            <>
+              <TextField label="Street address" name="line1" defaultValue={p.line1} autoComplete="address-line1" required />
+              <TextField label="Apt, suite (optional)" name="line2" defaultValue={p.line2} autoComplete="address-line2" />
+              <div className="grid grid-cols-6 gap-3">
+                <TextField label="City" name="city" defaultValue={p.city} autoComplete="address-level2" required className="col-span-6 sm:col-span-3" />
+                <TextField label="State" name="state" defaultValue={p.state} autoComplete="address-level1" required className="col-span-3 sm:col-span-1" />
+                <TextField label="ZIP" name="postalCode" defaultValue={p.postalCode} autoComplete="postal-code" inputMode="numeric" required className="col-span-3 sm:col-span-2" />
+              </div>
+              <CheckField checked={saveAddress} onCheckedChange={(c) => setSaveAddress(c === true)}>
+                Save this address for next time
+              </CheckField>
+            </>
+          ) : null}
+          <TextAreaField label="Note for the order (optional)" name="note" rows={2} />
+        </section>
+
+        <section className="card flex flex-col gap-3 p-4">
+          <h2 className="text-lg font-semibold">How will you pay?</h2>
+          <p className="text-sm text-gray-600">You'll get payment details right after you place the order.</p>
+          <RadioGroup
+            aria-label="Payment method"
+            value={payment}
+            onValueChange={(v) => v && setPayment(v as "venmo" | "zelle")}
+            className="grid grid-cols-2 gap-3"
+          >
+            {(["venmo", "zelle"] as const).map((m) => (
+              <label
+                key={m}
+                className="flex cursor-pointer items-center gap-3 rounded-lg border border-gray-300 px-3 py-3 has-data-checked:border-brand-700 has-data-checked:ring-2 has-data-checked:ring-brand-100"
+              >
+                <Radio
+                  value={m}
+                  className="flex size-5 shrink-0 items-center justify-center rounded-full border border-gray-400 data-checked:border-brand-700"
+                >
+                  <RadioIndicator className="size-2.5 rounded-full bg-brand-700" />
+                </Radio>
+                <span className="font-medium">{m === "venmo" ? "Venmo" : "Zelle"}</span>
+              </label>
+            ))}
+          </RadioGroup>
+        </section>
+
+        <section className="card p-4">
+          <dl className="flex flex-col gap-1.5 text-sm">
+            {q && q.listSubtotalCents > q.subtotalCents ? (
+              <Row label="List price" value={<span className="text-gray-400 line-through">{formatMoney(q.listSubtotalCents)}</span>} />
+            ) : null}
+            <Row label="Subtotal" value={formatMoney(q?.subtotalCents)} />
+            {q?.discountCents ? <Row label={`Discount (${q.discountCode})`} value={`−${formatMoney(q.discountCents)}`} className="text-emerald-700" /> : null}
+            {quote && quote.shippingMode !== "none" ? (
+              <Row label="Shipping" value={q?.shippingCents ? formatMoney(q.shippingCents) : "Free"} />
+            ) : null}
+            {q?.taxCents ? <Row label={quote?.taxLabel ?? "Tax"} value={formatMoney(q.taxCents)} /> : null}
+            <div className="mt-2 flex items-center justify-between border-t border-gray-200 pt-3 text-lg font-semibold">
+              <dt>Total</dt>
+              <dd className="tabular-nums">{loading && !q ? "…" : formatMoney(q?.totalCents)}</dd>
+            </div>
+          </dl>
+          <div className="mt-4">
+            <CheckField checked={accept} onCheckedChange={(c) => setAccept(c === true)}>
+              I confirm these products are for research use only, not for human consumption, and I agree to the{" "}
+              <Link to="/terms" target="_blank" className="text-brand-700 underline">
+                terms
+              </Link>
+              .
+            </CheckField>
+          </div>
+          {error ? (
+            <div className="mt-4">
+              <Alert>{error}</Alert>
+            </div>
+          ) : null}
+          <Btn type="submit" size="lg" className="mt-4 w-full" disabled={!q || q.lines.length === 0}>
+            Place order · {formatMoney(q?.totalCents)}
+          </Btn>
+          <p className="mt-2 text-center text-xs text-gray-500">Your order is held until payment arrives.</p>
+        </section>
+      </form>
+    </div>
+  )
+}
+
+function Row({ label, value, className }: { label: string; value: React.ReactNode; className?: string }) {
+  return (
+    <div className={`flex items-center justify-between ${className ?? ""}`}>
+      <dt className="text-gray-600">{label}</dt>
+      <dd className="tabular-nums">{value}</dd>
+    </div>
+  )
+}
