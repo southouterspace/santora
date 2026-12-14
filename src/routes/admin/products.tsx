@@ -5,6 +5,7 @@ import {
   Alert,
   Btn,
   PageHeader,
+  Segmented,
   Sheet,
   SwitchField,
   TextAreaField,
@@ -18,7 +19,7 @@ import {
 } from "~/components/ui"
 import { centsToInput, formatMoney, formatPercent, parseMoney } from "~/lib/money"
 import { groupVariants } from "~/lib/variants"
-import { adminGetSettings, adminListProducts, bulkAdjustPrices, deleteProduct, saveProduct } from "~/server/fns/admin"
+import { adminGetSettings, adminListProducts, bulkAdjustPrices, bulkSetPrices, deleteProduct, saveProduct } from "~/server/fns/admin"
 
 export const Route = createFileRoute("/admin/products")({
   loader: async () => {
@@ -181,6 +182,7 @@ function ProductsPage() {
       <BulkSheet
         open={bulkOpen}
         ids={[...selected]}
+        products={products.filter((p) => selected.has(p.id))}
         onClose={() => setBulkOpen(false)}
         onDone={() => {
           setBulkOpen(false)
@@ -345,48 +347,104 @@ function ProductSheet({
   )
 }
 
-function BulkSheet({ open, ids, onClose, onDone }: { open: boolean; ids: number[]; onClose: () => void; onDone: () => void }) {
+type BulkProduct = { id: number; name: string; strength: string; listPriceCents: number; costCents: number | null }
+
+function BulkSheet({
+  open,
+  ids,
+  products,
+  onClose,
+  onDone,
+}: {
+  open: boolean
+  ids: number[]
+  products: BulkProduct[]
+  onClose: () => void
+  onDone: () => void
+}) {
   const [error, setError] = useState<string | null>(null)
+  const [mode, setMode] = useState<"set" | "percent">("set")
+  const [field, setField] = useState<"list" | "cost">("list")
+  const single = ids.length === 1 ? products[0] : undefined
+  const title = single
+    ? `Change price for ${[single.name, single.strength].filter(Boolean).join(" ")}`
+    : `Change prices for ${ids.length} ${ids.length === 1 ? "product" : "products"}`
+
+  async function run(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    setError(null)
+    const v = formValues(e.currentTarget)
+    try {
+      if (single) {
+        const list = parseMoney(v.listPrice)
+        if (list === null) return setError("Enter a list price.")
+        await bulkSetPrices({ data: { ids, listPriceCents: list, costCents: parseMoney(v.cost) } })
+      } else if (mode === "set") {
+        const cents = parseMoney(v.amount)
+        if (cents === null) return setError("Enter an amount, like 49.50.")
+        await bulkSetPrices({ data: field === "cost" ? { ids, costCents: cents } : { ids, listPriceCents: cents } })
+      } else {
+        const percent = Number(v.percent)
+        if (!Number.isFinite(percent) || percent === 0) return setError("Enter a percent, like 10 or -5.")
+        await bulkAdjustPrices({ data: { ids, field: field === "cost" ? "costCents" : "listPriceCents", percent } })
+      }
+      toast.success(single ? "Price updated" : "Prices updated")
+      onDone()
+    } catch (err) {
+      setError(errorMessage(err))
+    }
+  }
+
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={`Change prices for ${ids.length} products`}>
-      <form
-        className="flex flex-col gap-4 pb-4"
-        onSubmit={async (e) => {
-          e.preventDefault()
-          setError(null)
-          const v = formValues(e.currentTarget)
-          const percent = Number(v.percent)
-          if (!Number.isFinite(percent) || percent === 0) return setError("Enter a percent, like 10 or -5.")
-          try {
-            await bulkAdjustPrices({
-              data: {
-                ids,
-                field: v.field === "cost" ? "costCents" : "listPriceCents",
-                percent,
-              },
-            })
-            toast.success("Prices updated")
-            onDone()
-          } catch (err) {
-            setError(errorMessage(err))
-          }
-        }}
-      >
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={title}>
+      <form key={ids.join(",")} className="flex flex-col gap-4 pb-4" onSubmit={run}>
         {error ? <Alert>{error}</Alert> : null}
-        <fieldset className="flex gap-4 text-sm">
-          <label className="flex items-center gap-2">
-            <input className="accent-primary" type="radio" name="field" value="list" defaultChecked /> List price
-          </label>
-          <label className="flex items-center gap-2">
-            <input className="accent-primary" type="radio" name="field" value="cost" /> Cost
-          </label>
-        </fieldset>
-        <TextField label="Change by %" name="percent" inputMode="decimal" placeholder="10 raises 10%, -5 lowers 5%" required />
-        <p className="text-xs text-muted-foreground">
-          Customers with percent-off pricing follow the new list price. Fixed customer prices don't change.
-        </p>
+        {single ? (
+          <>
+            <TextField label="List price ($)" name="listPrice" inputMode="decimal" defaultValue={centsToInput(single.listPriceCents)} required />
+            <TextField label="Cost ($)" name="cost" inputMode="decimal" defaultValue={centsToInput(single.costCents)} placeholder="Leave blank if unknown" />
+          </>
+        ) : (
+          <>
+            <Segmented
+              label="How to change"
+              value={mode}
+              onChange={setMode}
+              options={[
+                { value: "set", label: "Set to $" },
+                { value: "percent", label: "Change by %" },
+              ]}
+            />
+            <Segmented
+              label="Which price"
+              value={field}
+              onChange={setField}
+              options={[
+                { value: "list", label: "List price" },
+                { value: "cost", label: "Cost" },
+              ]}
+            />
+            {mode === "set" ? (
+              <TextField
+                key="amount"
+                label={field === "cost" ? "New cost ($)" : "New list price ($)"}
+                name="amount"
+                inputMode="decimal"
+                placeholder="49.50"
+                required
+              />
+            ) : (
+              <TextField key="percent" label="Change by %" name="percent" inputMode="decimal" placeholder="10 raises 10%, -5 lowers 5%" required />
+            )}
+          </>
+        )}
+        {field === "list" || single ? (
+          <p className="text-xs text-muted-foreground">
+            Customers with percent-off pricing follow the new list price. Fixed customer prices don't change.
+          </p>
+        ) : null}
         <Btn type="submit" size="lg">
-          Apply
+          Save
         </Btn>
       </form>
     </Sheet>

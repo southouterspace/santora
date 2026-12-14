@@ -174,6 +174,29 @@ export const bulkAdjustPrices = createServerFn({ method: "POST" })
     return { ok: true as const }
   })
 
+/** Set list price and/or cost to exact amounts. Cost can be cleared with null. */
+export const bulkSetPrices = createServerFn({ method: "POST" })
+  .validator(
+    z
+      .object({
+        ids: z.array(z.number().int()).min(1),
+        listPriceCents: z.number().int().min(0).max(100_000_00).optional(),
+        costCents: z.number().int().min(0).max(100_000_00).nullable().optional(),
+      })
+      .refine((d) => d.listPriceCents !== undefined || d.costCents !== undefined, "Nothing to change"),
+  )
+  .handler(async ({ data }) => {
+    await requireAdmin()
+    const set: Partial<typeof schema.products.$inferInsert> = { updatedAt: Date.now() }
+    if (data.listPriceCents !== undefined) set.listPriceCents = data.listPriceCents
+    if (data.costCents !== undefined) set.costCents = data.costCents
+    await db()
+      .update(schema.products)
+      .set(set)
+      .where(sql`${schema.products.id} IN (${sql.join(data.ids.map((i) => sql`${i}`), sql`, `)})`)
+    return { ok: true as const }
+  })
+
 // ---------- Customers & pricing ----------
 
 export const adminListCustomers = createServerFn({ method: "GET" }).handler(async () => {
