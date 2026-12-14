@@ -6,7 +6,8 @@
   "main": "src/server.ts",
   "observability": { "enabled": true },
   // Placement: running next to D1 (placement.region "aws:us-east-1") made each query ~5 ms instead of ~45 ms,
-  // but at this site's low traffic it spread requests over many cold isolates. Testing edge execution.
+  // but at this site's low traffic it spread requests over many cold isolates (p99 471 ms vs 230 ms at the
+  // edge in the same test, 2026-12-14). Keep it off unless traffic grows; the hot paths make 0-1 queries now.
   "upload_source_maps": true,
   // Refresh tracking status for shipped orders every 6 hours (no-op unless a tracking provider is configured).
   "triggers": { "crons": ["0 */6 * * *"] },

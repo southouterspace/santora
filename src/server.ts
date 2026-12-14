@@ -5,19 +5,20 @@ import { sendStatusEmail } from "./server/emails"
 import { loadSettings } from "./server/settings-store"
 import { refreshOrderTracking } from "./server/tracking"
 
-// Page code and server functions are split into chunks that load on first use, which costs a fresh
-// isolate 50-150 ms of CPU per page type. After an isolate answers its first request, load everything
-// in the background so later requests to that isolate never pay it.
+// Imported here, at startup, on purpose: Cloudflare starts the Worker while the visitor's TLS handshake
+// is still in progress, so code evaluated at startup costs the visitor nothing. Left to load on first use,
+// the router, server functions and Better Auth cost a new isolate 100-200 ms of CPU inside a request.
+import { getRouter } from "./router"
+import "./server/fns/shop"
+import "./server/fns/session"
+import "./server/fns/admin"
+import "./server/fns/drafts"
+import "./server/better-auth"
+
+// Page components are still split into small chunks; load them in the background after an isolate's
+// first request so later requests never wait for them.
 let warmed = false
 async function warmUp() {
-  const [{ getRouter }] = await Promise.all([
-    import("./router"),
-    import("./server/fns/shop"),
-    import("./server/fns/session"),
-    import("./server/fns/admin"),
-    import("./server/fns/drafts"),
-    import("./server/better-auth").then((m) => m.getAuth()),
-  ])
   const router = getRouter()
   await Promise.all(Object.values(router.routesById).map((route) => router.loadRouteChunk(route as never)))
 }
