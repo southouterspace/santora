@@ -7,7 +7,7 @@ import { createRequire } from "node:module"
 const require = createRequire(import.meta.url)
 const { chromium, devices } = require("playwright")
 
-const BASE = process.argv[2] ?? "http://127.0.0.1:3000"
+const BASE = process.argv[2] ?? "http://localhost:3000" // must match APP_URL for passkeys
 const SHOTS = process.argv[3] ?? "/tmp/shots"
 const browser = await chromium.launch()
 const phone = { ...devices["iPhone 13"] }
@@ -49,6 +49,29 @@ await a.getByLabel("Password").fill("password123")
 await a.getByRole("button", { name: "Create owner account" }).click()
 await a.waitForURL(/\/admin$/)
 log("admin created")
+// Offered a passkey after sign-in: save one with a virtual authenticator.
+const cdp = await admin.newCDPSession(a)
+await cdp.send("WebAuthn.enable")
+await cdp.send("WebAuthn.addVirtualAuthenticator", {
+  options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true },
+})
+await a.getByRole("button", { name: "Add a passkey" }).click()
+
+await a.getByRole("button", { name: "Add a passkey" }).waitFor({ state: "hidden" })
+await go(a, `${BASE}/account`)
+await a.getByText("Added ").first().waitFor()
+await shot(a, "03b-account-passkeys")
+log("passkey saved")
+// Sign out and back in with the passkey.
+await admin.clearCookies()
+await go(a, `${BASE}/login`)
+await passAgeGate(a)
+// The virtual authenticator may answer the page's passkey autofill on its own; otherwise tap the button.
+await Promise.race([
+  a.waitForURL(/\/admin$/),
+  a.getByRole("button", { name: "Sign in with a passkey" }).click().then(() => a.waitForURL(/\/admin$/)),
+])
+log("signed in with passkey")
 await shot(a, "03-admin-dashboard-empty")
 
 // Invite a customer with 10% off.

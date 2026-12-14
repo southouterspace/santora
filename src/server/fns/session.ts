@@ -22,8 +22,14 @@ function isHttps() {
 /** Everything the layout needs on every page: who is signed in, flags, and public store settings. */
 export const getViewer = createServerFn({ method: "GET" }).handler(async () => {
   const [user, settings] = await Promise.all([getSessionUser(), loadSettings()])
+  let hasPasskey = false
+  if (user && flags.passkeys) {
+    const [row] = await db().select({ n: count() }).from(schema.passkeys).where(eq(schema.passkeys.userId, user.id))
+    hasPasskey = (row?.n ?? 0) > 0
+  }
   return {
     user,
+    hasPasskey,
     flags,
     ageConfirmed: getCookie(AGE_COOKIE) === "1",
     store: {
@@ -75,7 +81,7 @@ export const setupAdmin = createServerFn({ method: "POST" })
       body: { email: data.email, password: data.password },
       headers: getRequest().headers,
     })
-    return { ok: true as const }
+    return { ok: true as const, userId: id }
   })
 
 export const getInviteInfo = createServerFn({ method: "GET" })
@@ -111,5 +117,5 @@ export const redeemInvite = createServerFn({ method: "POST" })
       body: { email: u.email, password: data.password },
       headers: getRequest().headers,
     })
-    return { ok: true as const }
+    return { ok: true as const, userId: u.id }
   })

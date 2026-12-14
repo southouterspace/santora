@@ -8,7 +8,7 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router"
-import { useState, type ReactNode } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { Btn, Modal, Sheet, Toasts, cx } from "~/components/ui"
 import { CartProvider, useCart } from "~/lib/cart"
 import { authClient } from "~/lib/auth-client"
@@ -53,6 +53,7 @@ function RootComponent() {
           <SiteFooter />
         </div>
         <AgeGate />
+        <PasskeyPrompt />
         <Toasts />
       </CartProvider>
     </RootDocument>
@@ -254,4 +255,67 @@ function AgeGate() {
       </div>
     </Modal>
   )
+}
+
+export const passkeyPromptKey = (userId: string) => `santora-passkey-prompt-${userId}`
+
+/** After sign-in, offer a passkey once to anyone who doesn't have one yet. */
+function PasskeyPrompt() {
+  const { viewer } = Route.useRouteContext()
+  const router = useRouter()
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  const [hidden, setHidden] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [ready, setReady] = useState(false)
+  const user = viewer.user
+  useEffect(() => {
+    if (!user) return
+    const supported = typeof window !== "undefined" && typeof window.PublicKeyCredential !== "undefined"
+    const dismissed = localStorage.getItem(passkeyPromptKey(user.id)) === "1"
+    setReady(supported && !dismissed)
+  }, [user])
+  const ageOk = !viewer.store.compliance.ageGate || viewer.ageConfirmed
+  const open =
+    !!user && viewer.flags.passkeys && !viewer.hasPasskey && ready && !hidden && ageOk && !pathname.startsWith("/account-link")
+  function dismiss() {
+    if (user) localStorage.setItem(passkeyPromptKey(user.id), "1")
+    setHidden(true)
+  }
+  return (
+    <Modal
+      open={open}
+      onOpenChange={(o) => !o && dismiss()}
+      title="Sign in faster with a passkey"
+      description="Use Face ID, Touch ID or your device's screen lock instead of typing a password. You can manage passkeys any time under Account."
+    >
+      {error ? <p className="mb-3 text-sm text-red-700">{error}</p> : null}
+      <div className="flex flex-col gap-2 sm:flex-row-reverse">
+        <Btn
+          className="w-full sm:w-auto"
+          onClick={async () => {
+            setError(null)
+            const res = await authClient.passkey.addPasskey({ name: deviceName() })
+            if (res?.error) return setError(res.error.message ?? "Couldn't save the passkey. Try again from Account.")
+            setHidden(true)
+            await router.invalidate()
+          }}
+        >
+          Add a passkey
+        </Btn>
+        <Btn variant="secondary" className="w-full sm:w-auto" onClick={dismiss}>
+          Not now
+        </Btn>
+      </div>
+    </Modal>
+  )
+}
+
+export function deviceName() {
+  const ua = typeof navigator === "undefined" ? "" : navigator.userAgent
+  if (/iPhone/.test(ua)) return "iPhone"
+  if (/iPad/.test(ua)) return "iPad"
+  if (/Android/.test(ua)) return "Android"
+  if (/Mac/.test(ua)) return "Mac"
+  if (/Windows/.test(ua)) return "Windows PC"
+  return "This device"
 }

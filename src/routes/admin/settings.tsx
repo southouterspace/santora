@@ -1,4 +1,4 @@
-import { createFileRoute, useRouter } from "@tanstack/react-router"
+import { Link, createFileRoute, useRouter } from "@tanstack/react-router"
 import { useState, type ReactNode } from "react"
 import { Btn, PageHeader, SelectField, SwitchField, TextAreaField, TextField, errorMessage, toast } from "~/components/ui"
 import { centsToInput, parseMoney } from "~/lib/money"
@@ -59,6 +59,12 @@ function SettingsPage() {
     <div className="mx-auto max-w-2xl">
       <PageHeader title="Settings" description="Undecided items like shipping, tax and inventory can be changed here anytime." />
       <div className="flex flex-col gap-4 pb-24">
+        <Card title="Your sign-in" description="Add a passkey or change your password.">
+          <Link to="/account" hash="passkeys" className="text-sm font-medium text-brand-700 underline">
+            Manage passkeys and password
+          </Link>
+        </Card>
+
         <Card title="Store">
           <TextField label="Store name" name="storeName" value={s.storeName} onValueChange={(v) => set("storeName", v)} />
           <TextField label="Tagline" name="tagline" value={s.tagline} onValueChange={(v) => set("tagline", v)} />

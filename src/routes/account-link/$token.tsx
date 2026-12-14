@@ -19,6 +19,7 @@ function AccountLinkPage() {
   const [error, setError] = useState<string | null>(null)
   const [accept, setAccept] = useState(false)
   const [step, setStep] = useState<"password" | "passkey">("password")
+  const [userId, setUserId] = useState<string | null>(null)
 
   async function done() {
     await router.invalidate()
@@ -52,7 +53,14 @@ function AccountLinkPage() {
           >
             Save a passkey
           </Btn>
-          <Btn variant="secondary" size="lg" onClick={done}>
+          <Btn
+            variant="secondary"
+            size="lg"
+            onClick={async () => {
+              if (userId) localStorage.setItem(`santora-passkey-prompt-${userId}`, "1")
+              await done()
+            }}
+          >
             Not now
           </Btn>
         </div>
@@ -76,6 +84,7 @@ function AccountLinkPage() {
           try {
             const res = await redeemInvite({ data: { token, password: v.password, acceptTerms: true } })
             if ("error" in res) return setError(res.error ?? "Couldn't save the password.")
+            setUserId(res.userId)
             const canPasskey = viewer.flags.passkeys && typeof PublicKeyCredential !== "undefined"
             if (canPasskey) setStep("passkey")
             else await done()

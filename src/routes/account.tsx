@@ -1,4 +1,4 @@
-import { createFileRoute, redirect } from "@tanstack/react-router"
+import { createFileRoute, redirect, useRouter } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
 import { Alert, Btn, PageHeader, TextField, errorMessage, formValues, toast } from "~/components/ui"
 import { authClient } from "~/lib/auth-client"
@@ -21,6 +21,7 @@ function AccountPage() {
   return (
     <div className="mx-auto max-w-xl px-4 py-6">
       <PageHeader title="Account" description={a.email} />
+      {viewer.flags.passkeys ? <Passkeys /> : null}
       <form
         className="card flex flex-col gap-4 p-4"
         onSubmit={async (e) => {
@@ -76,7 +77,6 @@ function AccountPage() {
         </Btn>
       </form>
 
-      {viewer.flags.passkeys ? <Passkeys /> : null}
     </div>
   )
 }
@@ -84,6 +84,7 @@ function AccountPage() {
 type PasskeyRow = { id: string; name?: string | null; createdAt: Date | string; deviceType?: string }
 
 function Passkeys() {
+  const router = useRouter()
   const [list, setList] = useState<PasskeyRow[] | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -96,7 +97,7 @@ function Passkeys() {
   }, [])
 
   return (
-    <section className="card mt-4 flex flex-col gap-4 p-4">
+    <section id="passkeys" className="card mb-4 flex scroll-mt-20 flex-col gap-4 p-4">
       <div>
         <h2 className="text-lg font-semibold">Passkeys</h2>
         <p className="text-sm text-gray-600">Sign in with Face ID, Touch ID or your phone's screen lock instead of a password.</p>
@@ -138,6 +139,7 @@ function Passkeys() {
           if (res?.error) return setError(res.error.message ?? "Couldn't add the passkey.")
           toast.success("Passkey added")
           load()
+          router.invalidate()
         }}
       >
         Add a passkey
