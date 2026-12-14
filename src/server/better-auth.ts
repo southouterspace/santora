@@ -42,12 +42,21 @@ function createAuth() {
         passkey: schema.passkeys,
       },
     }),
+    // OAuth errors (expired link, cancelled consent) land on the sign-in page, not Better Auth's error page.
+    onAPIError: { errorURL: "/login" },
     socialProviders: googleEnabled()
       ? {
           google: {
             clientId: e.GOOGLE_CLIENT_ID!,
             clientSecret: e.GOOGLE_CLIENT_SECRET!,
             prompt: "select_account",
+            // Gmail ignores dots and +tags, so match the account stored under any spelling of the address.
+            // Better Auth looks users up by exact email; without this, a dotted vs undotted address
+            // looks like a new person and the invite-only rule turns them away.
+            mapProfileToUser: async (profile) => {
+              const stored = profile.email ? await findStoredEmail(profile.email) : null
+              return stored ? { email: stored } : {}
+            },
           },
         }
       : undefined,
@@ -104,7 +113,8 @@ function createAuth() {
           before: async (user) => {
             const settings = await loadSettings()
             // Email sign-up is blocked earlier; this stops Google from creating accounts while invite-only.
-            if (!flags.openSignup || settings.signupMode === "invite") {
+            // Admins (ADMIN_EMAILS) can always create their account, e.g. with Google.
+            if (!isListedAdmin(user.email) && (!flags.openSignup || settings.signupMode === "invite")) {
               throw new APIError("FORBIDDEN", { message: "Accounts are by invitation only." })
             }
             const u = user as typeof user & { status?: string; role?: string }
@@ -151,6 +161,13 @@ function createAuth() {
     hooks: {
       // Changes that the signed viewer cookie caches (name, passkeys): drop it so the next page re-reads them.
       after: createAuthMiddleware(async (ctx) => {
+        // Google's callback is a browser navigation: send errors back to the sign-in page as a
+        // friendly message instead of showing raw JSON.
+        const returned = ctx.context.returned
+        if (ctx.path.startsWith("/callback/") && isErrorResponse(returned) && returned.statusCode >= 400) {
+          const msg = returned.body?.message ?? returned.message ?? "error"
+          throw ctx.redirect(`/login?error=${encodeURIComponent(msg)}`)
+        }
         if (VIEWER_COOKIE_PATHS.some((p) => ctx.path.startsWith(p))) {
           ctx.setCookie(VIEWER_COOKIE, "", { path: "/", maxAge: 0 })
         }
@@ -186,6 +203,10 @@ function createAuth() {
       }),
     },
   })
+}
+
+function isErrorResponse(v: unknown): v is { statusCode: number; message?: string; body?: { message?: string } } {
+  return !!v && typeof v === "object" && typeof (v as { statusCode?: unknown }).statusCode === "number" && v instanceof Error
 }
 
 const VIEWER_COOKIE_PATHS = ["/passkey/verify-registration", "/passkey/delete", "/passkey/update", "/update-user", "/sign-out"]

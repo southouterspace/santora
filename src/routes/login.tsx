@@ -176,6 +176,7 @@ function socialErrorMessage(code: string) {
     return "There's no account for that Google email. Ask us for an invite, or sign in with the email we invited."
   }
   if (c.includes("approval")) return "Your account is waiting for approval."
+  if (c.includes("not active")) return "This account is not active. Contact us for help."
   return "Google sign-in didn't work. Try again, or use your email and password."
 }
 
