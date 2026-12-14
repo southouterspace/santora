@@ -53,6 +53,15 @@ Optional:
 
 Only the emails in the `ADMIN_EMAILS` secret can be admins. It's a secret, not a var, so the addresses stay out of this public repo. `/setup` only accepts one of those emails. When an admin invites a customer whose email is on the list from Admin → Customers, that account becomes an admin. Any other account with the admin role is treated as a customer.
 
+## Google sign-in
+
+"Continue with Google" shows on the sign-in page once `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set as Worker secrets. In Google Cloud Console, create an OAuth client (type: Web application) with:
+
+- Authorized JavaScript origins: `https://santora.southouterspace.workers.dev`
+- Authorized redirect URIs: `https://santora.southouterspace.workers.dev/api/auth/callback/google` (add `http://localhost:3000/api/auth/callback/google` for local dev)
+
+A Google sign-in joins the existing or invited account with the same email. While sign-up is invite-only, Google can't create new accounts.
+
 ## Feature flags (trunk-based development)
 
 All work ships to `main`. Unfinished or not-yet-launched features stay behind flags in `FEATURE_FLAGS`, a comma list set in `wrangler.jsonc` vars, the Cloudflare dashboard, or `.dev.vars`. A name with a leading `-` forces it off. Defaults are in `src/lib/flags.ts`.
@@ -63,6 +72,7 @@ All work ships to `main`. Unfinished or not-yet-launched features stay behind fl
 | `passkeys` | on | Passkey sign-in and passkey management. |
 | `magicLink` | on | "Email me a sign-in link" on the sign-in page. |
 | `liveTracking` | off | Live carrier status and ETA through a tracking service. |
+| `google` | on | "Continue with Google", once the Google OAuth secrets are set. |
 | `openSignup` | on | Lets the admin switch sign-up from invite-only to approval or open. |
 
 To launch: set `FEATURE_FLAGS` to `storefront` in production.

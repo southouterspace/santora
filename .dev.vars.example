@@ -5,6 +5,9 @@ APP_URL=http://localhost:3000
 # Comma-separated admin allowlist. Empty = any admin account works (local dev only).
 ADMIN_EMAILS=
 # Turn everything on locally.
-FEATURE_FLAGS=storefront,passkeys,magicLink,liveTracking,openSignup
+FEATURE_FLAGS=storefront,passkeys,magicLink,liveTracking,openSignup,google
+# Google sign-in (optional): OAuth client from Google Cloud Console
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
 RESEND_API_KEY=
 EASYPOST_API_KEY=

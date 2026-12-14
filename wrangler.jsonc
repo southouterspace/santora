@@ -28,5 +28,6 @@
   }
   // Secrets (set with `wrangler secret put NAME`): BETTER_AUTH_SECRET (required, 32+ random chars),
   // ADMIN_EMAILS (comma-separated; the only accounts that can be admins),
+  // GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET (optional, for "Continue with Google"),
   // RESEND_API_KEY (to send email), EASYPOST_API_KEY (optional, for live tracking)
 }

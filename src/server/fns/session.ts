@@ -4,7 +4,7 @@ import { count, eq } from "drizzle-orm"
 import { z } from "zod"
 import { mayBeAdmin } from "../admins"
 import { findValidInvite, getSessionUser, setUserPassword } from "../auth"
-import { getAuth } from "../better-auth"
+import { getAuth, googleEnabled } from "../better-auth"
 import { db, schema } from "../db"
 import { flags } from "../flags"
 import { loadSettings } from "../settings-store"
@@ -31,6 +31,7 @@ export const getViewer = createServerFn({ method: "GET" }).handler(async () => {
     user,
     hasPasskey,
     flags,
+    googleSignIn: googleEnabled(),
     ageConfirmed: getCookie(AGE_COOKIE) === "1",
     store: {
       storeName: settings.storeName,

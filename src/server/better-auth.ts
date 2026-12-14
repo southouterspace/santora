@@ -13,11 +13,16 @@ import { db, schema } from "./db"
 import { sendAuthEmail } from "./emails"
 import { loadSettings } from "./settings-store"
 
-type Env = { APP_URL?: string; BETTER_AUTH_SECRET?: string }
+type Env = { APP_URL?: string; BETTER_AUTH_SECRET?: string; GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string }
 const e = env as unknown as Env
 
 function appOrigin() {
   return (e.APP_URL ?? "http://localhost:3000").replace(/\/$/, "")
+}
+
+/** Google sign-in is on when its flag is on and the OAuth client is configured. */
+export function googleEnabled() {
+  return flags.google && !!e.GOOGLE_CLIENT_ID && !!e.GOOGLE_CLIENT_SECRET
 }
 
 function createAuth() {
@@ -37,6 +42,19 @@ function createAuth() {
         passkey: schema.passkeys,
       },
     }),
+    socialProviders: googleEnabled()
+      ? {
+          google: {
+            clientId: e.GOOGLE_CLIENT_ID!,
+            clientSecret: e.GOOGLE_CLIENT_SECRET!,
+            prompt: "select_account",
+          },
+        }
+      : undefined,
+    account: {
+      // Google verifies the email, so a Google sign-in joins the existing (or invited) account with that email.
+      accountLinking: { enabled: true, trustedProviders: ["google"], requireLocalEmailVerified: false },
+    },
     session: {
       expiresIn: 60 * 60 * 24 * 30,
       updateAge: 60 * 60 * 24,
@@ -83,6 +101,10 @@ function createAuth() {
           // Self sign-up follows the store's sign-up setting. Admin-created users set their own status.
           before: async (user) => {
             const settings = await loadSettings()
+            // Email sign-up is blocked earlier; this stops Google from creating accounts while invite-only.
+            if (!flags.openSignup || settings.signupMode === "invite") {
+              throw new APIError("FORBIDDEN", { message: "Accounts are by invitation only." })
+            }
             const u = user as typeof user & { status?: string; role?: string }
             // Only allowlisted emails (ADMIN_EMAILS) can hold the admin role.
             const role = isListedAdmin(u.email) ? "admin" : u.role === "admin" && !mayBeAdmin(u.email) ? "customer" : u.role

@@ -11,6 +11,8 @@ export const FLAG_DEFAULTS = {
   magicLink: true,
   /** Live carrier status/ETA through a paid tracking service (choice of service is still TBD). */
   liveTracking: false,
+  /** "Continue with Google" on the sign-in page (also needs GOOGLE_CLIENT_ID/SECRET). */
+  google: true,
   /** Lets the admin switch sign-up from invite-only to approval or open. */
   openSignup: true,
 } as const
