@@ -43,6 +43,13 @@ function CheckoutPage() {
   const [error, setError] = useState<string | null>(null)
   const seq = useRef(0)
 
+  function applyCode() {
+    const next = codeInput.trim().toUpperCase()
+    if (!next || next === cart.code) return
+    setCheckingCode(true)
+    cart.setCode(next)
+  }
+
   const itemsKey = JSON.stringify(cart.items)
   useEffect(() => {
     const id = ++seq.current
@@ -112,54 +119,6 @@ function CheckoutPage() {
           </div>
         ))}
         {!q ? <div className="px-4 py-6 text-center text-sm text-muted-foreground">Loading your prices…</div> : null}
-      </section>
-
-      <section className="card mt-4 p-4">
-        <form
-          className="flex items-end gap-2"
-          onSubmit={(e) => {
-            e.preventDefault()
-            const next = codeInput.trim().toUpperCase()
-            if (!next || next === cart.code) return
-            setCheckingCode(true)
-            cart.setCode(next)
-          }}
-        >
-          <TextField
-            label="Discount code"
-            name="code"
-            className="flex-1"
-            value={codeInput}
-            onValueChange={setCodeInput}
-            autoCapitalize="characters"
-            autoComplete="off"
-            disabled={checkingCode}
-          />
-          {checkingCode ? (
-            <Btn type="button" variant="secondary" className="min-w-28" disabled>
-              <Spinner data-icon="inline-start" />
-              Checking
-            </Btn>
-          ) : cart.code ? (
-            <Btn
-              variant="secondary"
-              className="min-w-28"
-              onClick={() => {
-                setCodeInput("")
-                cart.setCode("")
-              }}
-            >
-              Remove
-            </Btn>
-          ) : (
-            <Btn type="submit" variant="secondary" className="min-w-28" disabled={!codeInput.trim()}>
-              Apply
-            </Btn>
-          )}
-        </form>
-        {cart.code && quote?.codeMessage ? <p className="mt-2 text-sm text-destructive">{quote.codeMessage}</p> : null}
-        {cart.code && q?.discountNote ? <p className="mt-2 text-sm text-amber-700 dark:text-amber-300">{DISCOUNT_NOTES[q.discountNote]}</p> : null}
-        {q?.discountCode ? <p className="mt-2 text-sm text-emerald-700 dark:text-emerald-300">Code {q.discountCode} applied.</p> : null}
       </section>
 
       <form
@@ -240,6 +199,52 @@ function CheckoutPage() {
               </label>
             ))}
           </RadioGroup>
+        </section>
+
+        <section className="card p-4">
+          <div className="flex items-end gap-2">
+            <TextField
+              label="Discount code"
+              name="code"
+              className="flex-1"
+              value={codeInput}
+              onValueChange={setCodeInput}
+              autoCapitalize="characters"
+              autoComplete="off"
+              disabled={checkingCode}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault()
+                  applyCode()
+                }
+              }}
+            />
+            {checkingCode ? (
+              <Btn type="button" variant="secondary" className="min-w-28" disabled>
+                <Spinner data-icon="inline-start" />
+                Checking
+              </Btn>
+            ) : cart.code ? (
+              <Btn
+                type="button"
+                variant="secondary"
+                className="min-w-28"
+                onClick={() => {
+                  setCodeInput("")
+                  cart.setCode("")
+                }}
+              >
+                Remove
+              </Btn>
+            ) : (
+              <Btn type="button" variant="secondary" className="min-w-28" disabled={!codeInput.trim()} onClick={applyCode}>
+                Apply
+              </Btn>
+            )}
+          </div>
+          {cart.code && quote?.codeMessage ? <p className="mt-2 text-sm text-destructive">{quote.codeMessage}</p> : null}
+          {cart.code && q?.discountNote ? <p className="mt-2 text-sm text-amber-700 dark:text-amber-300">{DISCOUNT_NOTES[q.discountNote]}</p> : null}
+          {q?.discountCode ? <p className="mt-2 text-sm text-emerald-700 dark:text-emerald-300">Code {q.discountCode} applied.</p> : null}
         </section>
 
         <section className="card p-4">

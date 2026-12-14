@@ -1,37 +1,75 @@
 import { useEffect } from "react"
 
+const HEADER_H = 57 // header height plus its bottom border
+const SNAP_MS = 180
+
 /**
- * Hides the site header while scrolling down and brings it back on any upward scroll.
- * Sets html[data-header="hidden"]; CSS moves the header and the bars that stick under it.
+ * Hide-on-scroll header that tracks the finger.
+ * - Scrolling down, it moves up with the page 1:1 (like an ordinary element) until it's off screen.
+ * - Scrolling up, it slides back in by the same distance.
+ * - When scrolling stops part-way, it snaps fully in (last moved up) or out (last moved down).
+ * Rubber-band overscroll at the top or bottom is ignored, and nothing changes layout: the header
+ * only translates, and the bars that stick under it follow through --header-shift on <html>.
  */
 export function useAutoHideHeader(pinned: boolean) {
   useEffect(() => {
     const root = document.documentElement
+    const set = (px: number) => root.style.setProperty("--header-shift", `${px}px`)
     if (pinned) {
-      root.dataset.header = "shown"
+      set(0)
       return
     }
-    let lastY = window.scrollY
-    let ticking = false
-    const update = () => {
-      ticking = false
-      const y = Math.max(0, window.scrollY)
-      const delta = y - lastY
-      if (y < 56) root.dataset.header = "shown"
-      else if (delta > 6) root.dataset.header = "hidden"
-      else if (delta < -2) root.dataset.header = "shown"
-      if (Math.abs(delta) > 2 || y < 56) lastY = y
+
+    const clampY = () => {
+      const max = Math.max(0, root.scrollHeight - window.innerHeight)
+      return Math.min(Math.max(0, window.scrollY), max)
     }
+    let lastY = clampY()
+    let shift = Math.min(HEADER_H, lastY)
+    let lastDir: 1 | -1 = 1
+    let frame = 0
+    let idle = 0
+    let snapEnd = 0
+    set(shift)
+
+    const snap = () => {
+      if (shift <= 0 || shift >= HEADER_H) return
+      const y = clampY()
+      if (y < HEADER_H) return // near the top it stays where the page puts it
+      shift = lastDir < 0 ? 0 : HEADER_H
+      root.classList.add("header-snapping")
+      set(shift)
+      clearTimeout(snapEnd)
+      snapEnd = window.setTimeout(() => root.classList.remove("header-snapping"), SNAP_MS)
+    }
+
+    const update = () => {
+      frame = 0
+      const y = clampY()
+      const delta = y - lastY
+      lastY = y
+      if (delta === 0) return
+      root.classList.remove("header-snapping")
+      lastDir = delta > 0 ? 1 : -1
+      shift = Math.min(HEADER_H, Math.max(0, shift + delta))
+      // Near the top the header sits exactly where the page puts it.
+      if (y < HEADER_H) shift = Math.min(shift, y)
+      set(shift)
+      clearTimeout(idle)
+      idle = window.setTimeout(snap, 140)
+    }
+
     const onScroll = () => {
-      if (!ticking) {
-        ticking = true
-        requestAnimationFrame(update)
-      }
+      if (!frame) frame = requestAnimationFrame(update)
     }
     window.addEventListener("scroll", onScroll, { passive: true })
     return () => {
       window.removeEventListener("scroll", onScroll)
-      root.dataset.header = "shown"
+      if (frame) cancelAnimationFrame(frame)
+      clearTimeout(idle)
+      clearTimeout(snapEnd)
+      root.classList.remove("header-snapping")
+      set(0)
     }
   }, [pinned])
 }
