@@ -10,7 +10,7 @@ import {
 } from "@tanstack/react-router"
 import { useEffect, useState, type ReactNode } from "react"
 import { Btn, Modal, Sheet, Toasts, cx } from "~/components/ui"
-import { CartProvider, useCart } from "~/lib/cart"
+import { CartProvider } from "~/lib/cart"
 import { authClient } from "~/lib/auth-client"
 import { syncThemeColor, themeBootScript, useTheme, type ThemeChoice } from "~/lib/theme"
 import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react"
@@ -106,7 +106,6 @@ function RootDocument({ children }: { children: ReactNode }) {
 
 function SiteHeader() {
   const { viewer } = Route.useRouteContext()
-  const { count } = useCart()
   const [menuOpen, setMenuOpen] = useState(false)
   const router = useRouter()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
@@ -171,11 +170,6 @@ function SiteHeader() {
         </nav>
         <div className="flex items-center gap-1 sm:hidden">
           {isAdmin ? <AdminLink /> : null}
-          {user && count > 0 && !inAdmin ? (
-            <Link to="/checkout" className="rounded-full bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground">
-              Cart · {count}
-            </Link>
-          ) : null}
           <button
             type="button"
             onClick={() => setMenuOpen(true)}

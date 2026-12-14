@@ -256,11 +256,6 @@ function ProductCard({
           />
         ) : null}
       </div>
-      {multi && inCart.length > 0 ? (
-        <div className="mt-1.5 text-xs text-muted-foreground">
-          In order: {inCart.map((v) => `${v.strength} × ${quantities[v.id]}`).join(", ")}
-        </div>
-      ) : null}
     </li>
   )
 }
