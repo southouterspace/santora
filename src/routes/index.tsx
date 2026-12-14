@@ -262,8 +262,7 @@ function ProductCard({
                     <span
                       className={cx(
                         "absolute -top-2 -right-2 flex size-5 items-center justify-center rounded-full text-[11px] font-semibold",
-                        // Dark badge on the volt chip, volt badge elsewhere
-                        active ? "bg-brand-foreground text-brand ring-2 ring-card" : "bg-brand text-brand-foreground ring-2 ring-card",
+                        "bg-brand text-brand-foreground ring-2 ring-card",
                       )}
                     >
                       {n}
