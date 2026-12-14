@@ -29,8 +29,8 @@ function AccountLinkPage() {
   if (!info.valid) {
     return (
       <AuthCard title="This link has expired">
-        <p className="text-sm text-gray-700">Invite links work once and expire after 14 days. Ask for a new one, or reset your password from the sign-in page.</p>
-        <Link to="/login" className="mt-4 inline-block text-brand-700 underline">
+        <p className="text-sm text-muted-foreground">Invite links work once and expire after 14 days. Ask for a new one, or reset your password from the sign-in page.</p>
+        <Link to="/login" className="mt-4 inline-block text-primary underline">
           Go to sign in
         </Link>
       </AuthCard>
@@ -99,7 +99,7 @@ function AccountLinkPage() {
         <TextField label="Confirm password" name="confirm" type="password" autoComplete="new-password" required />
         <CheckField checked={accept} onCheckedChange={(c) => setAccept(c === true)}>
           I'm {viewer.store.compliance.minAge} or older and agree to the{" "}
-          <Link to="/terms" target="_blank" className="text-brand-700 underline">
+          <Link to="/terms" target="_blank" className="text-primary underline">
             terms and research-use policy
           </Link>
           .

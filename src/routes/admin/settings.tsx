@@ -15,7 +15,7 @@ function Card({ title, description, children }: { title: string; description?: R
     <section className="card flex flex-col gap-4 p-4">
       <div>
         <h2 className="font-semibold">{title}</h2>
-        {description ? <p className="text-sm text-gray-600">{description}</p> : null}
+        {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
       </div>
       {children}
     </section>
@@ -60,7 +60,7 @@ function SettingsPage() {
       <PageHeader title="Settings" description="Undecided items like shipping, tax and inventory can be changed here anytime." />
       <div className="flex flex-col gap-4 pb-24">
         <Card title="Your sign-in" description="Add a passkey or change your password.">
-          <Link to="/account" hash="passkeys" className="text-sm font-medium text-brand-700 underline">
+          <Link to="/account" hash="passkeys" className="text-sm font-medium text-primary underline">
             Manage passkeys and password
           </Link>
         </Card>
@@ -86,7 +86,7 @@ function SettingsPage() {
             ]}
           />
           ) : (
-            <p className="text-sm text-gray-600">Invite only. You create customer accounts from Customers.</p>
+            <p className="text-sm text-muted-foreground">Invite only. You create customer accounts from Customers.</p>
           )}
           <SwitchField
             label="Show products to visitors who aren't signed in"
@@ -180,7 +180,7 @@ function SettingsPage() {
         </Card>
       </div>
 
-      <div className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white px-4 pt-3">
+      <div className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card px-4 pt-3">
         <div className="mx-auto flex max-w-2xl justify-end">
           <Btn size="lg" className="w-full sm:w-auto" onClick={save} disabled={saving}>
             {saving ? "Saving…" : "Save settings"}

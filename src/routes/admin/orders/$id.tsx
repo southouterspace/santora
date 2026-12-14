@@ -38,13 +38,13 @@ function AdminOrderPage() {
 
   return (
     <div>
-      <Link to="/admin/orders" className="text-sm text-brand-700 underline">
+      <Link to="/admin/orders" className="text-sm text-primary underline">
         All orders
       </Link>
       <div className="mt-2 mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-2xl font-semibold">Order {o.orderNumber}</h1>
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-muted-foreground">
             Placed {new Date(o.createdAt).toLocaleString()} · pays by {o.paymentMethod === "venmo" ? "Venmo" : "Zelle"}
           </p>
         </div>
@@ -65,7 +65,7 @@ function AdminOrderPage() {
           </Btn>
         ) : null}
         {o.status !== "cancelled" && o.status !== "refunded" ? (
-          <Btn variant="ghost" className="text-red-700" onClick={() => setConfirm("cancelled")}>
+          <Btn variant="ghost" className="text-destructive" onClick={() => setConfirm("cancelled")}>
             Cancel order
           </Btn>
         ) : null}
@@ -89,14 +89,14 @@ function AdminOrderPage() {
       <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
         <div className="flex flex-col gap-4">
           <section className="card">
-            <ul className="divide-y divide-gray-100">
+            <ul className="divide-y divide-border/60">
               {items.map((i) => (
                 <li key={i.id} className="flex items-center justify-between gap-3 px-4 py-3">
                   <div>
                     <div className="font-medium">
-                      {i.name} <span className="font-normal text-gray-500">{i.strength}</span>
+                      {i.name} <span className="font-normal text-muted-foreground">{i.strength}</span>
                     </div>
-                    <div className="text-sm text-gray-500">
+                    <div className="text-sm text-muted-foreground">
                       {i.quantity} × {formatMoney(i.unitPriceCents)}
                       {i.unitPriceCents !== i.listPriceCents ? <span className="ml-1 line-through">{formatMoney(i.listPriceCents)}</span> : null}
                       {" · cost "}
@@ -107,24 +107,24 @@ function AdminOrderPage() {
                 </li>
               ))}
             </ul>
-            <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 border-t border-gray-100 px-4 py-3 text-sm">
-              <dt className="text-gray-600">Subtotal</dt>
+            <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 border-t border-border px-4 py-3 text-sm">
+              <dt className="text-muted-foreground">Subtotal</dt>
               <dd className="text-right tabular-nums">{formatMoney(o.subtotalCents)}</dd>
               {o.discountCents ? (
                 <>
-                  <dt className="text-gray-600">Discount {o.discountCode ? `(${o.discountCode})` : ""}</dt>
+                  <dt className="text-muted-foreground">Discount {o.discountCode ? `(${o.discountCode})` : ""}</dt>
                   <dd className="text-right tabular-nums">−{formatMoney(o.discountCents)}</dd>
                 </>
               ) : null}
               {o.shippingCents ? (
                 <>
-                  <dt className="text-gray-600">Shipping charged</dt>
+                  <dt className="text-muted-foreground">Shipping charged</dt>
                   <dd className="text-right tabular-nums">{formatMoney(o.shippingCents)}</dd>
                 </>
               ) : null}
               {o.taxCents ? (
                 <>
-                  <dt className="text-gray-600">Tax</dt>
+                  <dt className="text-muted-foreground">Tax</dt>
                   <dd className="text-right tabular-nums">{formatMoney(o.taxCents)}</dd>
                 </>
               ) : null}
@@ -136,19 +136,19 @@ function AdminOrderPage() {
           <section className="card p-4">
             <h2 className="font-semibold">Profit on this order</h2>
             <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
-              <dt className="text-gray-600">Revenue (after discount{o.refundCents ? " and refund" : ""})</dt>
+              <dt className="text-muted-foreground">Revenue (after discount{o.refundCents ? " and refund" : ""})</dt>
               <dd className="text-right tabular-nums">{formatMoney(profit.revenue)}</dd>
-              <dt className="text-gray-600">Product cost</dt>
+              <dt className="text-muted-foreground">Product cost</dt>
               <dd className="text-right tabular-nums">−{formatMoney(o.costCents)}</dd>
-              <dt className="text-gray-600">Shipping you paid</dt>
+              <dt className="text-muted-foreground">Shipping you paid</dt>
               <dd className="text-right tabular-nums">−{formatMoney(o.shippingCostCents)}</dd>
-              <dt className="border-t border-gray-200 pt-1 font-semibold">Profit</dt>
-              <dd className="border-t border-gray-200 pt-1 text-right font-semibold tabular-nums">
-                {formatMoney(profit.profit)} {profit.revenue > 0 ? <span className="font-normal text-gray-500">({formatPercent((profit.profit / profit.revenue) * 100)})</span> : null}
+              <dt className="border-t border-border pt-1 font-semibold">Profit</dt>
+              <dd className="border-t border-border pt-1 text-right font-semibold tabular-nums">
+                {formatMoney(profit.profit)} {profit.revenue > 0 ? <span className="font-normal text-muted-foreground">({formatPercent((profit.profit / profit.revenue) * 100)})</span> : null}
               </dd>
             </dl>
             {missingCost ? <p className="mt-2 text-xs text-amber-700">Some items had no cost when ordered, so profit is overstated.</p> : null}
-            {!o.paidAt ? <p className="mt-2 text-xs text-gray-500">Counts toward the dashboard once marked paid.</p> : null}
+            {!o.paidAt ? <p className="mt-2 text-xs text-muted-foreground">Counts toward the dashboard once marked paid.</p> : null}
           </section>
 
           <MoneyForm order={o} onSaved={() => router.invalidate()} />
@@ -158,18 +158,18 @@ function AdminOrderPage() {
           <section className="card p-4 text-sm">
             <h2 className="font-semibold">Customer</h2>
             <p className="mt-1">
-              <Link to="/admin/customers/$id" params={{ id: String(o.userId) }} className="text-brand-700 underline">
+              <Link to="/admin/customers/$id" params={{ id: String(o.userId) }} className="text-primary underline">
                 {o.customerName}
               </Link>
             </p>
             <p>
-              <a href={`mailto:${o.customerEmail}`} className="text-gray-700 underline">
+              <a href={`mailto:${o.customerEmail}`} className="text-muted-foreground underline">
                 {o.customerEmail}
               </a>
             </p>
             {o.customerPhone ? (
               <p>
-                <a href={`tel:${o.customerPhone}`} className="text-gray-700 underline">
+                <a href={`tel:${o.customerPhone}`} className="text-muted-foreground underline">
                   {o.customerPhone}
                 </a>
               </p>
@@ -177,7 +177,7 @@ function AdminOrderPage() {
             {address ? (
               <>
                 <h3 className="mt-3 font-medium">Ship to</h3>
-                <p className="whitespace-pre-line text-gray-700">{address}</p>
+                <p className="whitespace-pre-line text-muted-foreground">{address}</p>
                 <Btn
                   variant="secondary"
                   size="sm"
@@ -194,10 +194,10 @@ function AdminOrderPage() {
             {o.customerNote ? (
               <>
                 <h3 className="mt-3 font-medium">Customer note</h3>
-                <p className="whitespace-pre-line text-gray-700">{o.customerNote}</p>
+                <p className="whitespace-pre-line text-muted-foreground">{o.customerNote}</p>
               </>
             ) : null}
-            {o.paymentReference ? <p className="mt-3 text-gray-600">Payment ref: {o.paymentReference}</p> : null}
+            {o.paymentReference ? <p className="mt-3 text-muted-foreground">Payment ref: {o.paymentReference}</p> : null}
           </section>
 
           <section className="card p-4 text-sm">
@@ -209,10 +209,10 @@ function AdminOrderPage() {
                 </p>
                 {o.trackingStatus ? <p className="capitalize">Status: {o.trackingStatus}</p> : null}
                 {o.trackingEta ? <p>ETA: {new Date(o.trackingEta).toLocaleDateString()}</p> : null}
-                {o.trackingCheckedAt ? <p className="text-xs text-gray-500">Checked {new Date(o.trackingCheckedAt).toLocaleString()}</p> : null}
+                {o.trackingCheckedAt ? <p className="text-xs text-muted-foreground">Checked {new Date(o.trackingCheckedAt).toLocaleString()}</p> : null}
                 <div className="mt-2 flex flex-wrap gap-2">
                   {o.trackingUrl ? (
-                    <a href={o.trackingUrl} target="_blank" rel="noreferrer" className="text-brand-700 underline">
+                    <a href={o.trackingUrl} target="_blank" rel="noreferrer" className="text-primary underline">
                       Open carrier page
                     </a>
                   ) : null}
@@ -232,11 +232,11 @@ function AdminOrderPage() {
                   ) : null}
                 </div>
                 {trackingProvider === "none" ? (
-                  <p className="mt-1 text-xs text-gray-500">Live ETA and delivered status need a tracking service. Turn one on in Settings, or set status by hand below.</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Live ETA and delivered status need a tracking service. Turn one on in Settings, or set status by hand below.</p>
                 ) : null}
               </div>
             ) : (
-              <p className="mt-1 text-gray-500">No tracking yet.</p>
+              <p className="mt-1 text-muted-foreground">No tracking yet.</p>
             )}
           </section>
 
@@ -245,9 +245,9 @@ function AdminOrderPage() {
             <ol className="mt-2 flex flex-col gap-2">
               {events.map((e) => (
                 <li key={e.id} className="flex gap-3">
-                  <span className="mt-1.5 size-2 shrink-0 rounded-full bg-brand-600" />
+                  <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" />
                   <span className="flex-1">{e.message}</span>
-                  <time className="text-xs text-gray-500">{new Date(e.createdAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</time>
+                  <time className="text-xs text-muted-foreground">{new Date(e.createdAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</time>
                 </li>
               ))}
             </ol>

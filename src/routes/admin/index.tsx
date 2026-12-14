@@ -191,17 +191,17 @@ function Dashboard() {
       <section className="card mt-4 p-4">
         <h2 className="font-semibold">Profit by {bucket}</h2>
         {data.buckets.length === 0 ? (
-          <p className="py-8 text-center text-sm text-gray-500">No paid orders in this period.</p>
+          <p className="py-8 text-center text-sm text-muted-foreground">No paid orders in this period.</p>
         ) : (
           <>
             <div className="mt-3 flex flex-col gap-2">
               {data.buckets.slice(0, 31).map((b) => (
                 <div key={b.key} className="grid grid-cols-[6.5rem_1fr_5.5rem] items-center gap-2 text-sm">
-                  <span className="truncate text-gray-600">{b.label}</span>
-                  <div className="relative h-5 rounded bg-gray-100" aria-hidden="true">
-                    <div className="absolute inset-y-0 left-0 rounded bg-brand-100" style={{ width: `${(b.revenueCents / maxProfit) * 100}%` }} />
+                  <span className="truncate text-muted-foreground">{b.label}</span>
+                  <div className="relative h-5 rounded bg-muted" aria-hidden="true">
+                    <div className="absolute inset-y-0 left-0 rounded bg-muted" style={{ width: `${(b.revenueCents / maxProfit) * 100}%` }} />
                     <div
-                      className={cx("absolute inset-y-0 left-0 rounded", b.profitCents >= 0 ? "bg-brand-700" : "bg-red-500")}
+                      className={cx("absolute inset-y-0 left-0 rounded", b.profitCents >= 0 ? "bg-primary" : "bg-red-500")}
                       style={{ width: `${(Math.abs(b.profitCents) / maxProfit) * 100}%` }}
                     />
                   </div>
@@ -209,7 +209,7 @@ function Dashboard() {
                 </div>
               ))}
             </div>
-            <p className="mt-2 text-xs text-gray-500">Dark bar is profit, light bar is revenue.</p>
+            <p className="mt-2 text-xs text-muted-foreground">Dark bar is profit, light bar is revenue.</p>
             <div className="table-wrap mt-4">
               <table className="table">
                 <thead>
@@ -243,22 +243,22 @@ function Dashboard() {
       <section className="card mt-4 p-4">
         <h2 className="font-semibold">How profit is worked out</h2>
         <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
-          <dt className="text-gray-600">Sales at customer prices</dt>
+          <dt className="text-muted-foreground">Sales at customer prices</dt>
           <dd className="text-right tabular-nums">{formatMoney(t.grossSalesCents)}</dd>
-          <dt className="text-gray-600">− Discount codes</dt>
+          <dt className="text-muted-foreground">− Discount codes</dt>
           <dd className="text-right tabular-nums">{formatMoney(t.discountCents)}</dd>
-          <dt className="text-gray-600">− Refunds</dt>
+          <dt className="text-muted-foreground">− Refunds</dt>
           <dd className="text-right tabular-nums">{formatMoney(t.refundCents)}</dd>
-          <dt className="text-gray-600">+ Shipping charged</dt>
+          <dt className="text-muted-foreground">+ Shipping charged</dt>
           <dd className="text-right tabular-nums">{formatMoney(t.shippingChargedCents)}</dd>
-          <dt className="text-gray-600">− Product cost</dt>
+          <dt className="text-muted-foreground">− Product cost</dt>
           <dd className="text-right tabular-nums">{formatMoney(t.productCostCents)}</dd>
-          <dt className="text-gray-600">− Shipping you paid</dt>
+          <dt className="text-muted-foreground">− Shipping you paid</dt>
           <dd className="text-right tabular-nums">{formatMoney(t.shippingCostCents)}</dd>
-          <dt className="border-t border-gray-200 pt-1 font-semibold">Profit</dt>
-          <dd className="border-t border-gray-200 pt-1 text-right font-semibold tabular-nums">{formatMoney(t.profitCents)}</dd>
+          <dt className="border-t border-border pt-1 font-semibold">Profit</dt>
+          <dd className="border-t border-border pt-1 text-right font-semibold tabular-nums">{formatMoney(t.profitCents)}</dd>
         </dl>
-        {t.taxCollectedCents ? <p className="mt-2 text-xs text-gray-500">Tax collected ({formatMoney(t.taxCollectedCents)}) is left out of profit.</p> : null}
+        {t.taxCollectedCents ? <p className="mt-2 text-xs text-muted-foreground">Tax collected ({formatMoney(t.taxCollectedCents)}) is left out of profit.</p> : null}
       </section>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
@@ -278,7 +278,7 @@ function Dashboard() {
                 {data.products.slice(0, 15).map((p) => (
                   <tr key={`${p.name}-${p.strength}`}>
                     <td>
-                      {p.name} <span className="text-gray-500">{p.strength}</span>
+                      {p.name} <span className="text-muted-foreground">{p.strength}</span>
                     </td>
                     <td className="text-right tabular-nums">{p.units}</td>
                     <td className="text-right tabular-nums">{formatMoney(p.revenue)}</td>
@@ -287,7 +287,7 @@ function Dashboard() {
                 ))}
                 {data.products.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="py-6 text-center text-gray-500">
+                    <td colSpan={4} className="py-6 text-center text-muted-foreground">
                       Nothing sold yet
                     </td>
                   </tr>
@@ -312,7 +312,7 @@ function Dashboard() {
                 {data.customers.slice(0, 15).map((c) => (
                   <tr key={c.userId}>
                     <td>
-                      <Link to="/admin/customers/$id" params={{ id: String(c.userId) }} className="text-brand-700 underline-offset-2 hover:underline">
+                      <Link to="/admin/customers/$id" params={{ id: String(c.userId) }} className="text-primary underline-offset-2 hover:underline">
                         {c.name}
                       </Link>
                     </td>
@@ -323,7 +323,7 @@ function Dashboard() {
                 ))}
                 {data.customers.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="py-6 text-center text-gray-500">
+                    <td colSpan={4} className="py-6 text-center text-muted-foreground">
                       No customers yet
                     </td>
                   </tr>

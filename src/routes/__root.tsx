@@ -31,7 +31,7 @@ export const Route = createRootRoute({
   notFoundComponent: () => (
     <div className="mx-auto max-w-md px-4 py-16 text-center">
       <h1 className="text-2xl font-semibold">Page not found</h1>
-      <Link to="/" className="mt-4 inline-block text-brand-700 underline">
+      <Link to="/" className="mt-4 inline-block text-primary underline">
         Go home
       </Link>
     </div>
@@ -86,9 +86,9 @@ function StorefrontGate({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto max-w-md px-4 py-20 text-center">
       <h1 className="text-2xl font-semibold tracking-tight">{viewer.store.storeName}</h1>
-      <p className="mt-2 text-gray-600">Our ordering site is coming soon.</p>
+      <p className="mt-2 text-muted-foreground">Our ordering site is coming soon.</p>
       {viewer.store.supportEmail ? (
-        <a href={`mailto:${viewer.store.supportEmail}`} className="mt-4 inline-block text-brand-700 underline">
+        <a href={`mailto:${viewer.store.supportEmail}`} className="mt-4 inline-block text-primary underline">
           Contact us
         </a>
       ) : null}
@@ -126,17 +126,17 @@ function SiteHeader() {
         { to: "/orders", label: "My orders" },
         { to: "/account", label: "Account" },
       ]
-    : [{ to: "/", label: "Shop" }]
+    : []
 
   async function signOut() {
     setMenuOpen(false)
     await authClient.signOut()
     await router.invalidate()
-    router.navigate({ to: "/" })
+    router.navigate({ to: "/login" })
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-gray-200 bg-white/95 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
         <Link to="/" className="truncate text-base font-bold tracking-tight">
           {viewer.store.storeName}
@@ -147,19 +147,19 @@ function SiteHeader() {
             <Link
               key={l.to}
               to={l.to}
-              className="rounded-md px-3 py-2 text-sm text-gray-700 hover:bg-gray-100"
-              activeProps={{ className: "font-semibold text-gray-900" }}
+              className="rounded-2xl px-3 py-2 text-sm text-muted-foreground hover:bg-muted"
+              activeProps={{ className: "font-semibold text-foreground" }}
               activeOptions={{ exact: l.to === "/" }}
             >
               {l.label}
             </Link>
           ))}
           {user ? (
-            <button type="button" onClick={signOut} className="rounded-md px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">
+            <button type="button" onClick={signOut} className="rounded-2xl px-3 py-2 text-sm text-muted-foreground hover:bg-muted">
               Sign out
             </button>
           ) : (
-            <Link to="/login" className="rounded-md px-3 py-2 text-sm font-medium text-brand-700 hover:bg-gray-100">
+            <Link to="/login" className="rounded-2xl px-3 py-2 text-sm font-medium text-primary hover:bg-muted">
               Sign in
             </Link>
           )}
@@ -167,7 +167,7 @@ function SiteHeader() {
         <div className="flex items-center gap-1 sm:hidden">
           {isAdmin ? <AdminLink /> : null}
           {user && count > 0 && !inAdmin ? (
-            <Link to="/checkout" className="rounded-full bg-brand-700 px-3 py-1.5 text-sm font-medium text-white">
+            <Link to="/checkout" className="rounded-full bg-primary px-3 py-1.5 text-sm font-medium text-white">
               Cart · {count}
             </Link>
           ) : null}
@@ -175,12 +175,12 @@ function SiteHeader() {
             <button
               type="button"
               onClick={() => setMenuOpen(true)}
-              className="flex h-10 items-center rounded-md px-3 text-sm font-medium text-gray-700 hover:bg-gray-100"
+              className="flex h-10 items-center rounded-2xl px-3 text-sm font-medium text-muted-foreground hover:bg-muted"
             >
               Menu
             </button>
           ) : (
-            <Link to="/login" className="rounded-md px-3 py-2 text-sm font-medium text-brand-700">
+            <Link to="/login" className="rounded-2xl px-3 py-2 text-sm font-medium text-primary">
               Sign in
             </Link>
           )}
@@ -193,14 +193,14 @@ function SiteHeader() {
               key={l.to}
               to={l.to}
               onClick={() => setMenuOpen(false)}
-              className="border-b border-gray-100 py-3.5 text-base"
+              className="border-b border-border py-3.5 text-base"
               activeProps={{ className: "font-semibold" }}
               activeOptions={{ exact: l.to === "/" }}
             >
               {l.label}
             </Link>
           ))}
-          <button type="button" onClick={signOut} className="py-3.5 text-left text-base text-red-700">
+          <button type="button" onClick={signOut} className="py-3.5 text-left text-base text-destructive">
             Sign out
           </button>
         </nav>
@@ -213,7 +213,7 @@ function AdminLink() {
   return (
     <Link
       to="/admin"
-      className="rounded-full bg-gray-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-gray-700"
+      className="rounded-full bg-primary px-3 py-1.5 text-sm font-medium text-white hover:bg-primary/80"
       activeProps={{ "aria-current": "page" }}
     >
       Admin
@@ -226,9 +226,9 @@ function SiteFooter() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   if (pathname.startsWith("/admin")) return null
   return (
-    <footer className="border-t border-gray-200 bg-gray-50">
-      <div className="mx-auto max-w-5xl px-4 py-6 text-xs leading-relaxed text-gray-500">
-        <p className="font-medium text-gray-700">Research use only.</p>
+    <footer className="border-t border-border bg-muted/50">
+      <div className="mx-auto max-w-5xl px-4 py-6 text-xs leading-relaxed text-muted-foreground">
+        <p className="font-medium text-muted-foreground">Research use only.</p>
         <p className="mt-1">{viewer.store.compliance.disclaimer}</p>
         <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
           <Link to="/terms" className="underline">
@@ -261,7 +261,7 @@ function AgeGate() {
       title={`Are you ${minAge} or older?`}
       description={`This site sells research compounds to qualified researchers only. You must be at least ${minAge} to enter.`}
     >
-      <p className="text-xs text-gray-500">{viewer.store.compliance.disclaimer}</p>
+      <p className="text-xs text-muted-foreground">{viewer.store.compliance.disclaimer}</p>
       <div className={cx("mt-5 flex flex-col gap-2 sm:flex-row-reverse")}>
         <Btn
           className="w-full sm:w-auto"
@@ -312,7 +312,7 @@ function PasskeyPrompt() {
       title="Sign in faster with a passkey"
       description="Use Face ID, Touch ID or your device's screen lock instead of typing a password. You can manage passkeys any time under Account."
     >
-      {error ? <p className="mb-3 text-sm text-red-700">{error}</p> : null}
+      {error ? <p className="mb-3 text-sm text-destructive">{error}</p> : null}
       <div className="flex flex-col gap-2 sm:flex-row-reverse">
         <Btn
           className="w-full sm:w-auto"

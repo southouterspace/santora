@@ -100,20 +100,20 @@ function Passkeys() {
     <section id="passkeys" className="card mb-4 flex scroll-mt-20 flex-col gap-4 p-4">
       <div>
         <h2 className="text-lg font-semibold">Passkeys</h2>
-        <p className="text-sm text-gray-600">Sign in with Face ID, Touch ID or your phone's screen lock instead of a password.</p>
+        <p className="text-sm text-muted-foreground">Sign in with Face ID, Touch ID or your phone's screen lock instead of a password.</p>
       </div>
       {error ? <Alert>{error}</Alert> : null}
       {list === null ? (
-        <p className="text-sm text-gray-500">Loading…</p>
+        <p className="text-sm text-muted-foreground">Loading…</p>
       ) : list.length === 0 ? (
-        <p className="text-sm text-gray-500">No passkeys yet.</p>
+        <p className="text-sm text-muted-foreground">No passkeys yet.</p>
       ) : (
-        <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200">
+        <ul className="divide-y divide-border/60 rounded-3xl border border-border">
           {list.map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
               <div>
                 <div className="font-medium">{p.name || "Passkey"}</div>
-                <div className="text-xs text-gray-500">Added {new Date(p.createdAt).toLocaleDateString()}</div>
+                <div className="text-xs text-muted-foreground">Added {new Date(p.createdAt).toLocaleDateString()}</div>
               </div>
               <Btn
                 variant="ghost"

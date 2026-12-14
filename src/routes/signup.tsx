@@ -22,7 +22,7 @@ function SignupPage() {
   if (pending) {
     return (
       <AuthCard title="Thanks for signing up">
-        <p className="text-sm text-gray-700">We'll email you once your account is approved.</p>
+        <p className="text-sm text-muted-foreground">We'll email you once your account is approved.</p>
       </AuthCard>
     )
   }
@@ -56,7 +56,7 @@ function SignupPage() {
         <TextField label="Password" name="password" type="password" autoComplete="new-password" minLength={8} required description="At least 8 characters." />
         <CheckField checked={accept} onCheckedChange={(c) => setAccept(c === true)}>
           I'm {viewer.store.compliance.minAge} or older and agree to the{" "}
-          <Link to="/terms" target="_blank" className="text-brand-700 underline">
+          <Link to="/terms" target="_blank" className="text-primary underline">
             terms and research-use policy
           </Link>
           .

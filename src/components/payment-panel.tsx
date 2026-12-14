@@ -7,9 +7,9 @@ import type { StoreSettings } from "~/lib/settings"
 function CopyRow({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false)
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg bg-white px-3 py-2">
+    <div className="flex items-center justify-between gap-3 rounded-3xl bg-card px-3 py-2">
       <div className="min-w-0">
-        <div className="text-xs text-gray-500">{label}</div>
+        <div className="text-xs text-muted-foreground">{label}</div>
         <div className="truncate font-medium">{value}</div>
       </div>
       <button
@@ -44,9 +44,9 @@ export function PaymentPanel({
   const showVenmo = !!payment.venmoHandle && method !== "zelle"
   const showZelle = !!(payment.zellePhone || payment.zelleEmail) && method !== "venmo"
   return (
-    <section className="rounded-xl border border-brand-100 bg-brand-50 p-4">
+    <section className="rounded-3xl border border-border bg-muted p-4">
       <h2 className="text-lg font-semibold">Pay {formatMoney(totalCents)}</h2>
-      <p className="mt-1 text-sm text-gray-700">{payment.instructions}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{payment.instructions}</p>
       <div className="mt-3 flex flex-col gap-2">
         <CopyRow label="Payment note" value={note} />
         {showVenmo ? (
@@ -59,7 +59,7 @@ export function PaymentPanel({
         ) : null}
         {showZelle ? (
           <>
-            <p className="mt-1 text-sm text-gray-700">
+            <p className="mt-1 text-sm text-muted-foreground">
               Zelle: open your bank app, choose Zelle, and send {formatMoney(totalCents)} to:
             </p>
             {payment.zellePhone ? <CopyRow label="Zelle phone" value={payment.zellePhone} /> : null}

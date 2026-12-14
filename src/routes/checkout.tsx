@@ -1,5 +1,5 @@
 import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router"
-import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/react/radio"
+import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group"
 import { useEffect, useRef, useState } from "react"
 import {
   Alert,
@@ -63,7 +63,7 @@ function CheckoutPage() {
     return (
       <div className="mx-auto max-w-md px-4 py-16 text-center">
         <h1 className="text-2xl font-semibold">Your cart is empty</h1>
-        <p className="mt-2 text-gray-600">Add quantities on the product list to start an order.</p>
+        <p className="mt-2 text-muted-foreground">Add quantities on the product list to start an order.</p>
         <Link to="/" className={buttonClass("primary", "lg", "mt-6")}>
           Browse products
         </Link>
@@ -78,7 +78,7 @@ function CheckoutPage() {
     <div className="mx-auto max-w-3xl px-4 py-6 pb-16">
       <div className="mb-4 flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Review order</h1>
-        <Link to="/" className="text-sm text-brand-700 underline">
+        <Link to="/" className="text-sm text-primary underline">
           Keep shopping
         </Link>
       </div>
@@ -89,12 +89,12 @@ function CheckoutPage() {
         </div>
       ) : null}
 
-      <section className="card divide-y divide-gray-100">
+      <section className="card divide-y divide-border/60">
         {(q?.lines ?? []).map((l) => (
           <div key={l.productId} className="flex items-center gap-3 px-3 py-3 sm:px-4">
             <div className="min-w-0 flex-1">
               <div className="font-medium leading-snug">{l.name}</div>
-              <div className="text-sm text-gray-500">
+              <div className="text-sm text-muted-foreground">
                 {l.strength} · {formatMoney(l.unitPriceCents)} each
               </div>
               <div className="text-sm font-semibold tabular-nums">{formatMoney(l.lineSubtotalCents)}</div>
@@ -106,7 +106,7 @@ function CheckoutPage() {
             />
           </div>
         ))}
-        {!q ? <div className="px-4 py-6 text-center text-sm text-gray-500">Loading your prices…</div> : null}
+        {!q ? <div className="px-4 py-6 text-center text-sm text-muted-foreground">Loading your prices…</div> : null}
       </section>
 
       <section className="card mt-4 p-4">
@@ -142,7 +142,7 @@ function CheckoutPage() {
             </Btn>
           )}
         </form>
-        {cart.code && quote?.codeMessage ? <p className="mt-2 text-sm text-red-600">{quote.codeMessage}</p> : null}
+        {cart.code && quote?.codeMessage ? <p className="mt-2 text-sm text-destructive">{quote.codeMessage}</p> : null}
         {cart.code && q?.discountNote ? <p className="mt-2 text-sm text-amber-700">{DISCOUNT_NOTES[q.discountNote]}</p> : null}
         {q?.discountCode ? <p className="mt-2 text-sm text-emerald-700">Code {q.discountCode} applied.</p> : null}
       </section>
@@ -206,7 +206,7 @@ function CheckoutPage() {
 
         <section className="card flex flex-col gap-3 p-4">
           <h2 className="text-lg font-semibold">How will you pay?</h2>
-          <p className="text-sm text-gray-600">You'll get payment details right after you place the order.</p>
+          <p className="text-sm text-muted-foreground">You'll get payment details right after you place the order.</p>
           <RadioGroup
             aria-label="Payment method"
             value={payment}
@@ -216,14 +216,9 @@ function CheckoutPage() {
             {(["venmo", "zelle"] as const).map((m) => (
               <label
                 key={m}
-                className="flex cursor-pointer items-center gap-3 rounded-lg border border-gray-300 px-3 py-3 has-data-checked:border-brand-700 has-data-checked:ring-2 has-data-checked:ring-brand-100"
+                className="flex cursor-pointer items-center gap-3 rounded-3xl bg-input/50 px-4 py-3 ring-1 ring-transparent has-data-checked:bg-card has-data-checked:ring-primary"
               >
-                <Radio
-                  value={m}
-                  className="flex size-5 shrink-0 items-center justify-center rounded-full border border-gray-400 data-checked:border-brand-700"
-                >
-                  <RadioIndicator className="size-2.5 rounded-full bg-brand-700" />
-                </Radio>
+                <RadioGroupItem value={m} />
                 <span className="font-medium">{m === "venmo" ? "Venmo" : "Zelle"}</span>
               </label>
             ))}
@@ -233,7 +228,7 @@ function CheckoutPage() {
         <section className="card p-4">
           <dl className="flex flex-col gap-1.5 text-sm">
             {q && q.listSubtotalCents > q.subtotalCents ? (
-              <Row label="List price" value={<span className="text-gray-400 line-through">{formatMoney(q.listSubtotalCents)}</span>} />
+              <Row label="List price" value={<span className="text-muted-foreground line-through">{formatMoney(q.listSubtotalCents)}</span>} />
             ) : null}
             <Row label="Subtotal" value={formatMoney(q?.subtotalCents)} />
             {q?.discountCents ? <Row label={`Discount (${q.discountCode})`} value={`−${formatMoney(q.discountCents)}`} className="text-emerald-700" /> : null}
@@ -241,7 +236,7 @@ function CheckoutPage() {
               <Row label="Shipping" value={q?.shippingCents ? formatMoney(q.shippingCents) : "Free"} />
             ) : null}
             {q?.taxCents ? <Row label={quote?.taxLabel ?? "Tax"} value={formatMoney(q.taxCents)} /> : null}
-            <div className="mt-2 flex items-center justify-between border-t border-gray-200 pt-3 text-lg font-semibold">
+            <div className="mt-2 flex items-center justify-between border-t border-border pt-3 text-lg font-semibold">
               <dt>Total</dt>
               <dd className="tabular-nums">{loading && !q ? "…" : formatMoney(q?.totalCents)}</dd>
             </div>
@@ -249,7 +244,7 @@ function CheckoutPage() {
           <div className="mt-4">
             <CheckField checked={accept} onCheckedChange={(c) => setAccept(c === true)}>
               I confirm these products are for research use only, not for human consumption, and I agree to the{" "}
-              <Link to="/terms" target="_blank" className="text-brand-700 underline">
+              <Link to="/terms" target="_blank" className="text-primary underline">
                 terms
               </Link>
               .
@@ -263,7 +258,7 @@ function CheckoutPage() {
           <Btn type="submit" size="lg" className="mt-4 w-full" disabled={!q || q.lines.length === 0}>
             Place order · {formatMoney(q?.totalCents)}
           </Btn>
-          <p className="mt-2 text-center text-xs text-gray-500">Your order is held until payment arrives.</p>
+          <p className="mt-2 text-center text-xs text-muted-foreground">Your order is held until payment arrives.</p>
         </section>
       </form>
     </div>
@@ -273,7 +268,7 @@ function CheckoutPage() {
 function Row({ label, value, className }: { label: string; value: React.ReactNode; className?: string }) {
   return (
     <div className={`flex items-center justify-between ${className ?? ""}`}>
-      <dt className="text-gray-600">{label}</dt>
+      <dt className="text-muted-foreground">{label}</dt>
       <dd className="tabular-nums">{value}</dd>
     </div>
   )

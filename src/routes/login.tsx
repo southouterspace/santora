@@ -48,7 +48,7 @@ function LoginPage() {
   if (mode === "sent-magic" || mode === "sent-reset") {
     return (
       <AuthCard title="Check your email">
-        <p className="text-sm text-gray-700">
+        <p className="text-sm text-muted-foreground">
           {mode === "sent-magic"
             ? `If ${email} has an account, we sent a sign-in link. It works for 15 minutes.`
             : `If ${email} has an account, we sent a link to reset the password.`}
@@ -124,8 +124,8 @@ function LoginPage() {
             >
               Sign in with a passkey
             </Btn>
-            <div className="flex items-center gap-3 text-xs text-gray-500">
-              <span className="h-px flex-1 bg-gray-200" /> or use your password <span className="h-px flex-1 bg-gray-200" />
+            <div className="flex items-center gap-3 text-xs text-muted-foreground">
+              <span className="h-px flex-1 bg-muted" /> or use your password <span className="h-px flex-1 bg-muted" />
             </div>
           </>
         ) : null}
@@ -160,7 +160,7 @@ function LoginPage() {
             Forgot password?
           </Btn>
           {viewer.store.signupMode !== "invite" ? (
-            <Link to="/signup" className="text-brand-700 underline-offset-2 hover:underline">
+            <Link to="/signup" className="text-primary underline-offset-2 hover:underline">
               Create account
             </Link>
           ) : null}

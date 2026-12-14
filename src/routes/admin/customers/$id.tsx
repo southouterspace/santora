@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router"
-import { Input } from "@ui-sdk/react/input"
+import { Input } from "~/components/ui/input"
 import { useMemo, useState } from "react"
 import {
   Alert,
@@ -62,7 +62,7 @@ function CustomerPage() {
 
   return (
     <div>
-      <Link to="/admin/customers" className="text-sm text-brand-700 underline">
+      <Link to="/admin/customers" className="text-sm text-primary underline">
         All customers
       </Link>
       <div className="mt-2">
@@ -133,7 +133,7 @@ function CustomerPage() {
 
           <section className="card flex flex-col gap-3 p-4">
             <h2 className="font-semibold">Sign-in link</h2>
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-muted-foreground">
               {c.status === "invited" ? "They haven't set a password yet." : "Send a link to set or reset their password."}
             </p>
             <div className="flex flex-wrap gap-2">
@@ -161,18 +161,18 @@ function CustomerPage() {
                 Get link to copy
               </Btn>
             </div>
-            {link ? <input readOnly value={link} className="input text-sm" onFocus={(e) => e.currentTarget.select()} /> : null}
+            {link ? <Input readOnly value={link} className="h-11 text-sm sm:h-10" onFocus={(e) => e.currentTarget.select()} /> : null}
           </section>
 
           <section className="card p-4">
             <h2 className="font-semibold">Orders</h2>
-            {data.orders.length === 0 ? <p className="mt-2 text-sm text-gray-500">No orders yet.</p> : null}
-            <ul className="mt-2 divide-y divide-gray-100">
+            {data.orders.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">No orders yet.</p> : null}
+            <ul className="mt-2 divide-y divide-border/60">
               {data.orders.map((o) => (
                 <li key={o.id}>
                   <Link to="/admin/orders/$id" params={{ id: String(o.id) }} className="flex items-center justify-between py-2 text-sm">
                     <span>
-                      {o.orderNumber} <span className="text-gray-500">· {new Date(o.createdAt).toLocaleDateString()}</span>
+                      {o.orderNumber} <span className="text-muted-foreground">· {new Date(o.createdAt).toLocaleDateString()}</span>
                     </span>
                     <span className="flex items-center gap-2">
                       <span className="tabular-nums">{formatMoney(o.totalCents)}</span>
@@ -189,7 +189,7 @@ function CustomerPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="font-semibold">Their prices</h2>
-              <p className="text-sm text-gray-600">Tap a product to give this customer a special price.</p>
+              <p className="text-sm text-muted-foreground">Tap a product to give this customer a special price.</p>
             </div>
             {selected.size ? (
               <Btn size="sm" onClick={() => setEditing(data.products.filter((p) => selected.has(p.id)))}>
@@ -197,29 +197,29 @@ function CustomerPage() {
               </Btn>
             ) : null}
           </div>
-          <Input type="search" aria-label="Search products" placeholder="Search products" value={query} onValueChange={setQuery} className="input my-3" />
-          <ul className="divide-y divide-gray-100">
+          <Input type="search" aria-label="Search products" placeholder="Search products" value={query} onValueChange={setQuery} className="my-3 h-11 text-base sm:h-10" />
+          <ul className="divide-y divide-border/60">
             {rows.map((p) => {
               const custom = p.source === "product_fixed" || p.source === "product_percent"
               const margin = p.costCents !== null && p.priceCents > 0 ? ((p.priceCents - p.costCents) / p.priceCents) * 100 : null
               return (
                 <li key={p.id} className={cx("flex items-center gap-3 py-2.5", !p.active && "opacity-50")}>
-                  <input type="checkbox" aria-label={`Select ${p.name} ${p.strength}`} className="size-4 shrink-0" checked={selected.has(p.id)} onChange={() => toggle(p.id)} />
+                  <input type="checkbox" aria-label={`Select ${p.name} ${p.strength}`} className="size-4 shrink-0 accent-primary" checked={selected.has(p.id)} onChange={() => toggle(p.id)} />
                   <button type="button" onClick={() => setEditing([p])} className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left">
                     <div className="min-w-0">
                       <div className="truncate font-medium">
-                        {p.name} <span className="font-normal text-gray-500">{p.strength}</span>
+                        {p.name} <span className="font-normal text-muted-foreground">{p.strength}</span>
                       </div>
-                      <div className={cx("text-xs", custom ? "font-medium text-brand-700" : "text-gray-500")}>
+                      <div className={cx("text-xs", custom ? "font-medium text-primary" : "text-muted-foreground")}>
                         {SOURCE_LABEL[p.source]}
                         {p.rule?.percentOff != null ? ` · ${formatPercent(p.rule.percentOff)} off` : ""}
                       </div>
                     </div>
                     <div className="shrink-0 text-right text-sm">
                       <div className="font-semibold tabular-nums">{formatMoney(p.priceCents)}</div>
-                      <div className="text-xs text-gray-500 tabular-nums">
+                      <div className="text-xs text-muted-foreground tabular-nums">
                         {p.priceCents !== p.listPriceCents ? <span className="line-through">{formatMoney(p.listPriceCents)}</span> : "List"}
-                        {margin !== null ? <span className={cx("ml-1", margin < 0 && "text-red-600")}> · {formatPercent(margin, 0)}</span> : null}
+                        {margin !== null ? <span className={cx("ml-1", margin < 0 && "text-destructive")}> · {formatPercent(margin, 0)}</span> : null}
                       </div>
                     </div>
                   </button>

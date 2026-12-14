@@ -15,23 +15,23 @@ function OrdersPage() {
       <PageHeader title="My orders" />
       {orders.length === 0 ? (
         <div className="card p-8 text-center">
-          <p className="text-gray-600">You haven't placed any orders yet.</p>
+          <p className="text-muted-foreground">You haven't placed any orders yet.</p>
           <Link to="/" className={buttonClass("primary", "md", "mt-4")}>
             Browse products
           </Link>
         </div>
       ) : (
-        <ul className="card divide-y divide-gray-100">
+        <ul className="card divide-y divide-border/60">
           {orders.map((o) => (
             <li key={o.orderNumber}>
               <Link
                 to="/orders/$orderNumber"
                 params={{ orderNumber: o.orderNumber }}
-                className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-gray-50"
+                className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-muted"
               >
                 <div>
                   <div className="font-medium">{o.orderNumber}</div>
-                  <div className="text-sm text-gray-500">{new Date(o.createdAt).toLocaleDateString()}</div>
+                  <div className="text-sm text-muted-foreground">{new Date(o.createdAt).toLocaleDateString()}</div>
                 </div>
                 <div className="flex flex-col items-end gap-1">
                   <span className="font-semibold tabular-nums">{formatMoney(o.totalCents)}</span>

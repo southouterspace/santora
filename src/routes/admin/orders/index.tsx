@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
-import { Input } from "@ui-sdk/react/input"
+import { Input } from "~/components/ui/input"
 import { useEffect, useState } from "react"
 import { z } from "zod"
 import { PageHeader, StatusBadge, STATUS_LABEL, cx } from "~/components/ui"
@@ -43,26 +43,26 @@ function OrdersPage() {
             search={(s) => ({ ...s, status: f })}
             className={cx(
               "shrink-0 rounded-full border px-3 py-1.5 text-sm whitespace-nowrap",
-              status === f ? "border-gray-900 bg-gray-900 text-white" : "border-gray-300 bg-white text-gray-700",
+              status === f ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground",
             )}
           >
             {f === "all" ? "All" : STATUS_LABEL[f]} <span className="opacity-70">{f === "all" ? total : (counts[f] ?? 0)}</span>
           </Link>
         ))}
       </div>
-      <Input type="search" aria-label="Search orders" placeholder="Search order #, name or email" value={text} onValueChange={setText} className="input mb-3" />
+      <Input type="search" aria-label="Search orders" placeholder="Search order #, name or email" value={text} onValueChange={setText} className="mb-3 h-11 text-base sm:h-10" />
       {orders.length === 0 ? (
-        <div className="card p-8 text-center text-gray-500">No orders here.</div>
+        <div className="card p-8 text-center text-muted-foreground">No orders here.</div>
       ) : (
-        <ul className="card divide-y divide-gray-100">
+        <ul className="card divide-y divide-border/60">
           {orders.map((o) => (
             <li key={o.id}>
-              <Link to="/admin/orders/$id" params={{ id: String(o.id) }} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-gray-50">
+              <Link to="/admin/orders/$id" params={{ id: String(o.id) }} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-muted">
                 <div className="min-w-0">
                   <div className="font-medium">
-                    {o.orderNumber} <span className="font-normal text-gray-600">· {o.customerName}</span>
+                    {o.orderNumber} <span className="font-normal text-muted-foreground">· {o.customerName}</span>
                   </div>
-                  <div className="text-sm text-gray-500">
+                  <div className="text-sm text-muted-foreground">
                     {new Date(o.createdAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
                     {o.paymentMethod ? ` · ${o.paymentMethod === "venmo" ? "Venmo" : "Zelle"}` : ""}
                   </div>

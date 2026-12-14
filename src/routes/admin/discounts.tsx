@@ -33,10 +33,10 @@ function describe(c: Code) {
 
 function codeState(c: Code): { label: string; tone: string } {
   const now = Date.now()
-  if (!c.active) return { label: "Off", tone: "bg-gray-200 text-gray-700" }
-  if (c.expiresAt && c.expiresAt < now) return { label: "Expired", tone: "bg-gray-200 text-gray-700" }
+  if (!c.active) return { label: "Off", tone: "bg-muted text-muted-foreground" }
+  if (c.expiresAt && c.expiresAt < now) return { label: "Expired", tone: "bg-muted text-muted-foreground" }
   if (c.startsAt && c.startsAt > now) return { label: "Scheduled", tone: "bg-blue-100 text-blue-800" }
-  if (c.maxUses != null && c.uses >= c.maxUses) return { label: "Used up", tone: "bg-gray-200 text-gray-700" }
+  if (c.maxUses != null && c.uses >= c.maxUses) return { label: "Used up", tone: "bg-muted text-muted-foreground" }
   return { label: "Live", tone: "bg-emerald-100 text-emerald-800" }
 }
 
@@ -57,22 +57,22 @@ function DiscountsPage() {
         }
       />
       {data.codes.length === 0 ? (
-        <div className="card p-8 text-center text-gray-500">No codes yet.</div>
+        <div className="card p-8 text-center text-muted-foreground">No codes yet.</div>
       ) : (
-        <ul className="card divide-y divide-gray-100">
+        <ul className="card divide-y divide-border/60">
           {data.codes.map((c) => {
             const s = codeState(c)
             return (
               <li key={c.id}>
-                <button type="button" onClick={() => setEditing(c)} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-gray-50">
+                <button type="button" onClick={() => setEditing(c)} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-muted">
                   <div className="min-w-0">
                     <div className="font-mono font-semibold">{c.code}</div>
-                    <div className="text-sm text-gray-600">
+                    <div className="text-sm text-muted-foreground">
                       {describe(c)}
                       {c.minSubtotalCents ? ` · min ${formatMoney(c.minSubtotalCents)}` : ""}
                       {c.stackable ? " · stacks with customer pricing" : ""}
                     </div>
-                    <div className="text-xs text-gray-500">
+                    <div className="text-xs text-muted-foreground">
                       {c.uses}
                       {c.maxUses != null ? `/${c.maxUses}` : ""} uses · {formatMoney(c.discountGivenCents)} given
                       {c.expiresAt ? ` · ends ${new Date(c.expiresAt).toLocaleDateString()}` : ""}
@@ -245,7 +245,7 @@ function DiscountSheet({ code, data, onClose, onSaved }: { code: Code | "new" | 
         {c ? (
           <Btn
             variant="ghost"
-            className="text-red-700"
+            className="text-destructive"
             onClick={async () => {
               if (!window.confirm(`Delete ${c.code}? Past orders keep their discount.`)) return
               await deleteDiscount({ data: { id: c.id } })

@@ -1,52 +1,23 @@
-// Thin, styled wrappers over ui-sdk's unstyled components. Pages use these so the
-// look stays consistent and can be rebranded in one place.
+// App-level wrappers over the shadcn components in ./ui/ (ui-sdk base, Luma preset).
+// Pages use these so the look stays consistent and can be restyled in one place.
 
-import { Button as UIButton } from "@ui-sdk/react/button"
-import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox"
-import {
-  Dialog,
-  DialogBackdrop,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@ui-sdk/react/dialog"
-import {
-  Drawer,
-  DrawerBackdrop,
-  DrawerContent,
-  DrawerDescription,
-  DrawerHandle,
-  DrawerTitle,
-} from "@ui-sdk/react/drawer"
-import { Field, FieldDescription, FieldError, FieldLabel } from "@ui-sdk/react/field"
-import { Input } from "@ui-sdk/react/input"
-import {
-  NumberInput,
-  NumberInputControl,
-  NumberInputDecrement,
-  NumberInputGroup,
-  NumberInputIncrement,
-} from "@ui-sdk/react/number-input"
-import {
-  SegmentedControl,
-  SegmentedControlIndicator,
-  SegmentedControlItem,
-} from "@ui-sdk/react/segmented-control"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectItemIndicator,
-  SelectTrigger,
-  SelectValue,
-} from "@ui-sdk/react/select"
-import { Switch, SwitchThumb } from "@ui-sdk/react/switch"
-import { Textarea } from "@ui-sdk/react/textarea"
-import { Toast, ToastClose, ToastDescription, ToastRegion, ToastTitle } from "@ui-sdk/react/toast"
-import type { ComponentProps, ReactNode } from "react"
+import { MinusIcon, PlusIcon } from "lucide-react"
+import { useId, type ComponentProps, type ReactNode } from "react"
+import { Alert as AlertBox, AlertDescription } from "~/components/ui/alert"
+import { Badge } from "~/components/ui/badge"
+import { Button, buttonVariants } from "~/components/ui/button"
+import { Checkbox } from "~/components/ui/checkbox"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "~/components/ui/dialog"
+import { Field, FieldDescription, FieldError, FieldLabel } from "~/components/ui/field"
+import { Input } from "~/components/ui/input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select"
+import { Sheet as SheetRoot, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "~/components/ui/sheet"
+import { Switch } from "~/components/ui/switch"
+import { Textarea } from "~/components/ui/textarea"
+import { Toaster } from "~/components/ui/toast"
+import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group"
 
-export { toast } from "@ui-sdk/react/toast"
+export { toast } from "~/components/ui/toast"
 
 export function cx(...parts: Array<string | false | null | undefined>) {
   return parts.filter(Boolean).join(" ")
@@ -55,36 +26,41 @@ export function cx(...parts: Array<string | false | null | undefined>) {
 // ---------- Buttons ----------
 
 const VARIANTS = {
-  primary: "border-0 bg-brand-700 text-white hover:bg-brand-800 active:bg-brand-800",
-  secondary: "border border-gray-300 bg-white text-gray-900 hover:bg-gray-50",
-  ghost: "border-0 bg-transparent shadow-none text-gray-700 hover:bg-gray-100",
-  danger: "border-0 bg-red-600 text-white hover:bg-red-700",
-  link: "border-0 bg-transparent shadow-none text-brand-700 underline-offset-2 hover:underline px-0! h-auto!",
-}
-const SIZES = { sm: "h-9 px-3 text-sm", md: "h-11 px-4 text-base", lg: "h-12 px-5 text-base" }
+  primary: "default",
+  secondary: "outline",
+  ghost: "ghost",
+  danger: "destructive",
+  link: "link",
+} as const
+// Phones get 44px touch targets; desktop steps down to the preset's sizes.
+const SIZES = {
+  sm: { size: "sm", extra: "h-9 sm:h-8" },
+  md: { size: "lg", extra: "h-11 px-4 text-base sm:h-10 sm:text-sm" },
+  lg: { size: "lg", extra: "h-12 px-5 text-base sm:h-11" },
+} as const
 
+function buttonExtra(variant: keyof typeof VARIANTS, size: keyof typeof SIZES, extra?: string) {
+  return cx(variant === "link" ? "h-auto! px-0!" : SIZES[size].extra, "data-pending:opacity-70", extra)
+}
+
+/** Button classes for links and other elements that should look like a button. */
 export function buttonClass(variant: keyof typeof VARIANTS = "primary", size: keyof typeof SIZES = "md", extra?: string) {
-  return cx(
-    "inline-flex items-center justify-center gap-2 rounded-lg font-medium whitespace-nowrap transition-colors select-none",
-    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
-    "disabled:opacity-50 data-disabled:opacity-50 data-pending:opacity-70",
-    VARIANTS[variant],
-    SIZES[size],
-    extra,
-  )
+  return buttonVariants({ variant: VARIANTS[variant], size: SIZES[size].size, className: buttonExtra(variant, size, extra) })
 }
 
-type BtnProps = ComponentProps<typeof UIButton> & {
+type BtnProps = Omit<ComponentProps<typeof Button>, "variant" | "size"> & {
   variant?: keyof typeof VARIANTS
   size?: keyof typeof SIZES
   className?: string
 }
 
 export function Btn({ variant = "primary", size = "md", className, ...props }: BtnProps) {
-  return <UIButton {...props} className={buttonClass(variant, size, className)} />
+  return <Button {...props} variant={VARIANTS[variant]} size={SIZES[size].size} className={buttonExtra(variant, size, className)} />
 }
 
 // ---------- Fields ----------
+
+const INPUT = "h-11 text-base sm:h-10"
 
 type TextFieldProps = {
   label: ReactNode
@@ -95,15 +71,22 @@ type TextFieldProps = {
   inputClassName?: string
 } & Omit<ComponentProps<typeof Input>, "name" | "className">
 
-export function TextField({ label, name, description, error, className, inputClassName, ...input }: TextFieldProps) {
+export function TextField({ label, name, description, error, className, inputClassName, id, ...input }: TextFieldProps) {
+  const auto = useId()
+  const inputId = id ?? auto
   return (
-    <Field name={name} invalid={error ? true : undefined} className={cx("flex flex-col gap-1.5", className)}>
-      <FieldLabel className="label">{label}</FieldLabel>
-      <Input {...input} className={cx("input", inputClassName)} />
-      {description ? <FieldDescription className="text-xs text-gray-500">{description}</FieldDescription> : null}
-      <FieldError match={error ? true : undefined} className="text-sm text-red-600">
-        {error ?? undefined}
-      </FieldError>
+    <Field data-invalid={error ? true : undefined} className={cx("gap-2", className)}>
+      <FieldLabel htmlFor={inputId}>{label}</FieldLabel>
+      <Input
+        {...input}
+        id={inputId}
+        name={name}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={description ? `${inputId}-desc` : undefined}
+        className={cx(INPUT, inputClassName)}
+      />
+      {description ? <FieldDescription id={`${inputId}-desc`}>{description}</FieldDescription> : null}
+      {error ? <FieldError>{error}</FieldError> : null}
     </Field>
   )
 }
@@ -113,16 +96,29 @@ export function TextAreaField({
   name,
   description,
   className,
+  id,
+  onValueChange,
   ...props
-}: { label: ReactNode; name: string; description?: ReactNode; className?: string } & Omit<
+}: { label: ReactNode; name: string; description?: ReactNode; className?: string; onValueChange?: (v: string) => void } & Omit<
   ComponentProps<typeof Textarea>,
   "name" | "className"
 >) {
+  const auto = useId()
+  const inputId = id ?? auto
   return (
-    <Field name={name} className={cx("flex flex-col gap-1.5", className)}>
-      <FieldLabel className="label">{label}</FieldLabel>
-      <Textarea {...props} className="input h-auto! min-h-20 py-2" />
-      {description ? <FieldDescription className="text-xs text-gray-500">{description}</FieldDescription> : null}
+    <Field className={cx("gap-2", className)}>
+      <FieldLabel htmlFor={inputId}>{label}</FieldLabel>
+      <Textarea
+        {...props}
+        id={inputId}
+        name={name}
+        onChange={(e) => {
+          props.onChange?.(e)
+          onValueChange?.(e.currentTarget.value)
+        }}
+        className="min-h-20 text-base sm:text-sm"
+      />
+      {description ? <FieldDescription>{description}</FieldDescription> : null}
     </Field>
   )
 }
@@ -134,14 +130,7 @@ export function CheckField({
 }: ComponentProps<typeof Checkbox> & { children: ReactNode; className?: string }) {
   return (
     <label className={cx("flex cursor-pointer items-start gap-3 text-sm", className)}>
-      <Checkbox
-        {...props}
-        className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded border border-gray-400 bg-white data-checked:border-brand-700 data-checked:bg-brand-700"
-      >
-        <CheckboxIndicator aria-hidden="true" className="text-xs leading-none font-bold text-white">
-          ✓
-        </CheckboxIndicator>
-      </Checkbox>
+      <Checkbox {...props} className="mt-0.5 size-5" />
       <span className="leading-snug">{children}</span>
     </label>
   )
@@ -156,14 +145,9 @@ export function SwitchField({
     <label className="flex cursor-pointer items-start justify-between gap-4 py-2">
       <span>
         <span className="block text-sm font-medium">{label}</span>
-        {description ? <span className="block text-xs text-gray-500">{description}</span> : null}
+        {description ? <span className="block text-xs text-muted-foreground">{description}</span> : null}
       </span>
-      <Switch
-        {...props}
-        className="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full bg-gray-300 p-0.5 transition-colors data-checked:bg-brand-700"
-      >
-        <SwitchThumb className="block size-6 rounded-full bg-white shadow transition-transform" />
-      </Switch>
+      <Switch {...props} className="mt-0.5" />
     </label>
   )
 }
@@ -192,9 +176,10 @@ export function SelectField<T extends string>({
   placeholder?: string
   className?: string
 }) {
+  const id = useId()
   return (
-    <Field name={name} className={cx("flex flex-col gap-1.5", className)}>
-      {label ? <FieldLabel className="label">{label}</FieldLabel> : null}
+    <Field className={cx("gap-2", className)}>
+      {label ? <FieldLabel htmlFor={id}>{label}</FieldLabel> : null}
       <Select<T>
         name={name}
         value={value}
@@ -205,18 +190,13 @@ export function SelectField<T extends string>({
           if (v !== null && v !== undefined && onValueChange) onValueChange(v as T)
         }}
       >
-        <SelectTrigger className="input flex items-center justify-between text-left">
+        <SelectTrigger id={id} className={cx("w-full", INPUT)}>
           <SelectValue />
         </SelectTrigger>
-        <SelectContent className="z-50 max-h-80 overflow-auto rounded-lg border border-gray-200 bg-white p-1 shadow-lg">
+        <SelectContent>
           {options.map((o) => (
-            <SelectItem
-              key={o.value}
-              value={o.value}
-              className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-md px-3 text-base data-highlighted:bg-gray-100"
-            >
+            <SelectItem key={o.value} value={o.value} className="min-h-11 text-base sm:min-h-9 sm:text-sm">
               {o.label}
-              <SelectItemIndicator className="text-brand-700">✓</SelectItemIndicator>
             </SelectItem>
           ))}
         </SelectContent>
@@ -240,9 +220,10 @@ export function MultiSelectField({
   placeholder: string
   description?: ReactNode
 }) {
+  const id = useId()
   return (
-    <Field className="flex flex-col gap-1.5">
-      <FieldLabel className="label">{label}</FieldLabel>
+    <Field className="gap-2">
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Select<string>
         multiple
         value={value}
@@ -250,7 +231,7 @@ export function MultiSelectField({
         presentation="auto"
         onValueChange={(v) => onValueChange((v as string[] | null) ?? [])}
       >
-        <SelectTrigger className="input flex items-center justify-between truncate text-left">
+        <SelectTrigger id={id} className={cx("w-full truncate", INPUT)}>
           <SelectValue>
             {() =>
               value.length === 0
@@ -261,20 +242,15 @@ export function MultiSelectField({
             }
           </SelectValue>
         </SelectTrigger>
-        <SelectContent className="z-50 max-h-80 overflow-auto rounded-lg border border-gray-200 bg-white p-1 shadow-lg">
+        <SelectContent>
           {options.map((o) => (
-            <SelectItem
-              key={o.value}
-              value={o.value}
-              className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-md px-3 text-base data-highlighted:bg-gray-100"
-            >
+            <SelectItem key={o.value} value={o.value} className="min-h-11 text-base sm:min-h-9 sm:text-sm">
               {o.label}
-              <SelectItemIndicator className="text-brand-700">✓</SelectItemIndicator>
             </SelectItem>
           ))}
         </SelectContent>
       </Select>
-      {description ? <FieldDescription className="text-xs text-gray-500">{description}</FieldDescription> : null}
+      {description ? <FieldDescription>{description}</FieldDescription> : null}
     </Field>
   )
 }
@@ -294,31 +270,42 @@ export function QtyInput({
   max?: number
   disabled?: boolean
 }) {
+  const clamp = (n: number) => Math.max(0, Math.min(max, Number.isFinite(n) ? Math.floor(n) : 0))
   return (
-    <NumberInput
-      value={value}
-      min={0}
-      max={max}
-      disabled={disabled}
-      onValueChange={(v) => onChange(v ?? 0)}
-      onValueCommit={(v) => onChange(v ?? 0)}
-    >
-      <NumberInputGroup className="data-disabled:opacity-50">
-        <NumberInputDecrement
-          aria-label={`Fewer ${label}`}
-          className="h-11! w-11!"
-        />
-        <NumberInputControl
-          aria-label={`Quantity of ${label}`}
-          inputMode="numeric"
-          className="h-11! w-12! text-base! tabular-nums"
-        />
-        <NumberInputIncrement
-          aria-label={`More ${label}`}
-          className="h-11! w-11!"
-        />
-      </NumberInputGroup>
-    </NumberInput>
+    <div role="group" aria-label={`Quantity of ${label}`} className={cx("inline-flex items-center gap-1", disabled && "opacity-50")}>
+      <Button
+        type="button"
+        variant="outline"
+        size="icon-lg"
+        className="size-11 sm:size-10"
+        aria-label={`Fewer ${label}`}
+        disabled={disabled || value <= 0}
+        onClick={() => onChange(clamp(value - 1))}
+      >
+        <MinusIcon />
+      </Button>
+      <Input
+        aria-label={`Quantity of ${label}`}
+        inputMode="numeric"
+        pattern="[0-9]*"
+        disabled={disabled}
+        value={String(value)}
+        onChange={(e) => onChange(clamp(Number(e.currentTarget.value.replace(/\D/g, "") || 0)))}
+        onFocus={(e) => e.currentTarget.select()}
+        className="h-11 w-14 text-center text-base tabular-nums sm:h-10"
+      />
+      <Button
+        type="button"
+        variant="outline"
+        size="icon-lg"
+        className="size-11 sm:size-10"
+        aria-label={`More ${label}`}
+        disabled={disabled || value >= max}
+        onClick={() => onChange(clamp(value + 1))}
+      >
+        <PlusIcon />
+      </Button>
+    </div>
   )
 }
 
@@ -338,23 +325,27 @@ export function Segmented<T extends string>({
   className?: string
 }) {
   return (
-    <SegmentedControl
+    <ToggleGroup
       aria-label={label}
-      value={value}
-      onValueChange={(v) => v && onChange(v as T)}
-      className={cx("relative inline-flex rounded-lg bg-gray-100 p-1", className)}
+      value={[value]}
+      onValueChange={(v: unknown) => {
+        const next = Array.isArray(v) ? v[0] : v
+        if (next) onChange(next as T)
+      }}
+      spacing={0}
+      variant="outline"
+      className={cx("w-full sm:w-fit", className)}
     >
-      <SegmentedControlIndicator className="rounded-md bg-white shadow-sm" />
       {options.map((o) => (
-        <SegmentedControlItem
+        <ToggleGroupItem
           key={o.value}
           value={o.value}
-          className="relative z-10 flex-1 rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap text-gray-600 data-checked:text-gray-900"
+          className="h-10 flex-1 px-3 data-pressed:bg-primary data-pressed:text-primary-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground sm:h-9"
         >
           {o.label}
-        </SegmentedControlItem>
+        </ToggleGroupItem>
       ))}
-    </SegmentedControl>
+    </ToggleGroup>
   )
 }
 
@@ -375,27 +366,15 @@ export function Sheet({
   children: ReactNode
 }) {
   return (
-    <Drawer open={open} onOpenChange={(o) => onOpenChange(o)} side="bottom">
-      <DrawerBackdrop />
-      <DrawerContent className="mx-auto flex max-h-[92dvh] w-full max-w-2xl flex-col rounded-t-2xl bg-white">
-        <DrawerHandle className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-gray-300" />
-        <div className="flex items-start justify-between gap-4 px-4 pt-3 pb-2">
-          <div>
-            <DrawerTitle className="text-lg font-semibold">{title}</DrawerTitle>
-            {description ? <DrawerDescription className="text-sm text-gray-500">{description}</DrawerDescription> : null}
-          </div>
-          <button
-            type="button"
-            className="-mr-2 flex size-10 items-center justify-center rounded-full text-2xl text-gray-500 hover:bg-gray-100"
-            aria-label="Close"
-            onClick={() => onOpenChange(false)}
-          >
-            ×
-          </button>
-        </div>
+    <SheetRoot open={open} onOpenChange={(o: boolean) => onOpenChange(o)}>
+      <SheetContent side="bottom" className="mx-auto max-h-[92dvh] w-full max-w-2xl rounded-t-4xl">
+        <SheetHeader className="pr-14">
+          <SheetTitle className="text-lg">{title}</SheetTitle>
+          {description ? <SheetDescription>{description}</SheetDescription> : null}
+        </SheetHeader>
         <div className="pb-safe min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">{children}</div>
-      </DrawerContent>
-    </Drawer>
+      </SheetContent>
+    </SheetRoot>
   )
 }
 
@@ -415,32 +394,20 @@ export function Modal({
   dismissible?: boolean
 }) {
   return (
-    <Dialog open={open} onOpenChange={(o) => onOpenChange?.(o)} dismissible={dismissible}>
-      <DialogBackdrop />
-      <DialogContent className="w-[calc(100%-2rem)] max-w-md rounded-2xl bg-white p-6 shadow-xl">
-        <DialogTitle className="text-xl font-semibold">{title}</DialogTitle>
-        {description ? <DialogDescription className="mt-2 text-sm text-gray-600">{description}</DialogDescription> : null}
-        <div className="mt-4">{children}</div>
-        {dismissible ? <DialogClose className="sr-only">Close</DialogClose> : null}
+    <Dialog open={open} onOpenChange={(o: boolean) => onOpenChange?.(o)} dismissible={dismissible}>
+      <DialogContent showCloseButton={dismissible} className="w-[calc(100%-2rem)] max-w-md">
+        <DialogHeader>
+          <DialogTitle className="text-xl">{title}</DialogTitle>
+          {description ? <DialogDescription>{description}</DialogDescription> : null}
+        </DialogHeader>
+        <div>{children}</div>
       </DialogContent>
     </Dialog>
   )
 }
 
 export function Toasts() {
-  return (
-    <ToastRegion className="fixed inset-x-0 bottom-4 z-[100] mx-auto flex w-full max-w-sm flex-col items-center gap-2 px-4">
-      {() => (
-        <Toast className="flex w-full items-start gap-3 rounded-xl bg-gray-900 px-4 py-3 text-white shadow-lg data-[type=error]:bg-red-700 data-[type=success]:bg-emerald-700">
-          <div className="flex-1">
-            <ToastTitle className="text-sm font-medium" />
-            <ToastDescription className="text-xs opacity-90" />
-          </div>
-          <ToastClose aria-label="Dismiss" className="opacity-70" />
-        </Toast>
-      )}
-    </ToastRegion>
-  )
+  return <Toaster />
 }
 
 // ---------- Small display pieces ----------
@@ -450,12 +417,12 @@ const STATUS_STYLE: Record<string, string> = {
   paid: "bg-blue-100 text-blue-800",
   shipped: "bg-indigo-100 text-indigo-800",
   delivered: "bg-emerald-100 text-emerald-800",
-  cancelled: "bg-gray-200 text-gray-700",
-  refunded: "bg-gray-200 text-gray-700",
+  cancelled: "bg-muted text-muted-foreground",
+  refunded: "bg-muted text-muted-foreground",
   active: "bg-emerald-100 text-emerald-800",
   invited: "bg-blue-100 text-blue-800",
   pending: "bg-amber-100 text-amber-800",
-  disabled: "bg-gray-200 text-gray-700",
+  disabled: "bg-muted text-muted-foreground",
 }
 
 export const STATUS_LABEL: Record<string, string> = {
@@ -473,9 +440,9 @@ export const STATUS_LABEL: Record<string, string> = {
 
 export function StatusBadge({ status }: { status: string }) {
   return (
-    <span className={cx("inline-flex rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap", STATUS_STYLE[status] ?? "bg-gray-100")}>
+    <Badge variant="secondary" className={STATUS_STYLE[status]}>
       {STATUS_LABEL[status] ?? status}
-    </span>
+    </Badge>
   )
 }
 
@@ -484,7 +451,7 @@ export function PageHeader({ title, description, actions }: { title: ReactNode; 
     <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        {description ? <p className="mt-1 text-sm text-gray-600">{description}</p> : null}
+        {description ? <p className="mt-1 text-sm text-muted-foreground">{description}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
     </div>
@@ -493,24 +460,24 @@ export function PageHeader({ title, description, actions }: { title: ReactNode; 
 
 export function Alert({ tone = "error", children }: { tone?: "error" | "info" | "success" | "warning"; children: ReactNode }) {
   const styles = {
-    error: "border-red-200 bg-red-50 text-red-800",
+    error: "border-red-200 bg-red-50 text-destructive",
     info: "border-blue-200 bg-blue-50 text-blue-900",
     success: "border-emerald-200 bg-emerald-50 text-emerald-900",
     warning: "border-amber-200 bg-amber-50 text-amber-900",
   }
   return (
-    <div role={tone === "error" ? "alert" : "status"} className={cx("rounded-lg border px-3 py-2 text-sm", styles[tone])}>
-      {children}
-    </div>
+    <AlertBox role={tone === "error" ? "alert" : "status"} className={styles[tone]}>
+      <AlertDescription className="text-current">{children}</AlertDescription>
+    </AlertBox>
   )
 }
 
 export function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: ReactNode }) {
   return (
     <div className="card p-4">
-      <div className="text-xs font-medium tracking-wide text-gray-500 uppercase">{label}</div>
+      <div className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{label}</div>
       <div className="mt-1 text-2xl font-semibold tabular-nums">{value}</div>
-      {hint ? <div className="mt-0.5 text-xs text-gray-500">{hint}</div> : null}
+      {hint ? <div className="mt-0.5 text-xs text-muted-foreground">{hint}</div> : null}
     </div>
   )
 }

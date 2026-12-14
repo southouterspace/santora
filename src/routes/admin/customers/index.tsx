@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router"
-import { Input } from "@ui-sdk/react/input"
+import { Input } from "~/components/ui/input"
 import { useMemo, useState } from "react"
 import {
   Alert,
@@ -57,12 +57,12 @@ function CustomersPage() {
       {pending.length ? (
         <section className="card mb-4 p-4">
           <h2 className="font-semibold">Waiting for approval</h2>
-          <ul className="mt-2 divide-y divide-gray-100">
+          <ul className="mt-2 divide-y divide-border/60">
             {pending.map((c) => (
               <li key={c.id} className="flex items-center justify-between gap-3 py-2">
                 <div className="min-w-0">
                   <div className="truncate font-medium">{c.name}</div>
-                  <div className="truncate text-sm text-gray-500">{c.email}</div>
+                  <div className="truncate text-sm text-muted-foreground">{c.email}</div>
                 </div>
                 <Btn
                   size="sm"
@@ -80,12 +80,12 @@ function CustomersPage() {
         </section>
       ) : null}
 
-      <Input type="search" aria-label="Search customers" placeholder="Search by name, email or phone" value={query} onValueChange={setQuery} className="input mb-3" />
+      <Input type="search" aria-label="Search customers" placeholder="Search by name, email or phone" value={query} onValueChange={setQuery} className="mb-3 h-11 text-base sm:h-10" />
 
       {filtered.length === 0 ? (
-        <div className="card p-8 text-center text-gray-500">{customers.length ? "No matches." : "No customers yet. Invite your first one."}</div>
+        <div className="card p-8 text-center text-muted-foreground">{customers.length ? "No matches." : "No customers yet. Invite your first one."}</div>
       ) : (
-        <ul className="card divide-y divide-gray-100">
+        <ul className="card divide-y divide-border/60">
           {filtered.map((c) => {
             const pricing =
               c.percentOff != null
@@ -95,18 +95,18 @@ function CustomersPage() {
                   : "List price"
             return (
               <li key={c.id}>
-                <Link to="/admin/customers/$id" params={{ id: String(c.id) }} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-gray-50">
+                <Link to="/admin/customers/$id" params={{ id: String(c.id) }} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-muted">
                   <div className="min-w-0">
                     <div className="truncate font-medium">{c.name || c.email}</div>
-                    <div className="truncate text-sm text-gray-500">{c.email}</div>
-                    <div className="text-xs text-gray-500">
+                    <div className="truncate text-sm text-muted-foreground">{c.email}</div>
+                    <div className="text-xs text-muted-foreground">
                       {pricing}
                       {c.overrides ? ` · ${c.overrides} custom price${c.overrides === 1 ? "" : "s"}` : ""}
                     </div>
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
                     <StatusBadge status={c.status} />
-                    <span className="text-xs text-gray-500 tabular-nums">
+                    <span className="text-xs text-muted-foreground tabular-nums">
                       {c.orders} order{c.orders === 1 ? "" : "s"} · {formatMoney(c.spentCents)}
                     </span>
                   </div>
@@ -147,7 +147,7 @@ function InviteSheet({ open, tiers, onClose, onDone }: { open: boolean; tiers: T
           <Alert tone="success">
             {result.emailed ? `We emailed ${result.name} an invite.` : `Send ${result.name} this link (text or email). It works for 14 days.`}
           </Alert>
-          <input readOnly value={result.link} className="input text-sm" onFocus={(e) => e.currentTarget.select()} />
+          <Input readOnly value={result.link} className="h-11 text-sm sm:h-10" onFocus={(e) => e.currentTarget.select()} />
           <Btn
             variant="secondary"
             onClick={async () => {
@@ -252,7 +252,7 @@ function TiersSheet({ open, tiers, onClose, onChange }: { open: boolean; tiers: 
           </form>
         ))}
         <form
-          className="mt-2 flex items-end gap-2 border-t border-gray-200 pt-4"
+          className="mt-2 flex items-end gap-2 border-t border-border pt-4"
           onSubmit={async (e) => {
             e.preventDefault()
             setError(null)

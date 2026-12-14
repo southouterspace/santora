@@ -1,7 +1,8 @@
 # Notes for coding agents
 
 - Workflow: no pull requests. Commit straight to `main` and put new or unfinished features behind a flag in `src/lib/flags.ts` (trunk-based development).
-- UI components come from ui-sdk (`@ui-sdk/react/<component>`). Read the bundled docs in `node_modules/@ui-sdk/react/docs/` (start with `llms.txt` and `components/<name>.md`) before using a component. `web.css` already draws icons for steppers, clear buttons and toast close, so don't add text glyphs inside them. Shared wrappers live in `src/components/ui.tsx`.
+- UI is shadcn on the ui-sdk base (Luma style, neutral theme, Inter, lucide icons; see `components.json`). Add components with `npx shadcn@latest add <name>`; they land in `src/components/ui/`. App-level wrappers (TextField, Btn, Sheet, QtyInput...) live in `src/components/ui.tsx`. Use theme tokens (`bg-primary`, `text-muted-foreground`, `bg-card`...) rather than raw gray/blue colors. ui-sdk primitive docs are in `node_modules/@ui-sdk/react/docs/`.
+- Signed-out visitors to `/` are sent to `/login` unless the storefront flag is on and Settings shows products to visitors.
 - Server code reads bindings with `import { env } from "cloudflare:workers"`. Server functions use `createServerFn().validator(zod).handler()`.
 - Auth is Better Auth (`src/server/better-auth.ts`, client in `src/lib/auth-client.ts`). Passwords use PBKDF2 (`src/server/crypto.ts`) because scrypt is too slow on Workers.
 - After changing `src/server/schema.ts`, run `npm run db:generate` and commit the new file in `drizzle/`. After changing `wrangler.jsonc`, run `npm run cf-typegen`.

@@ -20,15 +20,15 @@ const NAV = [
 function AdminLayout() {
   return (
     <div>
-      <nav className="sticky top-14 z-30 border-b border-gray-200 bg-white">
+      <nav className="sticky top-14 z-30 border-b border-border bg-card">
         <div className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-2 [scrollbar-width:none]">
           {NAV.map((n) => (
             <Link
               key={n.to}
               to={n.to}
               activeOptions={{ exact: "exact" in n }}
-              className="shrink-0 border-b-2 border-transparent px-3 py-3 text-sm whitespace-nowrap text-gray-600"
-              activeProps={{ className: "border-brand-700! font-semibold text-gray-900" }}
+              className="shrink-0 border-b-2 border-transparent px-3 py-3 text-sm whitespace-nowrap text-muted-foreground"
+              activeProps={{ className: "border-primary! font-semibold text-foreground" }}
             >
               {n.label}
             </Link>

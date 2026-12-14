@@ -1,14 +1,21 @@
-import { createFileRoute, Link } from "@tanstack/react-router"
-import { Input, InputClear, InputGroup } from "@ui-sdk/react/input"
+import { createFileRoute, Link, redirect } from "@tanstack/react-router"
+import { SearchIcon, XIcon } from "lucide-react"
 import { useDeferredValue, useMemo, useState } from "react"
 import { TrustBadges } from "~/components/badges"
 import { QtyInput, buttonClass, cx } from "~/components/ui"
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "~/components/ui/input-group"
 import { useCart } from "~/lib/cart"
 import { formatMoney } from "~/lib/money"
 import { groupVariants } from "~/lib/variants"
 import { getCatalog } from "~/server/fns/shop"
 
 export const Route = createFileRoute("/")({
+  // Signed-out visitors go straight to sign-in, unless the shop is open and set to show
+  // products to visitors (Settings, "Show products to visitors who aren't signed in").
+  beforeLoad: ({ context }) => {
+    const { user, flags, store } = context.viewer
+    if (!user && !(flags.storefront && store.publicCatalog)) throw redirect({ to: "/login" })
+  },
   loader: () => getCatalog(),
   component: Home,
 })
@@ -28,8 +35,8 @@ function Landing() {
   return (
     <section className="mx-auto flex max-w-xl flex-col items-center px-4 py-16 text-center sm:py-24">
       <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{viewer.store.storeName}</h1>
-      <p className="mt-3 text-gray-600">{viewer.store.tagline}</p>
-      <p className="mt-2 text-sm text-gray-500">Sign in to see products and your pricing.</p>
+      <p className="mt-3 text-muted-foreground">{viewer.store.tagline}</p>
+      <p className="mt-2 text-sm text-muted-foreground">Sign in to see products and your pricing.</p>
       <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
         <Link to="/login" className={buttonClass("primary", "lg", "w-full sm:w-48")}>
           Sign in
@@ -41,7 +48,7 @@ function Landing() {
         ) : null}
       </div>
       {viewer.store.signupMode === "invite" ? (
-        <p className="mt-6 text-sm text-gray-500">Accounts are by invitation. Contact us to request access.</p>
+        <p className="mt-6 text-sm text-muted-foreground">Accounts are by invitation. Contact us to request access.</p>
       ) : null}
     </section>
   )
@@ -74,18 +81,26 @@ function Catalog() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 pt-4 pb-28">
-      <div className="sticky top-14 z-30 -mx-4 bg-gray-50/95 px-4 pt-2 pb-3 backdrop-blur">
-        <InputGroup className="w-full rounded-lg bg-white text-base">
-          <Input
+      <div className="sticky top-14 z-30 -mx-4 bg-background/95 px-4 pt-2 pb-3 backdrop-blur">
+        <InputGroup className="h-11 w-full bg-card shadow-sm ring-1 ring-foreground/5">
+          <InputGroupAddon>
+            <SearchIcon />
+          </InputGroupAddon>
+          <InputGroupInput
             type="search"
             aria-label="Search products"
             placeholder="Search products"
             value={query}
             onValueChange={setQuery}
+            className="text-base [&::-webkit-search-cancel-button]:hidden"
           />
-          <InputClear aria-label="Clear search" className="text-lg text-gray-500">
-            ×
-          </InputClear>
+          {query ? (
+            <InputGroupAddon align="inline-end">
+              <InputGroupButton size="icon-sm" aria-label="Clear search" onClick={() => setQuery("")}>
+                <XIcon />
+              </InputGroupButton>
+            </InputGroupAddon>
+          ) : null}
         </InputGroup>
         <div className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
           {categories.map((c) => (
@@ -96,7 +111,7 @@ function Catalog() {
               onClick={() => setCategory(c)}
               className={cx(
                 "shrink-0 rounded-full border px-3 py-1.5 text-sm whitespace-nowrap",
-                category === c ? "border-gray-900 bg-gray-900 text-white" : "border-gray-300 bg-white text-gray-700",
+                category === c ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground",
               )}
             >
               {c}
@@ -110,9 +125,9 @@ function Catalog() {
       ) : null}
 
       {filtered.length === 0 ? (
-        <p className="py-12 text-center text-gray-500">No products match “{query}”.</p>
+        <p className="py-12 text-center text-muted-foreground">No products match “{query}”.</p>
       ) : (
-        <ul className="card divide-y divide-gray-100">
+        <ul className="card divide-y divide-border/60">
           {filtered.map((g) => (
             <ProductCard key={g.key} group={g} canOrder={canOrder} quantities={quantities} setQuantity={setQuantity} />
           ))}
@@ -120,8 +135,8 @@ function Catalog() {
       )}
 
       {!canOrder ? (
-        <p className="mt-4 text-center text-sm text-gray-600">
-          <Link to="/login" className="text-brand-700 underline">
+        <p className="mt-4 text-center text-sm text-muted-foreground">
+          <Link to="/login" className="text-primary underline">
             Sign in
           </Link>{" "}
           to order and see your pricing.
@@ -129,10 +144,10 @@ function Catalog() {
       ) : null}
 
       {canOrder && count > 0 ? (
-        <div className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white px-4 pt-3 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]">
+        <div className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card px-4 pt-3 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]">
           <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
             <div>
-              <div className="text-xs text-gray-500">
+              <div className="text-xs text-muted-foreground">
                 {count} item{count === 1 ? "" : "s"}
               </div>
               <div className="text-xl font-semibold tabular-nums">{formatMoney(total)}</div>
@@ -168,17 +183,17 @@ function ProductCard({
   const multi = variants.length > 1
 
   return (
-    <li className={cx("px-3 py-3 sm:px-4", inCart.length > 0 && "bg-brand-50/60")}>
+    <li className={cx("px-3 py-3 sm:px-4", inCart.length > 0 && "bg-muted/60")}>
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="font-medium leading-snug">{group.name}</div>
-          {!multi ? <div className="text-sm text-gray-500">{p.strength}</div> : null}
-          {group.description ? <div className="mt-0.5 text-xs text-gray-500">{group.description}</div> : null}
+          {!multi ? <div className="text-sm text-muted-foreground">{p.strength}</div> : null}
+          {group.description ? <div className="mt-0.5 text-xs text-muted-foreground">{group.description}</div> : null}
         </div>
       </div>
       {multi ? (
         <div className="mt-2">
-          <div id={`opt-${group.key}`} className="mb-1 text-xs font-medium text-gray-500">
+          <div id={`opt-${group.key}`} className="mb-1 text-xs font-medium text-muted-foreground">
             {group.optionLabel}
           </div>
           <div role="radiogroup" aria-labelledby={`opt-${group.key}`} className="flex flex-wrap gap-2">
@@ -194,9 +209,9 @@ function ProductCard({
                   aria-label={`${group.name} ${v.strength}`}
                   onClick={() => setSelectedId(v.id)}
                   className={cx(
-                    "relative h-10 min-w-14 rounded-lg border px-3 text-sm font-medium tabular-nums",
-                    active ? "border-brand-700 bg-brand-700 text-white" : "border-gray-300 bg-white text-gray-800",
-                    v.soldOut && !active && "text-gray-400 line-through",
+                    "relative h-10 min-w-14 rounded-3xl border px-3 text-sm font-medium tabular-nums",
+                    active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground",
+                    v.soldOut && !active && "text-muted-foreground line-through",
                   )}
                 >
                   {v.strength || "Default"}
@@ -204,7 +219,7 @@ function ProductCard({
                     <span
                       className={cx(
                         "absolute -top-2 -right-2 flex size-5 items-center justify-center rounded-full text-[11px] font-semibold",
-                        active ? "bg-white text-brand-700 ring-1 ring-brand-700" : "bg-brand-700 text-white",
+                        active ? "bg-card text-primary ring-1 ring-primary" : "bg-primary text-primary-foreground",
                       )}
                     >
                       {n}
@@ -220,9 +235,9 @@ function ProductCard({
         <div className="text-sm">
           <span className="font-semibold tabular-nums">{formatMoney(p.priceCents)}</span>
           {p.priceCents < p.listPriceCents ? (
-            <span className="ml-2 text-gray-400 tabular-nums line-through">{formatMoney(p.listPriceCents)}</span>
+            <span className="ml-2 text-muted-foreground tabular-nums line-through">{formatMoney(p.listPriceCents)}</span>
           ) : null}
-          {p.soldOut ? <span className="ml-2 font-medium text-red-600">Sold out</span> : null}
+          {p.soldOut ? <span className="ml-2 font-medium text-destructive">Sold out</span> : null}
           {!p.soldOut && p.stock !== null && p.stock <= 5 ? <span className="ml-2 text-amber-700">Only {p.stock} left</span> : null}
         </div>
         {canOrder ? (
@@ -236,7 +251,7 @@ function ProductCard({
         ) : null}
       </div>
       {multi && inCart.length > 0 ? (
-        <div className="mt-1.5 text-xs text-gray-600">
+        <div className="mt-1.5 text-xs text-muted-foreground">
           In order: {inCart.map((v) => `${v.strength} × ${quantities[v.id]}`).join(", ")}
         </div>
       ) : null}

@@ -9,9 +9,9 @@ function TermsPage() {
   const { viewer } = Route.useRouteContext()
   const { storeName, compliance, supportEmail } = viewer.store
   return (
-    <article className="mx-auto max-w-3xl px-4 py-8 text-[15px] leading-relaxed text-gray-800">
-      <h1 className="text-3xl font-semibold tracking-tight text-gray-900">Terms &amp; Research-Use Policy</h1>
-      <p className="mt-2 text-sm text-gray-500">Last updated {new Date().getFullYear()}</p>
+    <article className="mx-auto max-w-3xl px-4 py-8 text-[15px] leading-relaxed text-foreground">
+      <h1 className="text-3xl font-semibold tracking-tight text-foreground">Terms &amp; Research-Use Policy</h1>
+      <p className="mt-2 text-sm text-muted-foreground">Last updated {new Date().getFullYear()}</p>
 
       <Section title="Research use only">
         <p>{compliance.disclaimer}</p>
@@ -67,7 +67,7 @@ function TermsPage() {
 
       <Section title="Contact">
         <p>
-          Questions? Email <a className="text-brand-700 underline" href={`mailto:${supportEmail}`}>{supportEmail}</a>.
+          Questions? Email <a className="text-primary underline" href={`mailto:${supportEmail}`}>{supportEmail}</a>.
         </p>
       </Section>
     </article>
@@ -77,7 +77,7 @@ function TermsPage() {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="mt-6">
-      <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
+      <h2 className="text-lg font-semibold text-foreground">{title}</h2>
       <div className="mt-2 flex flex-col gap-3">{children}</div>
     </section>
   )

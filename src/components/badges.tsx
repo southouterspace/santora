@@ -40,11 +40,11 @@ const BADGES: Array<{ key: keyof typeof ICONS; title: string }> = [
 
 export function TrustBadges() {
   return (
-    <section aria-label="Our standards" className="border-t border-gray-200 bg-white">
+    <section aria-label="Our standards" className="border-t border-border bg-card">
       <ul className="mx-auto grid max-w-5xl grid-cols-2 gap-x-4 gap-y-8 px-4 py-10 sm:grid-cols-4">
         {BADGES.map((b) => (
           <li key={b.key} className="flex flex-col items-center gap-3 text-center">
-            <span className="flex size-16 items-center justify-center rounded-full border-2 border-brand-700 text-brand-700">
+            <span className="flex size-16 items-center justify-center rounded-full border-2 border-primary text-primary">
               <svg
                 viewBox="0 0 24 24"
                 className="size-8"
@@ -58,7 +58,7 @@ export function TrustBadges() {
                 {ICONS[b.key]}
               </svg>
             </span>
-            <span className="text-sm font-semibold text-gray-900">{b.title}</span>
+            <span className="text-sm font-semibold text-foreground">{b.title}</span>
           </li>
         ))}
       </ul>

@@ -20,8 +20,8 @@ function ResetPasswordPage() {
   if (!token || linkError) {
     return (
       <AuthCard title="This link has expired">
-        <p className="text-sm text-gray-700">Reset links work once, for 1 hour. Ask for a new one from the sign-in page.</p>
-        <Link to="/login" className="mt-4 inline-block text-brand-700 underline">
+        <p className="text-sm text-muted-foreground">Reset links work once, for 1 hour. Ask for a new one from the sign-in page.</p>
+        <Link to="/login" className="mt-4 inline-block text-primary underline">
           Go to sign in
         </Link>
       </AuthCard>
@@ -30,7 +30,7 @@ function ResetPasswordPage() {
   if (done) {
     return (
       <AuthCard title="Password changed">
-        <p className="text-sm text-gray-700">Sign in with your new password.</p>
+        <p className="text-sm text-muted-foreground">Sign in with your new password.</p>
         <Btn className="mt-4" onClick={() => router.navigate({ to: "/login" })}>
           Sign in
         </Btn>

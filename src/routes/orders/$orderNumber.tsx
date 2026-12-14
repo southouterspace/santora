@@ -18,7 +18,7 @@ function OrderPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-6">
-      <Link to="/orders" className="text-sm text-brand-700 underline">
+      <Link to="/orders" className="text-sm text-primary underline">
         All orders
       </Link>
       <div className="mt-2 mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -43,10 +43,10 @@ function OrderPage() {
           <h2 className="font-semibold">Shipping</h2>
           {order.trackingStatus ? <p className="mt-1 text-sm capitalize">{order.trackingStatus}</p> : null}
           {order.trackingEta && order.status !== "delivered" ? (
-            <p className="text-sm text-gray-600">Expected {new Date(order.trackingEta).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</p>
+            <p className="text-sm text-muted-foreground">Expected {new Date(order.trackingEta).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</p>
           ) : null}
-          {order.deliveredAt ? <p className="text-sm text-gray-600">Delivered {new Date(order.deliveredAt).toLocaleDateString()}</p> : null}
-          {order.trackingNumber ? <p className="mt-1 text-sm text-gray-500">Tracking {order.trackingNumber}</p> : null}
+          {order.deliveredAt ? <p className="text-sm text-muted-foreground">Delivered {new Date(order.deliveredAt).toLocaleDateString()}</p> : null}
+          {order.trackingNumber ? <p className="mt-1 text-sm text-muted-foreground">Tracking {order.trackingNumber}</p> : null}
           {order.trackingUrl ? (
             <a href={order.trackingUrl} target="_blank" rel="noreferrer" className={buttonClass("secondary", "md", "mt-3 w-full sm:w-auto")}>
               Track package
@@ -55,12 +55,12 @@ function OrderPage() {
         </section>
       ) : null}
 
-      <section className="card divide-y divide-gray-100">
+      <section className="card divide-y divide-border/60">
         {items.map((i) => (
           <div key={i.id} className="flex items-center justify-between gap-3 px-4 py-3">
             <div>
               <div className="font-medium">{i.name}</div>
-              <div className="text-sm text-gray-500">
+              <div className="text-sm text-muted-foreground">
                 {i.strength} · {i.quantity} × {formatMoney(i.unitPriceCents)}
               </div>
             </div>
@@ -83,7 +83,7 @@ function OrderPage() {
       {order.shipAddress ? (
         <section className="card mt-4 p-4 text-sm">
           <h2 className="font-semibold">Ship to</h2>
-          <p className="mt-1 whitespace-pre-line text-gray-700">
+          <p className="mt-1 whitespace-pre-line text-muted-foreground">
             {order.customerName}
             {"\n"}
             {[order.shipAddress.line1, order.shipAddress.line2, `${order.shipAddress.city}, ${order.shipAddress.state} ${order.shipAddress.postalCode}`]
@@ -98,9 +98,9 @@ function OrderPage() {
         <ol className="mt-2 flex flex-col gap-2">
           {events.map((e) => (
             <li key={e.id} className="flex gap-3 text-sm">
-              <span className="mt-1.5 size-2 shrink-0 rounded-full bg-brand-600" />
+              <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" />
               <span className="flex-1">{e.message}</span>
-              <time className="text-gray-500">{new Date(e.createdAt).toLocaleDateString()}</time>
+              <time className="text-muted-foreground">{new Date(e.createdAt).toLocaleDateString()}</time>
             </li>
           ))}
         </ol>
@@ -112,7 +112,7 @@ function OrderPage() {
 function Line({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex justify-between">
-      <dt className="text-gray-600">{label}</dt>
+      <dt className="text-muted-foreground">{label}</dt>
       <dd className="tabular-nums">{value}</dd>
     </div>
   )
