@@ -70,7 +70,19 @@ function StorefrontGate({ children }: { children: ReactNode }) {
     viewer.flags.storefront ||
     viewer.user?.role === "admin" ||
     ALWAYS_OPEN.some((p) => pathname === p || pathname.startsWith(`${p}/`))
-  if (open) return <>{children}</>
+  if (open) {
+    const preview = !viewer.flags.storefront && viewer.user?.role === "admin" && !pathname.startsWith("/admin")
+    return (
+      <>
+        {preview ? (
+          <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-sm text-amber-900">
+            Preview: the shop is hidden from customers until the storefront is turned on.
+          </div>
+        ) : null}
+        {children}
+      </>
+    )
+  }
   return (
     <div className="mx-auto max-w-md px-4 py-20 text-center">
       <h1 className="text-2xl font-semibold tracking-tight">{viewer.store.storeName}</h1>
@@ -113,7 +125,6 @@ function SiteHeader() {
         { to: "/", label: "Shop" },
         { to: "/orders", label: "My orders" },
         { to: "/account", label: "Account" },
-        ...(isAdmin ? [{ to: "/admin", label: "Admin" }] : []),
       ]
     : [{ to: "/", label: "Shop" }]
 
@@ -129,9 +140,9 @@ function SiteHeader() {
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
         <Link to="/" className="truncate text-base font-bold tracking-tight">
           {viewer.store.storeName}
-          {inAdmin ? <span className="ml-2 rounded bg-gray-900 px-1.5 py-0.5 text-xs text-white">Admin</span> : null}
         </Link>
         <nav className="hidden items-center gap-1 sm:flex">
+          {isAdmin ? <AdminLink /> : null}
           {links.map((l) => (
             <Link
               key={l.to}
@@ -154,6 +165,7 @@ function SiteHeader() {
           )}
         </nav>
         <div className="flex items-center gap-1 sm:hidden">
+          {isAdmin ? <AdminLink /> : null}
           {user && count > 0 && !inAdmin ? (
             <Link to="/checkout" className="rounded-full bg-brand-700 px-3 py-1.5 text-sm font-medium text-white">
               Cart · {count}
@@ -194,6 +206,18 @@ function SiteHeader() {
         </nav>
       </Sheet>
     </header>
+  )
+}
+
+function AdminLink() {
+  return (
+    <Link
+      to="/admin"
+      className="rounded-full bg-gray-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-gray-700"
+      activeProps={{ "aria-current": "page" }}
+    >
+      Admin
+    </Link>
   )
 }
 

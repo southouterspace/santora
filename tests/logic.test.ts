@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { normalizeEmail } from "../src/lib/email"
 import { parseFlags } from "../src/lib/flags"
 import { formatMoney, parseMoney } from "../src/lib/money"
 import { allocate, quoteCart, resolvePrice, type QuoteLine } from "../src/lib/pricing"
@@ -118,5 +119,15 @@ describe("product options", () => {
     expect(defaultOptionLabel(["30ml", "10ml"])).toBe("Size")
     expect(defaultOptionLabel(["10mg", "20mg"])).toBe("Strength")
     expect(groupVariants([row("X", "1", "Pack"), row("X", "2")])[0].optionLabel).toBe("Pack")
+  })
+})
+
+describe("normalizeEmail", () => {
+  it("treats Gmail dots, +tags and case as the same inbox", () => {
+    expect(normalizeEmail(" Justin.Alvarado@Gmail.com ")).toBe("justinalvarado@gmail.com")
+    expect(normalizeEmail("justinalvarado+shop@googlemail.com")).toBe("justinalvarado@gmail.com")
+  })
+  it("leaves other domains' dots alone", () => {
+    expect(normalizeEmail("Jo.Ey@Example.com")).toBe("jo.ey@example.com")
   })
 })
