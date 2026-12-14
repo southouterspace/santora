@@ -3,8 +3,8 @@ import { getCookie, getRequest, getRequestUrl, setCookie } from "@tanstack/react
 import { count, eq } from "drizzle-orm"
 import { z } from "zod"
 import { mayBeAdmin } from "../admins"
-import { findValidInvite, getSessionUser, setUserPassword } from "../auth"
-import { getAuth, googleEnabled } from "../better-auth"
+import { findValidInvite, getViewerState, setUserPassword } from "../auth"
+import { googleEnabled } from "../google"
 import { db, schema } from "../db"
 import { flags } from "../flags"
 import { loadSettings } from "../settings-store"
@@ -21,14 +21,7 @@ function isHttps() {
 
 /** Everything the layout needs on every page: who is signed in, flags, and public store settings. */
 export const getViewer = createServerFn({ method: "GET" }).handler(async () => {
-  const settingsP = loadSettings()
-  const user = await getSessionUser()
-  let hasPasskey = false
-  if (user && flags.passkeys) {
-    const [row] = await db().select({ n: count() }).from(schema.passkeys).where(eq(schema.passkeys.userId, user.id))
-    hasPasskey = (row?.n ?? 0) > 0
-  }
-  const settings = await settingsP
+  const [{ user, hasPasskey }, settings] = await Promise.all([getViewerState(), loadSettings()])
   return {
     user,
     hasPasskey,
@@ -80,7 +73,7 @@ export const setupAdmin = createServerFn({ method: "POST" })
         .values({ id, email: data.email, name: data.name, role: "admin", status: "active", emailVerified: true })
     }
     await setUserPassword(id, data.password)
-    await getAuth().api.signInEmail({
+    await (await import("../better-auth")).getAuth().api.signInEmail({
       body: { email: data.email, password: data.password },
       headers: getRequest().headers,
     })
@@ -116,7 +109,7 @@ export const redeemInvite = createServerFn({ method: "POST" })
       .set({ status: "active", emailVerified: true, termsAcceptedAt: Date.now() })
       .where(eq(schema.users.id, u.id))
     await d.update(schema.authTokens).set({ usedAt: Date.now() }).where(eq(schema.authTokens.id, t.id))
-    await getAuth().api.signInEmail({
+    await (await import("../better-auth")).getAuth().api.signInEmail({
       body: { email: u.email, password: data.password },
       headers: getRequest().headers,
     })

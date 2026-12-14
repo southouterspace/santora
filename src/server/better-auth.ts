@@ -9,6 +9,8 @@ import { eq, sql } from "drizzle-orm"
 import { normalizeEmail } from "../lib/email"
 import { isListedAdmin, mayBeAdmin } from "./admins"
 import { flags } from "./flags"
+import { googleEnabled } from "./google"
+import { VIEWER_COOKIE } from "./viewer-cookie"
 import { hashPassword, verifyPassword } from "./crypto"
 import { db, schema } from "./db"
 import { sendAuthEmail } from "./emails"
@@ -21,10 +23,7 @@ function appOrigin() {
   return (e.APP_URL ?? "http://localhost:3000").replace(/\/$/, "")
 }
 
-/** Google sign-in is on when its flag is on and the OAuth client is configured. */
-export function googleEnabled() {
-  return flags.google && !!e.GOOGLE_CLIENT_ID && !!e.GOOGLE_CLIENT_SECRET
-}
+export { googleEnabled }
 
 function createAuth() {
   const origin = appOrigin()
@@ -150,6 +149,12 @@ function createAuth() {
       },
     },
     hooks: {
+      // Changes that the signed viewer cookie caches (name, passkeys): drop it so the next page re-reads them.
+      after: createAuthMiddleware(async (ctx) => {
+        if (VIEWER_COOKIE_PATHS.some((p) => ctx.path.startsWith(p))) {
+          ctx.setCookie(VIEWER_COOKIE, "", { path: "/", maxAge: 0 })
+        }
+      }),
       before: createAuthMiddleware(async (ctx) => {
         // Better Auth's admin endpoints must not grant the admin role outside ADMIN_EMAILS.
         if (ctx.path.startsWith("/admin/")) {
@@ -182,6 +187,8 @@ function createAuth() {
     },
   })
 }
+
+const VIEWER_COOKIE_PATHS = ["/passkey/verify-registration", "/passkey/delete", "/passkey/update", "/update-user", "/sign-out"]
 
 const EMAIL_SIGN_IN_PATHS = new Set(["/sign-in/email", "/sign-in/magic-link", "/request-password-reset", "/forget-password"])
 

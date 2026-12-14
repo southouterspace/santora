@@ -1,11 +1,14 @@
 import { flags } from "./flags"
 import { redirect } from "@tanstack/react-router"
 import { getRequest } from "@tanstack/react-start/server"
-import { eq } from "drizzle-orm"
+import { count, eq } from "drizzle-orm"
 import { mayBeAdmin } from "./admins"
-import { getAuth } from "./better-auth"
 import { randomToken, sha256 } from "./crypto"
 import { db, schema } from "./db"
+import { clearViewerCookie, readViewerCookie, sessionToken, writeViewerCookie } from "./viewer-cookie"
+
+// Better Auth is imported on demand: it is large, and most requests are answered from the viewer cookie.
+const loadAuth = () => import("./better-auth").then((m) => m.getAuth())
 
 export type SessionUser = {
   id: string
@@ -14,13 +17,45 @@ export type SessionUser = {
   role: "admin" | "customer"
 }
 
-/** The signed-in user for this request, via Better Auth. Null if signed out or not active. */
+export type Viewer = { user: SessionUser | null; hasPasskey: boolean }
+
+async function countPasskeys(userId: string) {
+  const [row] = await db().select({ n: count() }).from(schema.passkeys).where(eq(schema.passkeys.userId, userId))
+  return (row?.n ?? 0) > 0
+}
+
+/** Who is signed in, plus whether they have a passkey. Answered from the signed viewer cookie when it
+ *  matches the session token; otherwise asks Better Auth (and D1) and refreshes the cookie. */
+export async function getViewerState(): Promise<Viewer> {
+  const token = sessionToken()
+  if (!token) {
+    clearViewerCookie()
+    return { user: null, hasPasskey: false }
+  }
+  if (flags.sessionCache) {
+    const claims = await readViewerCookie<SessionUser>(token)
+    if (claims) return { user: claims.u, hasPasskey: claims.pk }
+  }
+  const session = await (await loadAuth()).api.getSession({ headers: getRequest().headers })
+  const u = session?.user as (NonNullable<typeof session>["user"] & { role?: string; status?: string }) | undefined
+  if (!u || (u.status && u.status !== "active")) {
+    clearViewerCookie()
+    return { user: null, hasPasskey: false }
+  }
+  const user: SessionUser = {
+    id: u.id,
+    email: u.email,
+    name: u.name,
+    role: u.role === "admin" && mayBeAdmin(u.email) ? "admin" : "customer",
+  }
+  const hasPasskey = flags.passkeys ? await countPasskeys(user.id) : false
+  if (flags.sessionCache) await writeViewerCookie(token, { u: user, pk: hasPasskey })
+  return { user, hasPasskey }
+}
+
+/** The signed-in user for this request. Null if signed out or not active. */
 export async function getSessionUser(): Promise<SessionUser | null> {
-  const session = await getAuth().api.getSession({ headers: getRequest().headers })
-  if (!session) return null
-  const u = session.user as typeof session.user & { role?: string; status?: string }
-  if (u.status && u.status !== "active") return null
-  return { id: u.id, email: u.email, name: u.name, role: u.role === "admin" && mayBeAdmin(u.email) ? "admin" : "customer" }
+  return (await getViewerState()).user
 }
 
 export async function requireUser(): Promise<SessionUser> {
@@ -45,7 +80,7 @@ export async function requireAdmin(): Promise<SessionUser> {
 
 /** Set (or replace) a user's password on their Better Auth credential account. */
 export async function setUserPassword(userId: string, password: string) {
-  const ctx = await getAuth().$context
+  const ctx = await (await loadAuth()).$context
   const hash = await ctx.password.hash(password)
   const accounts = await ctx.internalAdapter.findAccounts(userId)
   if (accounts.some((a) => a.providerId === "credential")) {
