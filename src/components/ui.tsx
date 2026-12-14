@@ -2,7 +2,7 @@
 // Pages use these so the look stays consistent and can be restyled in one place.
 
 import { MinusIcon, PlusIcon } from "lucide-react"
-import { useEffect, useId, useRef, type ComponentProps, type ReactNode } from "react"
+import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from "react"
 import { Alert as AlertBox, AlertDescription } from "~/components/ui/alert"
 import { Badge } from "~/components/ui/badge"
 import { Button, buttonVariants } from "~/components/ui/button"
@@ -391,7 +391,7 @@ export function Sheet({
 }) {
   return (
     <SheetRoot open={open} onOpenChange={(o: boolean) => onOpenChange(o)}>
-      <SheetContent side="bottom" className="mx-auto max-h-[92dvh] w-full max-w-2xl rounded-t-4xl">
+      <SheetContent side="bottom" className="sheet-surface mx-auto max-h-[92dvh] w-full max-w-2xl">
         <SheetHeader className="pr-14">
           <SheetTitle className="text-lg">{title}</SheetTitle>
           {description ? <SheetDescription>{description}</SheetDescription> : null}
@@ -403,26 +403,32 @@ export function Sheet({
 }
 
 /**
- * A bottom sheet docked over the page: same component and slide-up animation as Sheet, but
- * non-modal (no overlay, the page stays scrollable and usable), no close button, and it can't be
- * swiped or tapped away. It slides in when `open` turns true and out when it turns false.
+ * A bar docked to the bottom of the screen that looks like the bottom Sheet (same surface styles
+ * via .sheet-surface) but is a plain element: no dialog, focus trap or scroll lock, so the page
+ * scrolls and works normally. It slides up when `open` turns true and back down when it turns false.
  */
 export function DockedSheet({ open, label, children }: { open: boolean; label: string; children: ReactNode }) {
-  useBottomBarCanvas(open)
+  // Keep the safe-area color matched until the slide-down finishes.
+  const [canvas, setCanvas] = useState(open)
+  useEffect(() => {
+    if (open) return setCanvas(true)
+    const t = setTimeout(() => setCanvas(false), 220)
+    return () => clearTimeout(t)
+  }, [open])
+  useBottomBarCanvas(canvas)
   return (
-    <SheetRoot open={open} modal={false} dismissible={false} closeOnOutsidePress={false} onOpenChange={() => {}}>
-      <SheetContent
-        side="bottom"
-        overlay={false}
-        showCloseButton={false}
-        initialFocus="none"
-        finalFocus="none"
-        aria-label={label}
-        className="docked-sheet pb-safe z-30 mx-auto w-full max-w-2xl rounded-t-4xl px-4 pt-[15px] text-base"
-      >
-        {children}
-      </SheetContent>
-    </SheetRoot>
+    <section
+      aria-label={label}
+      aria-hidden={!open}
+      inert={!open}
+      className={cx(
+        "docked-sheet sheet-surface pb-safe fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-2xl px-4 pt-[15px] text-base",
+        "transition-[translate,opacity] duration-200 ease-in-out motion-reduce:transition-none",
+        open ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-[calc(100%+3rem)] opacity-0",
+      )}
+    >
+      {children}
+    </section>
   )
 }
 

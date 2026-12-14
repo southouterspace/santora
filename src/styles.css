@@ -142,6 +142,11 @@ textarea {
   }
 }
 
+/* The bottom-sheet surface: shared by the Sheet primitive (Menu, forms) and the docked order bar. */
+@utility sheet-surface {
+  @apply rounded-t-4xl border-t border-border bg-popover text-popover-foreground shadow-xl;
+}
+
 /* Docked sheet: carry its fill past the bottom edge so Safari's toolbar zone shows the same color. */
 .docked-sheet::after {
   content: "";
