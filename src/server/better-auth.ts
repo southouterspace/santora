@@ -5,7 +5,8 @@ import { APIError, createAuthMiddleware } from "better-auth/api"
 import { admin, magicLink } from "better-auth/plugins"
 import { tanstackStartCookies } from "better-auth/tanstack-start"
 import { env } from "cloudflare:workers"
-import { eq } from "drizzle-orm"
+import { eq, sql } from "drizzle-orm"
+import { normalizeEmail } from "../lib/email"
 import { isListedAdmin, mayBeAdmin } from "./admins"
 import { flags } from "./flags"
 import { hashPassword, verifyPassword } from "./crypto"
@@ -161,6 +162,14 @@ function createAuth() {
             if (!mayBeAdmin(email)) throw new APIError("FORBIDDEN", { message: "Only allowlisted emails can be admins." })
           }
         }
+        // Gmail ignores dots and +tags, so let people type their address either way.
+        if (EMAIL_SIGN_IN_PATHS.has(ctx.path)) {
+          const body = ctx.body as { email?: unknown } | undefined
+          if (body && typeof body.email === "string") {
+            const stored = await findStoredEmail(body.email)
+            if (stored && stored !== body.email) return { context: { body: { ...body, email: stored } } }
+          }
+        }
         if (ctx.path === "/sign-up/email") {
           const settings = await loadSettings()
           if (!flags.openSignup || settings.signupMode === "invite") {
@@ -170,6 +179,20 @@ function createAuth() {
       }),
     },
   })
+}
+
+const EMAIL_SIGN_IN_PATHS = new Set(["/sign-in/email", "/sign-in/magic-link", "/request-password-reset", "/forget-password"])
+
+/** The email an account is stored under, when it differs from what was typed only by case or Gmail dots/+tags. */
+async function findStoredEmail(typed: string): Promise<string | null> {
+  const want = normalizeEmail(typed)
+  const domain = want.slice(want.lastIndexOf("@") + 1)
+  const domains = domain === "gmail.com" ? ["%@gmail.com", "%@googlemail.com"] : [`%@${domain}`]
+  const rows = await db()
+    .select({ email: schema.users.email })
+    .from(schema.users)
+    .where(sql`lower(${schema.users.email}) like ${domains[0]} or lower(${schema.users.email}) like ${domains[1] ?? domains[0]}`)
+  return rows.find((r) => normalizeEmail(r.email) === want)?.email ?? null
 }
 
 let instance: ReturnType<typeof createAuth> | null = null
