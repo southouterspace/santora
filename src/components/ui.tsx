@@ -470,6 +470,7 @@ export function SelectionBar({ count, onClear, children }: { count: number; onCl
 // ---------- Small display pieces ----------
 
 const STATUS_STYLE: Record<string, string> = {
+  draft: "border border-dashed border-border bg-transparent text-muted-foreground",
   awaiting_payment: "bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300",
   paid: "bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-300",
   shipped: "bg-indigo-100 dark:bg-indigo-900/40 text-indigo-800 dark:text-indigo-300",
@@ -483,6 +484,7 @@ const STATUS_STYLE: Record<string, string> = {
 }
 
 export const STATUS_LABEL: Record<string, string> = {
+  draft: "Draft",
   awaiting_payment: "Awaiting payment",
   paid: "Paid",
   shipped: "Shipped",

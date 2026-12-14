@@ -216,6 +216,7 @@ export const discountCodes = sqliteTable("discount_codes", {
 })
 
 export const ORDER_STATUSES = [
+  "draft",
   "awaiting_payment",
   "paid",
   "shipped",

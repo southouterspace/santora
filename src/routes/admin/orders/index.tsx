@@ -2,11 +2,12 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { Input } from "~/components/ui/input"
 import { useEffect, useState } from "react"
 import { z } from "zod"
-import { PageHeader, StatusBadge, STATUS_LABEL, cx } from "~/components/ui"
+import { PageHeader, StatusBadge, STATUS_LABEL, buttonClass, cx } from "~/components/ui"
+import { Plus } from "lucide-react"
 import { formatMoney } from "~/lib/money"
 import { adminListOrders } from "~/server/fns/admin"
 
-const FILTERS = ["all", "awaiting_payment", "paid", "shipped", "delivered", "cancelled", "refunded"] as const
+const FILTERS = ["all", "draft", "awaiting_payment", "paid", "shipped", "delivered", "cancelled", "refunded"] as const
 
 export const Route = createFileRoute("/admin/orders/")({
   validateSearch: z.object({ status: z.enum(FILTERS).optional().catch(undefined), q: z.string().optional().catch(undefined) }),
@@ -30,13 +31,23 @@ function OrdersPage() {
     return () => clearTimeout(t)
   }, [text, q, navigate])
 
-  const total = Object.values(counts).reduce((a, b) => a + b, 0)
+  const total = Object.entries(counts).reduce((a, [k, n]) => (k === "draft" ? a : a + n), 0)
+  const { viewer } = Route.useRouteContext()
 
   return (
     <div>
-      <PageHeader title="Orders" />
+      <PageHeader
+        title="Orders"
+        actions={
+          viewer.flags.draftOrders ? (
+            <Link to="/admin/orders/new" className={buttonClass("primary", "sm")}>
+              <Plus /> New order
+            </Link>
+          ) : null
+        }
+      />
       <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-        {FILTERS.map((f) => (
+        {FILTERS.filter((f) => f !== "draft" || viewer.flags.draftOrders || counts.draft).map((f) => (
           <Link
             key={f}
             to="/admin/orders"

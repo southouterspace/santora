@@ -1,10 +1,12 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router"
 import { Input } from "~/components/ui/input"
+import { Plus } from "lucide-react"
 import { useMemo, useState } from "react"
 import {
   Alert,
   Btn,
   PageHeader,
+  buttonClass,
   Segmented,
   SelectField,
   Sheet,
@@ -39,6 +41,7 @@ const SOURCE_LABEL: Record<string, string> = {
 
 function CustomerPage() {
   const data = Route.useLoaderData()
+  const { viewer } = Route.useRouteContext()
   const router = useRouter()
   const c = data.customer
   const [query, setQuery] = useState("")
@@ -68,7 +71,17 @@ function CustomerPage() {
         All customers
       </Link>
       <div className="mt-2">
-        <PageHeader title={c.name || c.email} description={c.email} actions={<StatusBadge status={c.status} />} />
+        <PageHeader title={c.name || c.email} description={c.email} actions={
+            <>
+              <StatusBadge status={c.status} />
+              {viewer.flags.draftOrders && c.status === "active" ? (
+                <Link to="/admin/orders/new" search={{ customer: c.id }} className={buttonClass("primary", "sm")}>
+                  <Plus /> New order
+                </Link>
+              ) : null}
+            </>
+          }
+        />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[22rem_1fr]">

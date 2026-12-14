@@ -1,12 +1,12 @@
 import { redirect } from "@tanstack/react-router"
 import { createServerFn } from "@tanstack/react-start"
-import { and, asc, desc, eq, sql } from "drizzle-orm"
+import { and, asc, desc, eq, ne, sql } from "drizzle-orm"
 import { z } from "zod"
 import { resolvePrice } from "~/lib/pricing"
 import { getSessionUser, requireShopper, requireUser } from "../auth"
 import { flags } from "../flags"
 import { db, schema } from "../db"
-import { sendNewOrderEmails } from "../emails"
+import { createOrder } from "../orders"
 import { loadSettings } from "../settings-store"
 import { buildQuote, isSoldOut, loadPricing } from "../store"
 
@@ -100,112 +100,9 @@ export const placeOrder = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const user = await requireShopper()
     const settings = await loadSettings()
-    if (settings.shipping.collectAddress && !data.address) return { error: "Enter a shipping address." }
-
-    const { quote, codeMessage, problems } = await buildQuote(settings, user.id, data)
-    if (problems.length) return { error: problems.join(" "), refresh: true }
-    if (data.code?.trim() && codeMessage) return { error: codeMessage }
-    if (!quote.lines.length) return { error: "Your cart is empty." }
-
-    const d = db()
-
-    // Reserve stock first so two orders can't both take the last unit.
-    const reserved: Array<{ id: number; qty: number }> = []
-    if (settings.inventory.track) {
-      for (const line of quote.lines) {
-        const res = await d
-          .update(schema.products)
-          .set({ stock: sql`${schema.products.stock} - ${line.quantity}` })
-          .where(
-            and(
-              eq(schema.products.id, line.productId),
-              sql`(${schema.products.stock} IS NULL OR ${schema.products.stock} >= ${line.quantity})`,
-            ),
-          )
-          .returning({ id: schema.products.id })
-        if (!res.length) {
-          for (const r of reserved) {
-            await d
-              .update(schema.products)
-              .set({ stock: sql`${schema.products.stock} + ${r.qty}` })
-              .where(and(eq(schema.products.id, r.id), sql`${schema.products.stock} IS NOT NULL`))
-          }
-          return { error: `${line.name} ${line.strength} just sold out. Please update your cart.`, refresh: true }
-        }
-        reserved.push({ id: line.productId, qty: line.quantity })
-      }
-    }
-
-    const [u] = await d.select().from(schema.users).where(eq(schema.users.id, user.id))
-    const temp = `tmp-${crypto.randomUUID()}`
-    const [order] = await d
-      .insert(schema.orders)
-      .values({
-        orderNumber: temp,
-        userId: user.id,
-        listSubtotalCents: quote.listSubtotalCents,
-        subtotalCents: quote.subtotalCents,
-        discountCode: quote.discountCode,
-        discountCents: quote.discountCents,
-        shippingCents: quote.shippingCents,
-        taxCents: quote.taxCents,
-        totalCents: quote.totalCents,
-        costCents: quote.costCents,
-        paymentMethod: data.paymentMethod,
-        customerName: data.name,
-        customerEmail: u.email,
-        customerPhone: data.phone || u.phone || null,
-        shipAddress: data.address ?? null,
-        customerNote: data.note || null,
-      })
-      .returning()
-    const orderNumber = `S-${1000 + order.id}`
-    const [final] = await d
-      .update(schema.orders)
-      .set({ orderNumber })
-      .where(eq(schema.orders.id, order.id))
-      .returning()
-    const items = await d
-      .insert(schema.orderItems)
-      .values(
-        quote.lines.map((l) => ({
-          orderId: order.id,
-          productId: l.productId,
-          name: l.name,
-          strength: l.strength,
-          quantity: l.quantity,
-          listPriceCents: l.listPriceCents,
-          unitPriceCents: l.unitPriceCents,
-          unitCostCents: l.unitCostCents,
-          discountCents: l.discountCents,
-        })),
-      )
-      .returning()
-    await d.insert(schema.orderEvents).values({
-      orderId: order.id,
-      type: "placed",
-      message: `Order placed. Waiting for ${data.paymentMethod === "venmo" ? "Venmo" : "Zelle"} payment.`,
-    })
-
-    await d
-      .update(schema.users)
-      .set({
-        name: u.name || data.name,
-        phone: data.phone || u.phone,
-        ...(data.saveAddress && data.address
-          ? {
-              addressLine1: data.address.line1,
-              addressLine2: data.address.line2 || null,
-              city: data.address.city,
-              state: data.address.state,
-              postalCode: data.address.postalCode,
-            }
-          : {}),
-      })
-      .where(eq(schema.users.id, user.id))
-
-    await sendNewOrderEmails(settings, final, items)
-    return { ok: true as const, orderNumber }
+    const res = await createOrder({ settings, userId: user.id, input: data, status: "awaiting_payment" })
+    if ("error" in res) return res
+    return { ok: true as const, orderNumber: res.orderNumber }
   })
 
 export const getMyOrders = createServerFn({ method: "GET" }).handler(async () => {
@@ -219,7 +116,7 @@ export const getMyOrders = createServerFn({ method: "GET" }).handler(async () =>
       trackingUrl: schema.orders.trackingUrl,
     })
     .from(schema.orders)
-    .where(eq(schema.orders.userId, user.id))
+    .where(and(eq(schema.orders.userId, user.id), ne(schema.orders.status, "draft")))
     .orderBy(desc(schema.orders.createdAt))
 })
 
@@ -231,7 +128,13 @@ export const getMyOrder = createServerFn({ method: "GET" })
     const [order] = await d
       .select()
       .from(schema.orders)
-      .where(and(eq(schema.orders.orderNumber, data.orderNumber), eq(schema.orders.userId, user.id)))
+      .where(
+        and(
+          eq(schema.orders.orderNumber, data.orderNumber),
+          eq(schema.orders.userId, user.id),
+          ne(schema.orders.status, "draft"),
+        ),
+      )
     if (!order) throw redirect({ to: "/orders" })
     const [items, events, settings] = await Promise.all([
       d.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, order.id)),

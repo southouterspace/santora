@@ -50,7 +50,11 @@ export async function checkDiscount(rawCode: string, userId: string): Promise<Di
   if (dc.customerIds.length && !dc.customerIds.includes(userId)) {
     return { ok: false, message: "That code isn't valid for your account." }
   }
-  const live = and(eq(schema.orders.discountCode, code), ne(schema.orders.status, "cancelled"))
+  const live = and(
+    eq(schema.orders.discountCode, code),
+    ne(schema.orders.status, "cancelled"),
+    ne(schema.orders.status, "draft"),
+  )
   if (dc.maxUses != null) {
     const [{ n }] = await d.select({ n: count() }).from(schema.orders).where(live)
     if (n >= dc.maxUses) return { ok: false, message: "That code has been used up." }

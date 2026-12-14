@@ -372,6 +372,7 @@ export const adminListOrders = createServerFn({ method: "GET" })
     await requireAdmin()
     const filters = []
     if (data.status && data.status !== "all") filters.push(eq(schema.orders.status, data.status as never))
+    else filters.push(ne(schema.orders.status, "draft"))
     if (data.q?.trim()) {
       const q = `%${data.q.trim()}%`
       filters.push(
@@ -440,6 +441,7 @@ export const setOrderStatus = createServerFn({ method: "POST" })
     const settings = await loadSettings()
     const [o] = await d.select().from(schema.orders).where(eq(schema.orders.id, data.id))
     if (!o) return { error: "Order not found" }
+    if (o.status === "draft" || data.status === "draft") return { error: "Place the draft before changing its status." }
     if (o.status === data.status) return { ok: true as const }
     const now = Date.now()
     const patch: Partial<typeof schema.orders.$inferInsert> = { status: data.status }
@@ -593,7 +595,7 @@ export const adminListDiscounts = createServerFn({ method: "GET" }).handler(asyn
       salesCents: sum(schema.orders.totalCents).mapWith(Number),
     })
     .from(schema.orders)
-    .where(and(isNotNull(schema.orders.discountCode), ne(schema.orders.status, "cancelled")))
+    .where(and(isNotNull(schema.orders.discountCode), ne(schema.orders.status, "cancelled"), ne(schema.orders.status, "draft")))
     .groupBy(schema.orders.discountCode)
   const byCode = new Map(usage.map((u) => [u.code, u]))
   const [products, customers] = await Promise.all([

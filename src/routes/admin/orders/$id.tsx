@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useRouter } from "@tanstack/react-router"
+import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router"
 import { useState } from "react"
 import {
   Alert,
@@ -19,7 +19,12 @@ import { CARRIERS, parseTrackingInput, type Carrier } from "~/lib/tracking"
 import { adminGetOrder, refreshTracking, setOrderStatus, setOrderTracking, updateOrderMoney } from "~/server/fns/admin"
 
 export const Route = createFileRoute("/admin/orders/$id")({
-  loader: ({ params }) => adminGetOrder({ data: { id: Number(params.id) } }),
+  loader: async ({ params }) => {
+    const res = await adminGetOrder({ data: { id: Number(params.id) } })
+    // Drafts open in the order builder, where they can be edited, placed or deleted.
+    if (res.order.status === "draft") throw redirect({ to: "/admin/orders/new", search: { draft: res.order.id } })
+    return res
+  },
   component: AdminOrderPage,
 })
 
