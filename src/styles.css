@@ -129,7 +129,7 @@ textarea {
     @apply text-sm font-medium;
   }
   .table-wrap {
-    @apply -mx-4 overflow-x-auto sm:mx-0;
+    @apply scroll-fade-x -mx-4 overflow-x-auto sm:mx-0;
   }
   .table {
     @apply w-full text-left text-sm;
@@ -138,7 +138,7 @@ textarea {
     @apply border-b px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground;
   }
   .table td {
-    @apply border-b border-border/60 px-3 py-2.5 align-middle;
+    @apply border-b border-border/60 px-3 py-2.5 align-middle whitespace-nowrap tabular-nums;
   }
 }
 
