@@ -244,11 +244,12 @@ function ProductCard({
                   onClick={() => setSelectedId(v.id)}
                   className={cx(
                     "relative h-10 min-w-14 rounded-3xl border px-3 text-sm font-medium tabular-nums",
-                    n > 0
-                      ? // In the order: accent outline (thicker when it's also the one being viewed)
-                        cx("border-brand-ink bg-card text-brand-ink", active && "ring-1 ring-brand-ink")
-                      : active
-                        ? "border-primary bg-primary text-primary-foreground"
+                    active
+                      ? // The one being viewed: accent fill
+                        "border-brand bg-brand text-brand-foreground"
+                      : n > 0
+                        ? // In the order: accent secondary (tinted)
+                          "border-transparent bg-brand-soft text-brand-ink"
                         : "border-border bg-card text-foreground",
                     v.soldOut && !active && "text-muted-foreground line-through",
                   )}
@@ -258,7 +259,8 @@ function ProductCard({
                     <span
                       className={cx(
                         "absolute -top-2 -right-2 flex size-5 items-center justify-center rounded-full text-[11px] font-semibold",
-                        "bg-brand text-brand-foreground ring-2 ring-card",
+                        // Dark badge on the volt chip, volt badge elsewhere
+                        active ? "bg-brand-foreground text-brand ring-2 ring-card" : "bg-brand text-brand-foreground ring-2 ring-card",
                       )}
                     >
                       {n}

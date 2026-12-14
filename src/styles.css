@@ -227,7 +227,7 @@ textarea {
   --sidebar-ring: oklch(0.556 0 0);
 
   --brand-ink: var(--brand);
-  --brand-soft: color-mix(in oklch, var(--brand) 14%, var(--card));
+  --brand-soft: color-mix(in oklab, var(--brand) 14%, var(--card));
 }
 
 @layer base {
