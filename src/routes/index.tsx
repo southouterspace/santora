@@ -1,5 +1,5 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router"
-import { SearchIcon, XIcon } from "lucide-react"
+import { ChevronDownIcon, SearchIcon, XIcon } from "lucide-react"
 import { useDeferredValue, useMemo, useRef, useState } from "react"
 import { TrustBadges } from "~/components/badges"
 import { DockedSheet, QtyInput, buttonClass, cx } from "~/components/ui"
@@ -187,18 +187,45 @@ function ProductCard({
   const p = variants.find((v) => v.id === selectedId) ?? variants[0]
   const qty = quantities[p.id] ?? 0
   const inCart = variants.filter((v) => (quantities[v.id] ?? 0) > 0)
-  const multi = variants.length > 1
+  // Show the option chips whenever there's a named option, even if it's the only one.
+  const showOptions = variants.length > 1 || Boolean(variants[0].strength)
+  const [open, setOpen] = useState(false)
+  const descId = `desc-${group.key}`
 
   return (
     <li className={cx("px-3 py-3 sm:px-4", inCart.length > 0 && "bg-muted/60")}>
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <div className="font-medium leading-snug">{group.name}</div>
-          {!multi ? <div className="text-sm text-muted-foreground">{p.strength}</div> : null}
-          {group.description ? <div className="mt-0.5 text-xs text-muted-foreground">{group.description}</div> : null}
-        </div>
-      </div>
-      {multi ? (
+      {group.description ? (
+        <>
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={descId}
+            onClick={() => setOpen((o) => !o)}
+            className="-mx-1 flex max-w-full items-center gap-1 rounded-md px-1 text-left font-medium leading-snug outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <span className="min-w-0">{group.name}</span>
+            <ChevronDownIcon
+              aria-hidden
+              className={cx("size-4 shrink-0 text-muted-foreground transition-transform duration-200", open && "rotate-180")}
+            />
+          </button>
+          <div
+            id={descId}
+            className={cx(
+              "grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none",
+              open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
+            )}
+            inert={!open}
+          >
+            <div className="min-h-0 overflow-hidden">
+              <p className="pt-0.5 text-xs text-muted-foreground">{group.description}</p>
+            </div>
+          </div>
+        </>
+      ) : (
+        <div className="font-medium leading-snug">{group.name}</div>
+      )}
+      {showOptions ? (
         <div className="mt-2">
           <div id={`opt-${group.key}`} className="mb-1 text-xs font-medium text-muted-foreground">
             {group.optionLabel}
