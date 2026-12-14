@@ -2,6 +2,7 @@ import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-rout
 import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group"
 import { useEffect, useRef, useState } from "react"
 import { Spinner } from "~/components/ui/spinner"
+import { CheckIcon } from "lucide-react"
 import {
   Alert,
   Btn,
@@ -212,6 +213,7 @@ function CheckoutPage() {
               autoCapitalize="characters"
               autoComplete="off"
               disabled={checkingCode}
+              end={q?.discountCode && !checkingCode ? <CheckIcon aria-label="Code applied" className="size-5 text-brand-ink" /> : null}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault()
@@ -244,7 +246,6 @@ function CheckoutPage() {
           </div>
           {cart.code && quote?.codeMessage ? <p className="mt-2 text-sm text-destructive">{quote.codeMessage}</p> : null}
           {cart.code && q?.discountNote ? <p className="mt-2 text-sm text-amber-700 dark:text-amber-300">{DISCOUNT_NOTES[q.discountNote]}</p> : null}
-          {q?.discountCode ? <p className="mt-2 text-sm font-medium text-brand-ink">Code {q.discountCode} applied.</p> : null}
         </section>
 
         <section className="card p-4">

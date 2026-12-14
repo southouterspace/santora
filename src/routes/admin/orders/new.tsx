@@ -16,6 +16,7 @@ import {
 } from "~/components/ui"
 import { Input } from "~/components/ui/input"
 import { Spinner } from "~/components/ui/spinner"
+import { CheckIcon } from "lucide-react"
 import { formatMoney } from "~/lib/money"
 import { adminCustomerCatalog, adminDeleteDraft, adminDraftSetup, adminQuote, adminSaveOrder } from "~/server/fns/drafts"
 
@@ -310,6 +311,11 @@ function NewOrderPage() {
                   onValueChange={(v) => setCodeInput(v.toUpperCase())}
                   autoComplete="off"
                   disabled={checkingCode}
+                  end={
+                    code && quote && !quote.codeMessage && !checkingCode ? (
+                      <CheckIcon aria-label="Code applied" className="size-5 text-brand-ink" />
+                    ) : null
+                  }
                 />
                 {checkingCode ? (
                   <Btn type="button" variant="secondary" className="min-w-28" disabled>

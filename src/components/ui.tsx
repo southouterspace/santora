@@ -10,6 +10,7 @@ import { Checkbox } from "~/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "~/components/ui/dialog"
 import { Field, FieldDescription, FieldError, FieldLabel } from "~/components/ui/field"
 import { Input } from "~/components/ui/input"
+import { InputGroup, InputGroupAddon, InputGroupInput } from "~/components/ui/input-group"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select"
 import { Sheet as SheetRoot, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "~/components/ui/sheet"
 import { Switch } from "~/components/ui/switch"
@@ -75,22 +76,38 @@ type TextFieldProps = {
   error?: string | null
   className?: string
   inputClassName?: string
+  /** Shown inside the field at the end (an icon or small button), using shadcn's InputGroup. */
+  end?: ReactNode
 } & Omit<ComponentProps<typeof Input>, "name" | "className">
 
-export function TextField({ label, name, description, error, className, inputClassName, id, ...input }: TextFieldProps) {
+export function TextField({ label, name, description, error, className, inputClassName, id, end, ...input }: TextFieldProps) {
   const auto = useId()
   const inputId = id ?? auto
   return (
     <Field data-invalid={error ? true : undefined} className={cx("gap-2", className)}>
       <FieldLabel htmlFor={inputId}>{label}</FieldLabel>
-      <Input
-        {...input}
-        id={inputId}
-        name={name}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={description ? `${inputId}-desc` : undefined}
-        className={cx(INPUT, inputClassName)}
-      />
+      {end ? (
+        <InputGroup className={INPUT} data-disabled={input.disabled ? true : undefined}>
+          <InputGroupInput
+            {...input}
+            id={inputId}
+            name={name}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={description ? `${inputId}-desc` : undefined}
+            className={cx("text-base", inputClassName)}
+          />
+          <InputGroupAddon align="inline-end">{end}</InputGroupAddon>
+        </InputGroup>
+      ) : (
+        <Input
+          {...input}
+          id={inputId}
+          name={name}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={description ? `${inputId}-desc` : undefined}
+          className={cx(INPUT, inputClassName)}
+        />
+      )}
       {description ? <FieldDescription id={`${inputId}-desc`}>{description}</FieldDescription> : null}
       {error ? <FieldError>{error}</FieldError> : null}
     </Field>
