@@ -142,6 +142,17 @@ textarea {
   }
 }
 
+/* Docked sheet: carry its fill past the bottom edge so Safari's toolbar zone shows the same color. */
+.docked-sheet::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  height: 120px;
+  background: inherit;
+  pointer-events: none;
+}
+
 .pb-safe {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
