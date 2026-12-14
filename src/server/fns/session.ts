@@ -52,10 +52,14 @@ async function adminCount() {
   return n
 }
 
+// Once an admin exists, setup never reopens, so remember that in this isolate instead of asking D1 on every /login.
+let setupDone = false
+
 /** True until the first admin account exists. */
-export const getSetupState = createServerFn({ method: "GET" }).handler(async () => ({
-  needsSetup: (await adminCount()) === 0,
-}))
+export const getSetupState = createServerFn({ method: "GET" }).handler(async () => {
+  if (!setupDone) setupDone = (await adminCount()) > 0
+  return { needsSetup: !setupDone }
+})
 
 export const setupAdmin = createServerFn({ method: "POST" })
   .validator(z.object({ name: z.string().trim().min(1), email, password }))

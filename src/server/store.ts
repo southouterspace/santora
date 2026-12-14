@@ -12,15 +12,15 @@ import { db, schema } from "./db"
 
 export async function loadPricing(userId: string): Promise<CustomerPricing> {
   const d = db()
-  const [row] = await d
-    .select({ percentOff: schema.users.percentOff, tierPercentOff: schema.tiers.percentOff })
-    .from(schema.users)
-    .leftJoin(schema.tiers, eq(schema.tiers.id, schema.users.tierId))
-    .where(eq(schema.users.id, userId))
-  const overrides = await d
-    .select()
-    .from(schema.customerPrices)
-    .where(eq(schema.customerPrices.userId, userId))
+  // Both reads at once. (Not d.batch: it maps joined columns by name, and users/tiers both have percent_off.)
+  const [[row], overrides] = await Promise.all([
+    d
+      .select({ percentOff: schema.users.percentOff, tierPercentOff: schema.tiers.percentOff })
+      .from(schema.users)
+      .leftJoin(schema.tiers, eq(schema.tiers.id, schema.users.tierId))
+      .where(eq(schema.users.id, userId)),
+    d.select().from(schema.customerPrices).where(eq(schema.customerPrices.userId, userId)),
+  ])
   return {
     percentOff: row?.percentOff ?? null,
     tierPercentOff: row?.tierPercentOff ?? null,
@@ -99,11 +99,12 @@ export async function buildQuote(
 ): Promise<BuiltQuote> {
   const ids = [...new Set(input.items.filter((i) => i.quantity > 0).map((i) => i.productId))]
   const problems: string[] = []
-  const products = ids.length
-    ? await db().select().from(schema.products).where(inArray(schema.products.id, ids))
-    : []
+  const [products, pricing, check] = await Promise.all([
+    ids.length ? db().select().from(schema.products).where(inArray(schema.products.id, ids)) : [],
+    loadPricing(userId),
+    input.code?.trim() ? checkDiscount(input.code, userId) : null,
+  ])
   const byId = new Map(products.map((p) => [p.id, p]))
-  const pricing = await loadPricing(userId)
 
   const lines: QuoteLine[] = []
   for (const item of input.items) {
@@ -137,8 +138,7 @@ export async function buildQuote(
 
   let rule: DiscountRule | null = null
   let codeMessage: string | null = null
-  if (input.code?.trim()) {
-    const check = await checkDiscount(input.code, userId)
+  if (check) {
     if (check.ok) rule = check.rule
     else codeMessage = check.message
   }

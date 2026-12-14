@@ -14,12 +14,14 @@ export const getCatalog = createServerFn({ method: "GET" }).handler(async () => 
   const [user, settings] = await Promise.all([getSessionUser(), loadSettings()])
   if (!user && !settings.publicCatalog) return { visible: false as const, products: [] }
   if (!flags.storefront && user?.role !== "admin") return { visible: false as const, products: [] }
-  const rows = await db()
-    .select()
-    .from(schema.products)
-    .where(eq(schema.products.active, true))
-    .orderBy(asc(schema.products.sortOrder), asc(schema.products.name))
-  const pricing = user ? await loadPricing(user.id) : null
+  const [rows, pricing] = await Promise.all([
+    db()
+      .select()
+      .from(schema.products)
+      .where(eq(schema.products.active, true))
+      .orderBy(asc(schema.products.sortOrder), asc(schema.products.name)),
+    user ? loadPricing(user.id) : null,
+  ])
   const products = rows
     .filter((p) => !(settings.inventory.hideSoldOut && isSoldOut(settings, p.stock)))
     .map((p) => {
@@ -50,8 +52,7 @@ const cartSchema = z.object({
 export const quoteCartFn = createServerFn({ method: "POST" })
   .validator(cartSchema)
   .handler(async ({ data }) => {
-    const user = await requireShopper()
-    const settings = await loadSettings()
+    const [user, settings] = await Promise.all([requireShopper(), loadSettings()])
     const built = await buildQuote(settings, user.id, data)
     return { ...built, shippingMode: settings.shipping.mode, taxLabel: settings.tax.label }
   })
