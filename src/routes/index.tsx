@@ -152,7 +152,8 @@ function Catalog() {
       {!(canOrder && count > 0) ? <div aria-hidden="true" className="page-fade-b fixed inset-x-0 bottom-0 z-20" /> : null}
 
       <DockedSheet open={barOpen} label="Your order">
-        <div aria-hidden="true" className="page-fade-b absolute inset-x-0 bottom-full" />
+        {/* Sits above the bar's 1px top border (bottom-full alone would cover it). */}
+        <div aria-hidden="true" className="page-fade-b absolute inset-x-0 bottom-[calc(100%+1px)]" />
         <div className="flex items-center justify-between gap-3">
           <div>
             <div className="text-xs text-muted-foreground">
