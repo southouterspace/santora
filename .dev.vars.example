@@ -2,6 +2,8 @@
 # Generate with: openssl rand -base64 32
 BETTER_AUTH_SECRET=dev-only-secret-change-me-0123456789abcdef
 APP_URL=http://localhost:3000
+# Comma-separated admin allowlist. Empty = any admin account works (local dev only).
+ADMIN_EMAILS=
 # Turn everything on locally.
 FEATURE_FLAGS=storefront,passkeys,magicLink,liveTracking,openSignup
 RESEND_API_KEY=

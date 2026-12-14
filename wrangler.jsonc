@@ -27,5 +27,6 @@
     "FEATURE_FLAGS": ""
   }
   // Secrets (set with `wrangler secret put NAME`): BETTER_AUTH_SECRET (required, 32+ random chars),
+  // ADMIN_EMAILS (comma-separated; the only accounts that can be admins),
   // RESEND_API_KEY (to send email), EASYPOST_API_KEY (optional, for live tracking)
 }

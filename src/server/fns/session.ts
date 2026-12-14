@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start"
 import { getCookie, getRequest, getRequestUrl, setCookie } from "@tanstack/react-start/server"
 import { count, eq } from "drizzle-orm"
 import { z } from "zod"
+import { mayBeAdmin } from "../admins"
 import { findValidInvite, getSessionUser, setUserPassword } from "../auth"
 import { getAuth } from "../better-auth"
 import { db, schema } from "../db"
@@ -58,6 +59,7 @@ export const setupAdmin = createServerFn({ method: "POST" })
   .validator(z.object({ name: z.string().trim().min(1), email, password }))
   .handler(async ({ data }) => {
     if ((await adminCount()) > 0) return { error: "Setup is already done. Sign in instead." }
+    if (!mayBeAdmin(data.email)) return { error: "This email isn't allowed to own the store." }
     const d = db()
     const [existing] = await d.select().from(schema.users).where(eq(schema.users.email, data.email))
     const id = existing?.id ?? crypto.randomUUID()

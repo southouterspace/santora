@@ -6,6 +6,7 @@ import { admin, magicLink } from "better-auth/plugins"
 import { tanstackStartCookies } from "better-auth/tanstack-start"
 import { env } from "cloudflare:workers"
 import { eq } from "drizzle-orm"
+import { isListedAdmin, mayBeAdmin } from "./admins"
 import { flags } from "./flags"
 import { hashPassword, verifyPassword } from "./crypto"
 import { db, schema } from "./db"
@@ -82,11 +83,16 @@ function createAuth() {
           // Self sign-up follows the store's sign-up setting. Admin-created users set their own status.
           before: async (user) => {
             const settings = await loadSettings()
-            const status = (user as { status?: string }).status
-            if (status && status !== "active") return { data: user }
+            const u = user as typeof user & { status?: string; role?: string }
+            // Only allowlisted emails (ADMIN_EMAILS) can hold the admin role.
+            const role = isListedAdmin(u.email) ? "admin" : u.role === "admin" && !mayBeAdmin(u.email) ? "customer" : u.role
+            const status = u.status
+            const withRole = role ? { role } : {}
+            if (status && status !== "active") return { data: { ...user, ...withRole } }
             return {
               data: {
                 ...user,
+                ...withRole,
                 status: settings.signupMode === "approval" ? "pending" : "active",
                 termsAcceptedAt: Date.now(),
               },
@@ -120,6 +126,19 @@ function createAuth() {
     },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
+        // Better Auth's admin endpoints must not grant the admin role outside ADMIN_EMAILS.
+        if (ctx.path.startsWith("/admin/")) {
+          const body = (ctx.body ?? {}) as { role?: unknown; email?: string; userId?: string; data?: { role?: unknown } }
+          const roles = [body.role, body.data?.role].flat().filter(Boolean).map(String)
+          if (roles.includes("admin")) {
+            let email = body.email
+            if (!email && body.userId) {
+              const [t] = await db().select({ email: schema.users.email }).from(schema.users).where(eq(schema.users.id, body.userId))
+              email = t?.email
+            }
+            if (!mayBeAdmin(email)) throw new APIError("FORBIDDEN", { message: "Only allowlisted emails can be admins." })
+          }
+        }
         if (ctx.path === "/sign-up/email") {
           const settings = await loadSettings()
           if (!flags.openSignup || settings.signupMode === "invite") {

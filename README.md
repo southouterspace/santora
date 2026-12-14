@@ -38,6 +38,7 @@ npx wrangler d1 create santora-db         # paste the printed database_id into w
 npm run db:migrate:remote
 npm run db:seed:remote
 npx wrangler secret put BETTER_AUTH_SECRET   # 32+ random characters: openssl rand -base64 32
+npx wrangler secret put ADMIN_EMAILS         # comma-separated; only these emails can ever be admins
 npm run deploy
 ```
 
@@ -47,6 +48,10 @@ Optional:
 
 - **Email:** set `EMAIL_PROVIDER` to `resend`, set `EMAIL_FROM` to an address on a verified domain, and `wrangler secret put RESEND_API_KEY`.
 - **Live tracking:** turn on the `liveTracking` flag, `wrangler secret put EASYPOST_API_KEY`, then pick EasyPost in Admin → Settings. Without it, tracking numbers still become carrier links.
+
+## Admins
+
+Only the emails in the `ADMIN_EMAILS` secret can be admins. It's a secret, not a var, so the addresses stay out of this public repo. `/setup` only accepts one of those emails. When an admin invites a customer whose email is on the list from Admin → Customers, that account becomes an admin. Any other account with the admin role is treated as a customer.
 
 ## Feature flags (trunk-based development)
 

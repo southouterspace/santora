@@ -2,6 +2,7 @@ import { flags } from "./flags"
 import { redirect } from "@tanstack/react-router"
 import { getRequest } from "@tanstack/react-start/server"
 import { eq } from "drizzle-orm"
+import { mayBeAdmin } from "./admins"
 import { getAuth } from "./better-auth"
 import { randomToken, sha256 } from "./crypto"
 import { db, schema } from "./db"
@@ -19,7 +20,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   if (!session) return null
   const u = session.user as typeof session.user & { role?: string; status?: string }
   if (u.status && u.status !== "active") return null
-  return { id: u.id, email: u.email, name: u.name, role: u.role === "admin" ? "admin" : "customer" }
+  return { id: u.id, email: u.email, name: u.name, role: u.role === "admin" && mayBeAdmin(u.email) ? "admin" : "customer" }
 }
 
 export async function requireUser(): Promise<SessionUser> {

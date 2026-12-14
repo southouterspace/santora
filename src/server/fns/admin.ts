@@ -1,3 +1,4 @@
+import { isListedAdmin } from "../admins"
 import { createServerFn } from "@tanstack/react-start"
 import { and, asc, count, desc, eq, gte, isNotNull, like, lte, ne, or, sql, sum } from "drizzle-orm"
 import { z } from "zod"
@@ -266,7 +267,8 @@ export const saveCustomer = createServerFn({ method: "POST" })
     }
     const [u] = await d
       .insert(schema.users)
-      .values({ ...values, id: crypto.randomUUID(), status: "invited", role: "customer" })
+      // An allowlisted email (ADMIN_EMAILS) becomes an admin; everyone else is a customer.
+      .values({ ...values, id: crypto.randomUUID(), status: "invited", role: isListedAdmin(values.email) ? "admin" : "customer" })
       .returning()
     const token = await issueInviteToken(u.id)
     const link = appUrl(`/account-link/${token}`)
