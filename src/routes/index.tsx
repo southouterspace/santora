@@ -81,7 +81,8 @@ function Catalog() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 pt-4 pb-28">
-      <div className="sticky top-14 z-30 -mx-4 bg-background/95 px-4 pt-2 pb-3 backdrop-blur">
+      <div className="sticky top-14 z-30 -mx-4 bg-background px-4 pt-2 pb-3">
+        <div aria-hidden="true" className="page-fade-t" />
         <InputGroup className="h-11 w-full bg-card shadow-sm ring-1 ring-foreground/5">
           <InputGroupAddon>
             <SearchIcon />
@@ -143,8 +144,11 @@ function Catalog() {
         </p>
       ) : null}
 
+      {!(canOrder && count > 0) ? <div aria-hidden="true" className="page-fade-b fixed inset-x-0 bottom-0 z-20" /> : null}
+
       {canOrder && count > 0 ? (
         <div className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card px-4 pt-3 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]">
+          <div aria-hidden="true" className="page-fade-b absolute inset-x-0 bottom-full" />
           <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
             <div>
               <div className="text-xs text-muted-foreground">

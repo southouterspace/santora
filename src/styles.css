@@ -176,3 +176,41 @@ textarea {
     @apply font-sans;
   }
 }
+/*
+ * Page-level version of shadcn's scroll-fade. scroll-fade-y only works on an element that scrolls
+ * itself; the shop list scrolls with the page (so iOS keeps its collapsing toolbars), so these fade
+ * the content where it slides under the sticky filter bar and above the bottom of the screen.
+ * Each fade grows in as the page scrolls away from that edge, the same way scroll-fade does.
+ */
+@keyframes page-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes page-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@utility page-fade-t {
+  @apply pointer-events-none absolute inset-x-0 top-full h-10 bg-linear-to-b from-background to-transparent;
+  @supports (animation-timeline: scroll()) {
+    animation: page-fade-in 1ms linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 calc(var(--spacing) * 24);
+  }
+}
+@utility page-fade-b {
+  @apply pointer-events-none h-10 bg-linear-to-t from-background to-transparent;
+  @supports (animation-timeline: scroll()) {
+    animation: page-fade-out 1ms linear both;
+    animation-timeline: scroll(root block);
+    animation-range: calc(100% - calc(var(--spacing) * 24)) 100%;
+  }
+}
