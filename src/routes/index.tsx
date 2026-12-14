@@ -245,8 +245,11 @@ function ProductCard({
                   className={cx(
                     "relative h-10 min-w-14 rounded-3xl border px-3 text-sm font-medium tabular-nums",
                     active
-                      ? // The one being viewed: accent fill
-                        "border-brand bg-brand text-brand-foreground"
+                      ? n > 0
+                        ? // Viewed and in the order: accent fill
+                          "border-brand bg-brand text-brand-foreground"
+                        : // Viewed, not in the order: default fill
+                          "border-primary bg-primary text-primary-foreground"
                       : n > 0
                         ? // In the order: accent secondary (tinted)
                           "border-transparent bg-brand-soft text-brand-ink"
