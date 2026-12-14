@@ -15,6 +15,11 @@ export const FLAG_DEFAULTS = {
   google: true,
   /** Lets the admin switch sign-up from invite-only to approval or open. */
   openSignup: true,
+  /** Speed: keep the signed-in session in a signed cookie for 5 minutes instead of reading D1 on every request.
+   *  Turn off ("-sessionCache") if sign-outs or account disables must apply instantly everywhere. */
+  sessionCache: true,
+  /** Speed: keep store settings in Worker memory for 30 seconds instead of reading D1 on every request. */
+  settingsCache: true,
 } as const
 
 export type FlagName = keyof typeof FLAG_DEFAULTS

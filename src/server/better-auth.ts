@@ -59,6 +59,8 @@ function createAuth() {
     session: {
       expiresIn: 60 * 60 * 24 * 30,
       updateAge: 60 * 60 * 24,
+      // Signed session cookie: getSession skips the D1 round trip for 5 minutes at a time.
+      cookieCache: { enabled: flags.sessionCache, maxAge: 5 * 60 },
     },
     user: {
       additionalFields: {

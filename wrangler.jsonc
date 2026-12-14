@@ -5,6 +5,9 @@
   "compatibility_flags": ["nodejs_compat"],
   "main": "src/server.ts",
   "observability": { "enabled": true },
+  // Run the Worker next to the D1 primary (ENAM, served from EWR) so each query is a few ms instead of ~30-40 ms.
+  // Pages make several sequential queries, so this is the biggest latency win. Static assets still serve from the edge.
+  "placement": { "region": "aws:us-east-1" },
   "upload_source_maps": true,
   // Refresh tracking status for shipped orders every 6 hours (no-op unless a tracking provider is configured).
   "triggers": { "crons": ["0 */6 * * *"] },

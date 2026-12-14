@@ -6,7 +6,15 @@ import { loadSettings } from "./server/settings-store"
 import { refreshOrderTracking } from "./server/tracking"
 
 export default {
-  fetch: (request) => handler.fetch(request),
+  fetch: (request) => {
+    // Browsers ask for these icons on their own. Real files in public/ are served before the Worker runs,
+    // so reaching here means there is none: answer at once instead of rendering the app's 404 page.
+    const { pathname } = new URL(request.url)
+    if (pathname === "/favicon.ico" || pathname.startsWith("/apple-touch-icon")) {
+      return new Response(null, { status: 404, headers: { "cache-control": "public, max-age=86400" } })
+    }
+    return handler.fetch(request)
+  },
 
   // Cron (see wrangler.jsonc): refresh live tracking for shipped orders when a provider is configured.
   async scheduled(_event, _env, ctx) {
