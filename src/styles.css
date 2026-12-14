@@ -67,7 +67,7 @@ body {
  */
 /*
  * Site header scrolls off with the page and comes back on any upward scroll.
- * --header-shift (0 to 57px, the header plus its border) is driven by useAutoHideHeader.
+ * --header-shift (0 to the header's height) is driven by useAutoHideHeader.
  */
 :root {
   --header-shift: 0px;
@@ -79,7 +79,7 @@ body {
   will-change: transform;
 }
 .under-header {
-  top: calc(3.5rem + 1px - var(--header-shift));
+  top: calc(var(--header-h, 57px) - var(--header-shift));
 }
 .header-snapping .site-header {
   transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);

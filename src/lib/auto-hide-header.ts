@@ -1,6 +1,5 @@
 import { useEffect } from "react"
 
-const HEADER_H = 57 // header height plus its bottom border
 const SNAP_MS = 180
 
 /**
@@ -8,6 +7,7 @@ const SNAP_MS = 180
  * - Scrolling down, it moves up with the page 1:1 (like an ordinary element) until it's off screen.
  * - Scrolling up, it slides back in by the same distance.
  * - When scrolling stops part-way, it snaps fully in (last moved up) or out (last moved down).
+ * Height is measured, so the Preview strip scrolls out with it.
  * Rubber-band overscroll at the top or bottom is ignored, and nothing changes layout: the header
  * only translates, and the bars that stick under it follow through --header-shift on <html>.
  */
@@ -24,6 +24,19 @@ export function useAutoHideHeader(pinned: boolean) {
       const max = Math.max(0, root.scrollHeight - window.innerHeight)
       return Math.min(Math.max(0, window.scrollY), max)
     }
+    const header = document.querySelector<HTMLElement>(".site-header")
+    // Header height (with the Preview strip when it shows) plus its bottom border.
+    let HEADER_H = header?.offsetHeight ?? 57
+    root.style.setProperty("--header-h", `${HEADER_H}px`)
+    const ro = header
+      ? new ResizeObserver(() => {
+          HEADER_H = header.offsetHeight
+          root.style.setProperty("--header-h", `${HEADER_H}px`)
+          shift = Math.min(shift, HEADER_H)
+          set(shift)
+        })
+      : null
+    if (header) ro?.observe(header)
     let lastY = clampY()
     let shift = Math.min(HEADER_H, lastY)
     let lastDir: 1 | -1 = 1
@@ -65,6 +78,7 @@ export function useAutoHideHeader(pinned: boolean) {
     window.addEventListener("scroll", onScroll, { passive: true })
     return () => {
       window.removeEventListener("scroll", onScroll)
+      ro?.disconnect()
       if (frame) cancelAnimationFrame(frame)
       clearTimeout(idle)
       clearTimeout(snapEnd)

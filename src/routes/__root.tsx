@@ -12,7 +12,7 @@ import { useEffect, useState, type ReactNode } from "react"
 import { Btn, Modal, Sheet, Toasts, cx } from "~/components/ui"
 import { CartProvider, useCart } from "~/lib/cart"
 import { authClient } from "~/lib/auth-client"
-import { themeBootScript, useTheme, type ThemeChoice } from "~/lib/theme"
+import { syncThemeColor, themeBootScript, useTheme, type ThemeChoice } from "~/lib/theme"
 import { useAutoHideHeader } from "~/lib/auto-hide-header"
 import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react"
 import { confirmAge, getViewer } from "~/server/fns/session"
@@ -74,21 +74,7 @@ function StorefrontGate({ children }: { children: ReactNode }) {
     viewer.user?.role === "admin" ||
     ALWAYS_OPEN.some((p) => pathname === p || pathname.startsWith(`${p}/`))
   if (open) {
-    const preview = !viewer.flags.storefront && viewer.user?.role === "admin" && !pathname.startsWith("/admin")
-    return (
-      <>
-        {preview ? (
-          <div className="mx-auto max-w-3xl px-4 pt-4">
-            <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              <span aria-hidden className="size-2 shrink-0 rounded-full bg-amber-500" />
-              <span className="font-medium text-foreground">Preview Mode</span>
-              <span>· hidden from customers</span>
-            </p>
-          </div>
-        ) : null}
-        {children}
-      </>
-    )
+    return <>{children}</>
   }
   return (
     <div className="mx-auto max-w-md px-4 py-20 text-center">
@@ -128,7 +114,9 @@ function SiteHeader() {
   const user = viewer.user
   const isAdmin = user?.role === "admin"
   const inAdmin = pathname.startsWith("/admin")
+  const preview = !viewer.flags.storefront && isAdmin && !inAdmin
   useAutoHideHeader(menuOpen)
+  useEffect(() => syncThemeColor(), [preview])
 
   const links: Array<{ to: string; label: string }> = user
     ? [
@@ -147,6 +135,14 @@ function SiteHeader() {
 
   return (
     <header className="site-header sticky top-0 z-40 border-b border-border bg-background">
+      {preview ? (
+        <div className="preview-strip bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+          <p className="mx-auto flex h-7 max-w-6xl items-center justify-center gap-2 px-4 text-xs font-medium">
+            <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-amber-500" />
+            Preview Mode · hidden from customers
+          </p>
+        </div>
+      ) : null}
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
         <Link to="/" className="truncate text-base font-bold tracking-tight">
           {viewer.store.storeName}
