@@ -47,10 +47,17 @@
 html {
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
+  /* The canvas color fills the safe areas and Safari's toolbar zones. */
+  background-color: var(--background);
+}
+/* While a bar is pinned to the bottom, the zone under it matches the bar. */
+html.has-bottom-bar {
+  background-color: var(--card);
 }
 
 body {
   @apply antialiased;
+  min-height: 100dvh;
 }
 
 /* iOS zooms into inputs under 16px; keep form controls at 16px on phones. */
@@ -63,6 +70,17 @@ textarea {
 @layer components {
   .card {
     @apply rounded-3xl border border-border bg-card text-card-foreground shadow-sm;
+  }
+  /* Rows in a card list (highlighted or hovered) follow the card's rounded corners. */
+  .card > li:first-child,
+  .card > li:first-child > a {
+    border-top-left-radius: inherit;
+    border-top-right-radius: inherit;
+  }
+  .card > li:last-child,
+  .card > li:last-child > a {
+    border-bottom-left-radius: inherit;
+    border-bottom-right-radius: inherit;
   }
   .label {
     @apply text-sm font-medium;

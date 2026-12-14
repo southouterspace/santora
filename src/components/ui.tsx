@@ -451,11 +451,31 @@ export function SelectAllRow({
   )
 }
 
+let bottomBars = 0
+/**
+ * Bar pinned to the bottom of the screen. While one is showing, the page's canvas takes the bar's
+ * color, so the area under it (the home-indicator zone and Safari's toolbar on iOS) matches the bar
+ * instead of showing the darker page background.
+ */
+export function BottomBar({ className, children }: { className?: string; children: ReactNode }) {
+  useEffect(() => {
+    bottomBars++
+    document.documentElement.classList.add("has-bottom-bar")
+    return () => {
+      bottomBars--
+      if (bottomBars === 0) document.documentElement.classList.remove("has-bottom-bar")
+    }
+  }, [])
+  return (
+    <div className={cx("pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card px-4 pt-3", className)}>{children}</div>
+  )
+}
+
 /** Bar pinned to the bottom of the screen while items are selected: count, Clear, and the main action. */
 export function SelectionBar({ count, onClear, children }: { count: number; onClear: () => void; children: ReactNode }) {
   if (count === 0) return null
   return (
-    <div className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card px-4 pt-3 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]">
+    <BottomBar>
       <div className="mx-auto flex max-w-6xl items-center gap-2">
         <span className="mr-auto text-sm font-medium tabular-nums">{count} selected</span>
         <Btn variant="secondary" size="sm" onClick={onClear}>
@@ -463,7 +483,7 @@ export function SelectionBar({ count, onClear, children }: { count: number; onCl
         </Btn>
         {children}
       </div>
-    </div>
+    </BottomBar>
   )
 }
 

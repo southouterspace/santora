@@ -2,7 +2,7 @@ import { createFileRoute, Link, redirect } from "@tanstack/react-router"
 import { SearchIcon, XIcon } from "lucide-react"
 import { useDeferredValue, useMemo, useState } from "react"
 import { TrustBadges } from "~/components/badges"
-import { QtyInput, buttonClass, cx } from "~/components/ui"
+import { BottomBar, QtyInput, buttonClass, cx } from "~/components/ui"
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "~/components/ui/input-group"
 import { useCart } from "~/lib/cart"
 import { formatMoney } from "~/lib/money"
@@ -147,7 +147,7 @@ function Catalog() {
       {!(canOrder && count > 0) ? <div aria-hidden="true" className="page-fade-b fixed inset-x-0 bottom-0 z-20" /> : null}
 
       {canOrder && count > 0 ? (
-        <div className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card px-4 pt-3 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]">
+        <BottomBar>
           <div aria-hidden="true" className="page-fade-b absolute inset-x-0 bottom-full" />
           <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
             <div>
@@ -160,7 +160,7 @@ function Catalog() {
               Review order
             </Link>
           </div>
-        </div>
+        </BottomBar>
       ) : null}
     </div>
   )

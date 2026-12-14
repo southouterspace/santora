@@ -78,12 +78,11 @@ function StorefrontGate({ children }: { children: ReactNode }) {
       <>
         {preview ? (
           <div className="mx-auto max-w-3xl px-4 pt-4">
-            <div
-              title="The shop is hidden from customers until the storefront is turned on."
-              className="rounded-3xl border border-amber-200 bg-amber-50 px-4 py-2 text-center text-sm font-medium text-amber-900 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-300"
-            >
-              Preview Mode
-            </div>
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+              <span aria-hidden className="size-2 shrink-0 rounded-full bg-amber-500" />
+              <span className="font-medium text-foreground">Preview Mode</span>
+              <span>· hidden from customers</span>
+            </p>
           </div>
         ) : null}
         {children}
@@ -145,7 +144,7 @@ function SiteHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-border bg-background">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
         <Link to="/" className="truncate text-base font-bold tracking-tight">
           {viewer.store.storeName}

@@ -1,6 +1,6 @@
 import { Link, createFileRoute, useRouter } from "@tanstack/react-router"
 import { useState, type ReactNode } from "react"
-import { Btn, PageHeader, SelectField, SwitchField, TextAreaField, TextField, errorMessage, toast } from "~/components/ui"
+import { BottomBar, Btn, PageHeader, SelectField, SwitchField, TextAreaField, TextField, errorMessage, toast } from "~/components/ui"
 import { centsToInput, parseMoney } from "~/lib/money"
 import type { ShippingMode, SignupMode, StoreSettings, TrackingProvider } from "~/lib/settings"
 import { adminGetSettings, adminSaveSettings } from "~/server/fns/admin"
@@ -180,13 +180,13 @@ function SettingsPage() {
         </Card>
       </div>
 
-      <div className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card px-4 pt-3">
+      <BottomBar>
         <div className="mx-auto flex max-w-2xl justify-end">
           <Btn size="lg" className="w-full sm:w-auto" onClick={save} disabled={saving}>
             {saving ? "Saving…" : "Save settings"}
           </Btn>
         </div>
-      </div>
+      </BottomBar>
     </div>
   )
 }
