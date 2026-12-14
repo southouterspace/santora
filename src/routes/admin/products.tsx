@@ -15,6 +15,7 @@ import {
   toast,
 } from "~/components/ui"
 import { centsToInput, formatMoney, formatPercent, parseMoney } from "~/lib/money"
+import { groupVariants } from "~/lib/variants"
 import { adminGetSettings, adminListProducts, bulkAdjustPrices, deleteProduct, saveProduct } from "~/server/fns/admin"
 
 export const Route = createFileRoute("/admin/products")({
@@ -26,12 +27,15 @@ export const Route = createFileRoute("/admin/products")({
 })
 
 type Product = Awaited<ReturnType<typeof adminListProducts>>[number]
+/** Starting values for a new option of an existing product. */
+type Template = { name: string; category: string; description: string | null; optionLabel: string }
+type Editing = Product | "new" | { template: Template } | null
 
 function ProductsPage() {
   const { products, trackInventory } = Route.useLoaderData()
   const router = useRouter()
   const [query, setQuery] = useState("")
-  const [editing, setEditing] = useState<Product | "new" | null>(null)
+  const [editing, setEditing] = useState<Editing>(null)
   const [selected, setSelected] = useState<Set<number>>(new Set())
   const [bulkOpen, setBulkOpen] = useState(false)
 
@@ -40,6 +44,7 @@ function ProductsPage() {
     return products.filter((p) => !q || `${p.name} ${p.strength} ${p.category} ${p.sku ?? ""}`.toLowerCase().includes(q))
   }, [products, query])
 
+  const groups = useMemo(() => groupVariants(filtered), [filtered])
   const categories = useMemo(() => [...new Set(products.map((p) => p.category))].sort(), [products])
   const missingCost = products.filter((p) => p.active && p.costCents === null).length
 
@@ -86,32 +91,50 @@ function ProductsPage() {
           />
           Select all shown
         </label>
-        {filtered.map((p) => {
-          const margin = p.costCents !== null && p.listPriceCents > 0 ? ((p.listPriceCents - p.costCents) / p.listPriceCents) * 100 : null
-          return (
-            <div key={p.id} className={cx("flex items-center gap-3 px-3 py-2.5", !p.active && "opacity-60")}>
-              <input type="checkbox" aria-label={`Select ${p.name} ${p.strength}`} className="size-4 shrink-0" checked={selected.has(p.id)} onChange={() => toggle(p.id)} />
-              <button type="button" className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left" onClick={() => setEditing(p)}>
-                <div className="min-w-0">
-                  <div className="truncate font-medium">
-                    {p.name} <span className="font-normal text-gray-500">{p.strength}</span>
-                  </div>
-                  <div className="text-xs text-gray-500">
-                    {p.category}
-                    {!p.active ? " · Hidden" : ""}
-                    {trackInventory ? ` · Stock ${p.stock ?? "∞"}` : ""}
-                  </div>
+        {groups.map((g) => (
+          <div key={g.key}>
+            <div className="flex items-center justify-between gap-3 bg-gray-50 px-3 py-2">
+              <div className="min-w-0">
+                <div className="truncate font-semibold">{g.name}</div>
+                <div className="text-xs text-gray-500">
+                  {g.category} · {g.variants.length} {g.variants.length === 1 ? "option" : "options"} · {g.optionLabel}
                 </div>
-                <div className="shrink-0 text-right text-sm">
-                  <div className="font-semibold tabular-nums">{formatMoney(p.listPriceCents)}</div>
-                  <div className={cx("text-xs tabular-nums", p.costCents === null ? "text-amber-700" : "text-gray-500")}>
-                    {p.costCents === null ? "No cost" : `Cost ${formatMoney(p.costCents)} · ${formatPercent(margin ?? 0, 0)}`}
-                  </div>
-                </div>
-              </button>
+              </div>
+              <Btn
+                variant="secondary"
+                size="sm"
+                onClick={() =>
+                  setEditing({ template: { name: g.name, category: g.category, description: g.description, optionLabel: g.optionLabel } })
+                }
+              >
+                Add option
+              </Btn>
             </div>
-          )
-        })}
+            {g.variants.map((p) => {
+              const margin = p.costCents !== null && p.listPriceCents > 0 ? ((p.listPriceCents - p.costCents) / p.listPriceCents) * 100 : null
+              return (
+                <div key={p.id} className={cx("flex items-center gap-3 border-t border-gray-100 py-2.5 pr-3 pl-6", !p.active && "opacity-60")}>
+                  <input type="checkbox" aria-label={`Select ${p.name} ${p.strength}`} className="size-4 shrink-0" checked={selected.has(p.id)} onChange={() => toggle(p.id)} />
+                  <button type="button" className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left" onClick={() => setEditing(p)}>
+                    <div className="min-w-0">
+                      <div className="truncate font-medium">{p.strength || "Default"}</div>
+                      <div className="text-xs text-gray-500">
+                        {!p.active ? "Hidden" : "Shown"}
+                        {trackInventory ? ` · Stock ${p.stock ?? "∞"}` : ""}
+                      </div>
+                    </div>
+                    <div className="shrink-0 text-right text-sm">
+                      <div className="font-semibold tabular-nums">{formatMoney(p.listPriceCents)}</div>
+                      <div className={cx("text-xs tabular-nums", p.costCents === null ? "text-amber-700" : "text-gray-500")}>
+                        {p.costCents === null ? "No cost" : `Cost ${formatMoney(p.costCents)} · ${formatPercent(margin ?? 0, 0)}`}
+                      </div>
+                    </div>
+                  </button>
+                </div>
+              )
+            })}
+          </div>
+        ))}
       </div>
 
       <ProductSheet
@@ -145,16 +168,17 @@ function ProductSheet({
   onClose,
   onSaved,
 }: {
-  product: Product | "new" | null
+  product: Editing
   categories: string[]
   trackInventory: boolean
   onClose: () => void
   onSaved: () => void
 }) {
   const [error, setError] = useState<string | null>(null)
-  const p = product && product !== "new" ? product : null
+  const p = product && product !== "new" && !("template" in product) ? product : null
+  const t: Partial<Template> = product && product !== "new" && "template" in product ? product.template : {}
   const [active, setActive] = useState(true)
-  const key = product === "new" ? "new" : (p?.id ?? "none")
+  const key = product === "new" ? "new" : p ? p.id : t.name ? `t-${t.name}` : "none"
   useEffect(() => {
     setActive(p?.active ?? true)
     setError(null)
@@ -162,7 +186,7 @@ function ProductSheet({
   }, [key])
 
   return (
-    <Sheet open={product !== null} onOpenChange={(o) => !o && onClose()} title={p ? "Edit product" : "Add product"}>
+    <Sheet open={product !== null} onOpenChange={(o) => !o && onClose()} title={p ? `Edit ${p.name} ${p.strength}`.trim() : t.name ? `Add an option to ${t.name}` : "Add product"}>
       <form
         key={key}
         className="flex flex-col gap-4 pb-4"
@@ -186,6 +210,7 @@ function ProductSheet({
                 stock: v.stock === "" || v.stock === undefined ? null : Number(v.stock),
                 active,
                 sortOrder: Number(v.sortOrder || 0),
+                optionLabel: v.optionLabel?.trim() || null,
               },
             })
             toast.success("Product saved")
@@ -196,10 +221,25 @@ function ProductSheet({
         }}
       >
         {error ? <Alert>{error}</Alert> : null}
-        <TextField label="Name" name="name" defaultValue={p?.name} required />
+        <TextField
+          label="Name"
+          name="name"
+          defaultValue={p?.name ?? t.name}
+          required
+          description="Products with the same name show as one product with options."
+        />
         <div className="grid grid-cols-2 gap-3">
-          <TextField label="Strength / size" name="strength" defaultValue={p?.strength} placeholder="10mg" />
-          <TextField label="Category" name="category" defaultValue={p?.category} list="product-categories" />
+          <TextField label="Option" name="strength" defaultValue={p?.strength} placeholder="10mg" />
+          <TextField
+            label="Option label"
+            name="optionLabel"
+            defaultValue={p?.optionLabel ?? t.optionLabel ?? ""}
+            placeholder="Strength"
+            description="Applies to every option"
+          />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <TextField label="Category" name="category" defaultValue={p?.category ?? t.category} list="product-categories" />
           <datalist id="product-categories">
             {categories.map((c) => (
               <option key={c} value={c} />
@@ -217,7 +257,7 @@ function ProductSheet({
           <TextField label="Sort order" name="sortOrder" inputMode="numeric" defaultValue={String(p?.sortOrder ?? 0)} description="Lower shows first" />
           <TextField label="SKU (optional)" name="sku" defaultValue={p?.sku ?? ""} />
         </div>
-        <TextAreaField label="Description (optional)" name="description" defaultValue={p?.description ?? ""} rows={2} />
+        <TextAreaField label="Description (optional)" name="description" defaultValue={p?.description ?? t.description ?? ""} rows={2} />
         <SwitchField
           label="Show in store"
           description="Turn off to hide it without deleting"

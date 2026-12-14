@@ -5,6 +5,7 @@ import { TrustBadges } from "~/components/badges"
 import { QtyInput, buttonClass, cx } from "~/components/ui"
 import { useCart } from "~/lib/cart"
 import { formatMoney } from "~/lib/money"
+import { groupVariants } from "~/lib/variants"
 import { getCatalog } from "~/server/fns/shop"
 
 export const Route = createFileRoute("/")({
@@ -57,14 +58,15 @@ function Catalog() {
 
   const categories = useMemo(() => ["All", ...new Set(products.map((p) => p.category))], [products])
 
+  const groups = useMemo(() => groupVariants(products), [products])
   const filtered = useMemo(
     () =>
-      products.filter((p) => {
-        if (category !== "All" && p.category !== category) return false
+      groups.filter((g) => {
+        if (category !== "All" && g.category !== category) return false
         if (!q) return true
-        return `${p.name} ${p.strength} ${p.category}`.toLowerCase().includes(q)
+        return `${g.name} ${g.category} ${g.variants.map((v) => v.strength).join(" ")}`.toLowerCase().includes(q)
       }),
-    [products, q, category],
+    [groups, q, category],
   )
 
   const total = products.reduce((s, p) => s + (quantities[p.id] ?? 0) * p.priceCents, 0)
@@ -111,38 +113,9 @@ function Catalog() {
         <p className="py-12 text-center text-gray-500">No products match “{query}”.</p>
       ) : (
         <ul className="card divide-y divide-gray-100">
-          {filtered.map((p) => {
-            const qty = quantities[p.id] ?? 0
-            return (
-              <li key={p.id} className={cx("flex items-center gap-3 px-3 py-3 sm:px-4", qty > 0 && "bg-brand-50/60")}>
-                <div className="min-w-0 flex-1">
-                  <div className="font-medium leading-snug">{p.name}</div>
-                  <div className="text-sm text-gray-500">
-                    {p.strength}
-                    {p.soldOut ? <span className="ml-2 font-medium text-red-600">Sold out</span> : null}
-                    {!p.soldOut && p.stock !== null && p.stock <= 5 ? (
-                      <span className="ml-2 text-amber-700">Only {p.stock} left</span>
-                    ) : null}
-                  </div>
-                  <div className="mt-0.5 text-sm">
-                    <span className="font-semibold tabular-nums">{formatMoney(p.priceCents)}</span>
-                    {p.priceCents < p.listPriceCents ? (
-                      <span className="ml-2 text-gray-400 tabular-nums line-through">{formatMoney(p.listPriceCents)}</span>
-                    ) : null}
-                  </div>
-                </div>
-                {canOrder ? (
-                  <QtyInput
-                    label={`${p.name} ${p.strength}`}
-                    value={qty}
-                    max={p.stock ?? 999}
-                    disabled={p.soldOut}
-                    onChange={(n) => setQuantity(p.id, n)}
-                  />
-                ) : null}
-              </li>
-            )
-          })}
+          {filtered.map((g) => (
+            <ProductCard key={g.key} group={g} canOrder={canOrder} quantities={quantities} setQuantity={setQuantity} />
+          ))}
         </ul>
       )}
 
@@ -171,5 +144,102 @@ function Catalog() {
         </div>
       ) : null}
     </div>
+  )
+}
+
+type CatalogProduct = Extract<ReturnType<typeof Route.useLoaderData>, { visible: true }>["products"][number]
+
+function ProductCard({
+  group,
+  canOrder,
+  quantities,
+  setQuantity,
+}: {
+  group: ReturnType<typeof groupVariants<CatalogProduct>>[number]
+  canOrder: boolean
+  quantities: Record<number, number>
+  setQuantity: (id: number, n: number) => void
+}) {
+  const variants = group.variants
+  const [selectedId, setSelectedId] = useState(() => (variants.find((v) => (quantities[v.id] ?? 0) > 0) ?? variants[0]).id)
+  const p = variants.find((v) => v.id === selectedId) ?? variants[0]
+  const qty = quantities[p.id] ?? 0
+  const inCart = variants.filter((v) => (quantities[v.id] ?? 0) > 0)
+  const multi = variants.length > 1
+
+  return (
+    <li className={cx("px-3 py-3 sm:px-4", inCart.length > 0 && "bg-brand-50/60")}>
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="font-medium leading-snug">{group.name}</div>
+          {!multi ? <div className="text-sm text-gray-500">{p.strength}</div> : null}
+          {group.description ? <div className="mt-0.5 text-xs text-gray-500">{group.description}</div> : null}
+        </div>
+      </div>
+      {multi ? (
+        <div className="mt-2">
+          <div id={`opt-${group.key}`} className="mb-1 text-xs font-medium text-gray-500">
+            {group.optionLabel}
+          </div>
+          <div role="radiogroup" aria-labelledby={`opt-${group.key}`} className="flex flex-wrap gap-2">
+            {variants.map((v) => {
+              const n = quantities[v.id] ?? 0
+              const active = v.id === p.id
+              return (
+                <button
+                  key={v.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  aria-label={`${group.name} ${v.strength}`}
+                  onClick={() => setSelectedId(v.id)}
+                  className={cx(
+                    "relative h-10 min-w-14 rounded-lg border px-3 text-sm font-medium tabular-nums",
+                    active ? "border-brand-700 bg-brand-700 text-white" : "border-gray-300 bg-white text-gray-800",
+                    v.soldOut && !active && "text-gray-400 line-through",
+                  )}
+                >
+                  {v.strength || "Default"}
+                  {n > 0 ? (
+                    <span
+                      className={cx(
+                        "absolute -top-2 -right-2 flex size-5 items-center justify-center rounded-full text-[11px] font-semibold",
+                        active ? "bg-white text-brand-700 ring-1 ring-brand-700" : "bg-brand-700 text-white",
+                      )}
+                    >
+                      {n}
+                    </span>
+                  ) : null}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      ) : null}
+      <div className="mt-2 flex items-center justify-between gap-3">
+        <div className="text-sm">
+          <span className="font-semibold tabular-nums">{formatMoney(p.priceCents)}</span>
+          {p.priceCents < p.listPriceCents ? (
+            <span className="ml-2 text-gray-400 tabular-nums line-through">{formatMoney(p.listPriceCents)}</span>
+          ) : null}
+          {p.soldOut ? <span className="ml-2 font-medium text-red-600">Sold out</span> : null}
+          {!p.soldOut && p.stock !== null && p.stock <= 5 ? <span className="ml-2 text-amber-700">Only {p.stock} left</span> : null}
+        </div>
+        {canOrder ? (
+          <QtyInput
+            label={`${group.name} ${p.strength}`}
+            value={qty}
+            max={p.stock ?? 999}
+            disabled={p.soldOut}
+            onChange={(n) => setQuantity(p.id, n)}
+          />
+        ) : null}
+      </div>
+      {multi && inCart.length > 0 ? (
+        <div className="mt-1.5 text-xs text-gray-600">
+          In order: {inCart.map((v) => `${v.strength} × ${quantities[v.id]}`).join(", ")}
+        </div>
+      ) : null}
+    </li>
   )
 }

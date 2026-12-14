@@ -3,6 +3,7 @@ import { parseFlags } from "../src/lib/flags"
 import { formatMoney, parseMoney } from "../src/lib/money"
 import { allocate, quoteCart, resolvePrice, type QuoteLine } from "../src/lib/pricing"
 import { bucketKey, orderProfit, totals, type ProfitOrder } from "../src/lib/profit"
+import { defaultOptionLabel, groupVariants } from "../src/lib/variants"
 import { detectCarrier, parseTrackingInput } from "../src/lib/tracking"
 
 const settings = {
@@ -104,5 +105,18 @@ describe("flags and money", () => {
   it("money round trips", () => {
     expect(parseMoney("$1,234.50")).toBe(123450)
     expect(formatMoney(123450)).toBe("$1,234.50")
+  })
+})
+
+describe("product options", () => {
+  const row = (name: string, strength: string, optionLabel: string | null = null) => ({ name, strength, category: "C", description: null, optionLabel })
+  it("groups rows by name in first-seen order", () => {
+    const g = groupVariants([row("Tirzepatide", "10mg"), row("BPC-157", "10mg"), row("tirzepatide ", "20mg")])
+    expect(g.map((x) => [x.name, x.variants.length])).toEqual([["Tirzepatide", 2], ["BPC-157", 1]])
+  })
+  it("labels ml options Size and others Strength, unless set", () => {
+    expect(defaultOptionLabel(["30ml", "10ml"])).toBe("Size")
+    expect(defaultOptionLabel(["10mg", "20mg"])).toBe("Strength")
+    expect(groupVariants([row("X", "1", "Pack"), row("X", "2")])[0].optionLabel).toBe("Pack")
   })
 })

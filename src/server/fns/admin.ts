@@ -111,20 +111,30 @@ const productInput = z.object({
   stock: z.number().int().nullable(),
   active: z.boolean(),
   sortOrder: z.number().int(),
+  optionLabel: z.string().trim().max(40).nullable().optional(),
 })
 
 export const saveProduct = createServerFn({ method: "POST" })
   .validator(productInput)
   .handler(async ({ data }) => {
     await requireAdmin()
-    const { id, ...values } = data
+    const { id, optionLabel, ...values } = data
     const d = db()
+    let savedId = id
     if (id) {
       await d.update(schema.products).set({ ...values, updatedAt: Date.now() }).where(eq(schema.products.id, id))
-      return { ok: true as const, id }
+    } else {
+      const [p] = await d.insert(schema.products).values(values).returning()
+      savedId = p.id
     }
-    const [p] = await d.insert(schema.products).values(values).returning()
-    return { ok: true as const, id: p.id }
+    // The option label belongs to the whole product, so keep every option of the same name in step.
+    if (optionLabel !== undefined) {
+      await d
+        .update(schema.products)
+        .set({ optionLabel: optionLabel || null })
+        .where(sql`lower(trim(${schema.products.name})) = ${values.name.trim().toLowerCase()}`)
+    }
+    return { ok: true as const, id: savedId! }
   })
 
 export const deleteProduct = createServerFn({ method: "POST" })

@@ -1,0 +1,44 @@
+// Products are stored one row per option (e.g. Tirzepatide 10mg, 20mg, ...): each row keeps its
+// own list price, cost, stock and customer prices. Rows with the same name show as one product.
+
+/** "Size" when every option is a volume (ml), otherwise "Strength". */
+export function defaultOptionLabel(options: string[]): string {
+  const values = options.map((o) => o.trim()).filter(Boolean)
+  if (values.length > 0 && values.every((o) => /\d\s*ml$/i.test(o))) return "Size"
+  return "Strength"
+}
+
+export function groupKey(name: string): string {
+  return name.trim().toLowerCase()
+}
+
+export interface Grouped<T> {
+  key: string
+  name: string
+  category: string
+  description: string | null
+  optionLabel: string
+  variants: T[]
+}
+
+/** Group option rows into products, keeping the order of each product's first row. */
+export function groupVariants<
+  T extends { name: string; strength: string; category: string; description: string | null; optionLabel?: string | null },
+>(rows: T[]): Grouped<T>[] {
+  const groups = new Map<string, Grouped<T>>()
+  for (const r of rows) {
+    const key = groupKey(r.name)
+    let g = groups.get(key)
+    if (!g) {
+      g = { key, name: r.name, category: r.category, description: r.description, optionLabel: "", variants: [] }
+      groups.set(key, g)
+    }
+    g.variants.push(r)
+    if (!g.description && r.description) g.description = r.description
+  }
+  for (const g of groups.values()) {
+    const explicit = g.variants.find((v) => v.optionLabel?.trim())?.optionLabel?.trim()
+    g.optionLabel = explicit || defaultOptionLabel(g.variants.map((v) => v.strength))
+  }
+  return [...groups.values()]
+}

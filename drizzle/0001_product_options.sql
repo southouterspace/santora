@@ -1,0 +1,1 @@
+ALTER TABLE `products` ADD `option_label` text;

@@ -151,6 +151,9 @@ export const products = sqliteTable(
     id: integer("id").primaryKey({ autoIncrement: true }),
     name: text("name").notNull(),
     strength: text("strength").notNull().default(""),
+    // Label for the option picker when several rows share a name, e.g. "Strength" or "Size".
+    // Null = worked out from the options (ml values → "Size", otherwise "Strength").
+    optionLabel: text("option_label"),
     category: text("category").notNull().default("Other"),
     description: text("description"),
     sku: text("sku"),

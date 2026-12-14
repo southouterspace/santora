@@ -28,6 +28,7 @@ export const getCatalog = createServerFn({ method: "GET" }).handler(async () => 
         id: p.id,
         name: p.name,
         strength: p.strength,
+        optionLabel: p.optionLabel,
         category: p.category,
         description: p.description,
         listPriceCents: price.listPriceCents,
