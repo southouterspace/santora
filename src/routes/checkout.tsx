@@ -1,5 +1,6 @@
 import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router"
 import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group"
+import { cn } from "~/lib/utils"
 import { useEffect, useRef, useState } from "react"
 import { Spinner } from "~/components/ui/spinner"
 import { CheckIcon } from "lucide-react"
@@ -215,9 +216,17 @@ function CheckoutPage() {
             {(["venmo", "zelle"] as const).map((m) => (
               <label
                 key={m}
-                className="flex cursor-pointer items-center gap-3 rounded-3xl bg-input/50 px-4 py-3 ring-1 ring-transparent has-data-checked:bg-card has-data-checked:ring-primary"
+                className={cn(
+                  "flex cursor-pointer items-center gap-3 rounded-3xl bg-input/50 px-4 py-3 ring-1 ring-transparent transition-colors has-data-checked:bg-[color-mix(in_oklab,var(--pm)_12%,var(--card))] has-data-checked:ring-(--pm) dark:has-data-checked:bg-[color-mix(in_oklab,var(--pm)_18%,var(--card))]",
+                  m === "venmo"
+                    ? "[--pm:#008CFF]"
+                    : "[--pm:#6C1CD3] dark:[--pm:#B592F5]"
+                )}
               >
-                <RadioGroupItem value={m} />
+                <RadioGroupItem
+                  value={m}
+                  className="data-checked:bg-(--pm) dark:data-checked:bg-(--pm) *:*:bg-white dark:*:*:bg-card"
+                />
                 <PaymentMethodLabel method={m} className="text-lg" />
               </label>
             ))}
