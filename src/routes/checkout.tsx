@@ -21,25 +21,31 @@ import { useCart } from "~/lib/cart"
 import { cartKey } from "~/lib/cart-cookie"
 import { formatMoney } from "~/lib/money"
 import { DISCOUNT_NOTES } from "~/lib/pricing"
-import { getCheckoutInfo, placeOrder, quoteCartFn } from "~/server/fns/shop"
+import { cachedQuote, fetchQuote, type QuoteResult } from "~/lib/quote-cache"
+import { getCheckoutInfo, placeOrder } from "~/server/fns/shop"
 
 export const Route = createFileRoute("/checkout")({
   beforeLoad: ({ context }) => {
     if (!context.viewer.user) throw redirect({ to: "/login" })
   },
   loader: () => getCheckoutInfo(),
+  // The shop preloads this route while the order bar shows; keep that data so the tap is instant.
+  staleTime: 60_000,
+  preloadStaleTime: 60_000,
   component: CheckoutPage,
 })
-
-type QuoteResult = Awaited<ReturnType<typeof quoteCartFn>>
 
 function CheckoutPage() {
   const info = Route.useLoaderData()
   const router = useRouter()
   const cart = useCart()
-  const [quote, setQuote] = useState<QuoteResult | null>(info.quote)
-  const [loading, setLoading] = useState(!info.quote)
+  // Start from a quote that's already here: the server's (from the cart cookie) or the one the shop
+  // fetched ahead of time. Either way, refresh it in the background.
+  const serverQuote = info.quote?.key === cartKey(cart.items, cart.code) ? info.quote : null
+  const [quote, setQuote] = useState<QuoteResult | null>(() => serverQuote ?? cachedQuote(cart.items, cart.code) ?? null)
+  const [loading, setLoading] = useState(() => !serverQuote && !cachedQuote(cart.items, cart.code))
   const [submitting, setSubmitting] = useState(false)
+  const firstRun = useRef(true)
   const [codeInput, setCodeInput] = useState(cart.code)
   const [checkingCode, setCheckingCode] = useState(false)
   const [payment, setPayment] = useState<"venmo" | "zelle">("venmo")
@@ -47,8 +53,6 @@ function CheckoutPage() {
   const [saveAddress, setSaveAddress] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const seq = useRef(0)
-  // The server already quoted the cart it saw in the cart cookie; only re-quote when the cart differs.
-  const quotedKey = useRef(info.quote?.key ?? null)
 
   function applyCode() {
     const next = codeInput.trim().toUpperCase()
@@ -59,16 +63,18 @@ function CheckoutPage() {
 
   const key = cartKey(cart.items, cart.code)
   useEffect(() => {
-    if (!cart.ready || cart.items.length === 0 || key === quotedKey.current) return
+    if (!cart.ready || cart.items.length === 0) return
     const id = ++seq.current
-    setLoading(true)
+    const cached = cachedQuote(cart.items, cart.code)
+    if (cached) setQuote(cached)
+    else setLoading(true)
+    // No delay the first time (or when a code is applied); debounce quantity edits on this page.
+    const delay = firstRun.current || checkingCode ? 0 : 250
+    firstRun.current = false
     const t = setTimeout(async () => {
       try {
-        const res = await quoteCartFn({ data: { items: cart.items, code: cart.code || null } })
-        if (id === seq.current) {
-          quotedKey.current = key
-          setQuote(res)
-        }
+        const res = await fetchQuote(cart.items, cart.code)
+        if (id === seq.current) setQuote(res)
       } catch (err) {
         if (id === seq.current) setError(errorMessage(err))
       } finally {
@@ -77,7 +83,7 @@ function CheckoutPage() {
           setCheckingCode(false)
         }
       }
-    }, 250)
+    }, delay)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, cart.ready])

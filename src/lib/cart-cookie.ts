@@ -32,5 +32,5 @@ export function decodeCart(raw: string | undefined, userId: string | null): Save
 
 /** Identifies a cart's contents, so checkout can tell whether a quote is still current. */
 export function cartKey(items: Array<{ productId: number; quantity: number }>, code: string | null) {
-  return JSON.stringify([items, code || null])
+  return JSON.stringify([[...items].sort((a, b) => a.productId - b.productId), code || null])
 }
