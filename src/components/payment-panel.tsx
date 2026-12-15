@@ -49,7 +49,8 @@ export function PaymentPanel({
       <h2 className="text-lg font-semibold">Pay {formatMoney(totalCents)}</h2>
       <p className="mt-1 text-sm text-muted-foreground">{payment.instructions}</p>
       <div className="mt-3 flex flex-col gap-2">
-        <CopyRow label="Payment note" value={note} />
+        {/* The Venmo button fills in the note itself; only Zelle needs it copied. */}
+        {showZelle ? <CopyRow label="Payment note" value={note} /> : null}
         {showVenmo ? (
           // The button opens Venmo with the handle, amount and note filled in, so no copy row.
           <a href={venmoLink(payment.venmoHandle, totalCents, note)} target="_blank" rel="noreferrer" className={buttonClass("primary", "lg", "w-full")}>
