@@ -244,10 +244,7 @@ function ProductCard({
       )}
       {showOptions ? (
         <div className="mt-2">
-          <div id={`opt-${group.key}`} className="mb-1 text-xs font-medium text-muted-foreground">
-            {group.optionLabel}
-          </div>
-          <div role="radiogroup" aria-labelledby={`opt-${group.key}`} onKeyDown={onRadioGroupKeyDown} className="flex flex-wrap gap-2">
+          <div role="radiogroup" aria-label={`${group.name} ${group.optionLabel.toLowerCase()}`} onKeyDown={onRadioGroupKeyDown} className="flex flex-wrap gap-2">
             {variants.map((v) => {
               const n = quantities[v.id] ?? 0
               const active = v.id === p.id
