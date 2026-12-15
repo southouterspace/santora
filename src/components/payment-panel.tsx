@@ -4,6 +4,8 @@ import { buttonClass } from "~/components/ui"
 import { formatMoney } from "~/lib/money"
 import { paymentNote, venmoLink } from "~/lib/payment"
 import type { StoreSettings } from "~/lib/settings"
+import { fillCopy } from "~/lib/copy"
+import { useCopy } from "~/lib/use-copy"
 
 function CopyRow({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false)
@@ -41,6 +43,7 @@ export function PaymentPanel({
   orderNumber: string
   storeName: string
 }) {
+  const copy = useCopy()
   const note = paymentNote(orderNumber, storeName)
   const showVenmo = !!payment.venmoHandle && method !== "zelle"
   const showZelle = !!(payment.zellePhone || payment.zelleEmail) && method !== "venmo"
@@ -57,7 +60,7 @@ export function PaymentPanel({
         <>
           <p className="text-sm text-muted-foreground">
             <ZelleLogo className="mr-1 inline align-[-0.2em]" />
-            Send {formatMoney(totalCents)} with Zelle from your bank app to:
+            {fillCopy(copy["order.zelleLine"], { total: formatMoney(totalCents), orderNumber })}
           </p>
           {payment.zellePhone ? <CopyRow label="Zelle phone" value={payment.zellePhone} /> : null}
           {payment.zelleEmail ? <CopyRow label="Zelle email" value={payment.zelleEmail} /> : null}

@@ -3,6 +3,7 @@ import { useFormatDate } from "~/lib/dates"
 import { PageHeader, StatusBadge, buttonClass } from "~/components/ui"
 import { formatMoney } from "~/lib/money"
 import { getMyOrders } from "~/server/fns/shop"
+import { useCopy } from "~/lib/use-copy"
 
 export const Route = createFileRoute("/orders/")({
   loader: () => getMyOrders(),
@@ -12,12 +13,13 @@ export const Route = createFileRoute("/orders/")({
 function OrdersPage() {
   const fmt = useFormatDate()
   const orders = Route.useLoaderData()
+  const copy = useCopy()
   return (
     <div className="page mx-auto max-w-3xl px-4 pt-6 pb-16">
       <PageHeader title="My orders" />
       {orders.length === 0 ? (
         <div className="card p-8 text-center">
-          <p className="text-muted-foreground">You haven't placed any orders yet.</p>
+          <p className="text-muted-foreground">{copy["orders.empty"]}</p>
           <Link to="/" className={buttonClass("primary", "md", "mt-4")}>
             Browse products
           </Link>

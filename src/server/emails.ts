@@ -1,6 +1,7 @@
 import { formatMoney } from "~/lib/money"
 import { paymentNote, venmoLink } from "~/lib/payment"
 import type { StoreSettings } from "~/lib/settings"
+import { fillCopy } from "~/lib/copy"
 import type { Order, OrderItem } from "./schema"
 import { appUrl, sendEmail } from "./email"
 
@@ -63,6 +64,7 @@ export async function sendNewOrderEmails(settings: StoreSettings, o: Order, item
   const adminUrl = appUrl(`/admin/orders/${o.id}`)
   const orderUrl = appUrl(`/orders/${o.orderNumber}`)
   const address = addressText(o)
+  const vars = { orderNumber: o.orderNumber, total: formatMoney(o.totalCents) }
 
   await sendEmail({
     to: settings.notifyEmail,
@@ -87,23 +89,24 @@ ${o.customerNote ? `<p style="font-size:14px"><strong>Note</strong><br/>${esc(o.
     subject: `Your ${settings.storeName} order ${o.orderNumber}`,
     html: layout(
       settings,
-      `<h2 style="margin:0 0 8px">Thanks, we got your order</h2>
-<p style="margin:0 0 12px;font-size:14px">Order <strong>${esc(o.orderNumber)}</strong> is waiting for payment.</p>
+      `<h2 style="margin:0 0 8px">${esc(settings.copy["email.placedHeading"])}</h2>
+<p style="margin:0 0 12px;font-size:14px">${esc(fillCopy(settings.copy["email.placedBody"], vars))}</p>
 ${itemsTable(items)}${totalsBlock(o)}${payHtml(settings, o)}
 <p><a href="${orderUrl}">View your order</a></p>`,
     ),
-    text: `Thanks, we got your order ${o.orderNumber}.\n\n${itemsText(items)}\n\nTotal: ${formatMoney(o.totalCents)}\n\nPay with Venmo @${settings.payment.venmoHandle} or Zelle ${[settings.payment.zellePhone, settings.payment.zelleEmail].filter(Boolean).join(" / ")}.\nPayment note: ${paymentNote(o.orderNumber, settings.storeName)}\n\n${orderUrl}`,
+    text: `${settings.copy["email.placedHeading"]}\n${fillCopy(settings.copy["email.placedBody"], vars)}\n\n${itemsText(items)}\n\nTotal: ${formatMoney(o.totalCents)}\n\nPay with Venmo @${settings.payment.venmoHandle} or Zelle ${[settings.payment.zellePhone, settings.payment.zelleEmail].filter(Boolean).join(" / ")}.\nPayment note: ${paymentNote(o.orderNumber, settings.storeName)}\n\n${orderUrl}`,
   })
 }
 
 export async function sendStatusEmail(settings: StoreSettings, o: Order, kind: "paid" | "shipped" | "delivered" | "cancelled") {
   const orderUrl = appUrl(`/orders/${o.orderNumber}`)
   const copy = {
-    paid: { subject: `Payment received for ${o.orderNumber}`, body: "We received your payment. We'll let you know when it ships." },
-    shipped: { subject: `Order ${o.orderNumber} has shipped`, body: "Your order is on the way." },
-    delivered: { subject: `Order ${o.orderNumber} was delivered`, body: "Your order was delivered." },
-    cancelled: { subject: `Order ${o.orderNumber} was cancelled`, body: "Your order was cancelled. Reply to this email with any questions." },
+    paid: { subject: `Payment received for ${o.orderNumber}` },
+    shipped: { subject: `Order ${o.orderNumber} has shipped` },
+    delivered: { subject: `Order ${o.orderNumber} was delivered` },
+    cancelled: { subject: `Order ${o.orderNumber} was cancelled` },
   }[kind]
+  const body = esc(fillCopy(settings.copy[`email.${kind}`], { orderNumber: o.orderNumber, total: formatMoney(o.totalCents) }))
   const tracking =
     kind === "shipped" && o.trackingUrl
       ? `<p><a href="${o.trackingUrl}" style="display:inline-block;background:#1d4ed8;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">Track package</a></p>`
@@ -112,8 +115,8 @@ export async function sendStatusEmail(settings: StoreSettings, o: Order, kind: "
     to: o.customerEmail,
     replyTo: settings.supportEmail,
     subject: copy.subject,
-    html: layout(settings, `<h2 style="margin:0 0 8px">${esc(copy.subject)}</h2><p style="font-size:14px">${copy.body}</p>${tracking}<p><a href="${orderUrl}">View your order</a></p>`),
-    text: `${copy.body}\n${kind === "shipped" && o.trackingUrl ? `Track: ${o.trackingUrl}\n` : ""}${orderUrl}`,
+    html: layout(settings, `<h2 style="margin:0 0 8px">${esc(copy.subject)}</h2><p style="font-size:14px">${body}</p>${tracking}<p><a href="${orderUrl}">View your order</a></p>`),
+    text: `${fillCopy(settings.copy[`email.${kind}`], { orderNumber: o.orderNumber, total: formatMoney(o.totalCents) })}\n${kind === "shipped" && o.trackingUrl ? `Track: ${o.trackingUrl}\n` : ""}${orderUrl}`,
   })
 }
 

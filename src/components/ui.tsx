@@ -17,6 +17,7 @@ import { Switch } from "~/components/ui/switch"
 import { Textarea } from "~/components/ui/textarea"
 import { Toaster } from "~/components/ui/toast"
 import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group"
+import { useStatusLabel } from "~/lib/use-copy"
 
 export { toast } from "~/components/ui/toast"
 
@@ -599,9 +600,10 @@ export const STATUS_LABEL: Record<string, string> = {
 }
 
 export function StatusBadge({ status }: { status: string }) {
+  const label = useStatusLabel(STATUS_LABEL)
   return (
     <Badge variant="secondary" className={STATUS_STYLE[status]}>
-      {STATUS_LABEL[status] ?? status}
+      {label(status)}
     </Badge>
   )
 }

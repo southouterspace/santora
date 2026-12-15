@@ -39,6 +39,7 @@ export const getViewer = createServerFn({ method: "GET" }).handler(async () => {
       timezone: settings.timezone,
       compliance: settings.compliance,
     },
+    copy: settings.copy,
   }
 })
 

@@ -1,12 +1,18 @@
-import { Link, createFileRoute, useRouter } from "@tanstack/react-router"
+import { Link, createFileRoute, useNavigate, useRouter } from "@tanstack/react-router"
 import { useState, type ReactNode } from "react"
 import { BottomBar, Btn, PageHeader, SelectField, SwitchField, TextAreaField, TextField, errorMessage, toast } from "~/components/ui"
 import { centsToInput, parseMoney } from "~/lib/money"
 import { Spinner } from "~/components/ui/spinner"
 import type { ShippingMode, SignupMode, StoreSettings, TrackingProvider } from "~/lib/settings"
 import { adminGetSettings, adminSaveSettings } from "~/server/fns/admin"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs"
+import { COPY_GROUPS, DEFAULT_COPY, type CopyField, type CopyKey } from "~/lib/copy"
+import { oneOf, searchParams } from "~/lib/search"
+
+const TABS = ["general", "copy"] as const
 
 export const Route = createFileRoute("/admin/settings")({
+  validateSearch: searchParams({ tab: oneOf(TABS) }),
   loader: () => adminGetSettings(),
   component: SettingsPage,
 })
@@ -36,6 +42,8 @@ function SettingsPage() {
   const { flags } = Route.useRouteContext().viewer
   const initial = Route.useLoaderData()
   const router = useRouter()
+  const navigate = useNavigate({ from: Route.fullPath })
+  const tab = Route.useSearch().tab ?? "general"
   const [s, setS] = useState<StoreSettings>(initial)
   // Number fields keep the text as typed ("8.", "") and are parsed on save, so typing never snaps back.
   const [text, setText] = useState(() => textFields(initial))
@@ -56,8 +64,12 @@ function SettingsPage() {
         shipping: { ...s.shipping, flatCents: parseMoney(text.flat) ?? 0, freeOverCents: parseMoney(text.freeOver) ?? 0 },
         tax: { ...s.tax, ratePercent: Math.max(0, Number(text.taxRate) || 0) },
         compliance: { ...s.compliance, minAge: Math.round(Number(text.minAge)) || 18 },
+        // Blank copy goes back to the default.
+        copy: Object.fromEntries(Object.entries(s.copy).map(([k, v]) => [k, v.trim() ? v : DEFAULT_COPY[k as CopyKey]])) as StoreSettings["copy"],
       }
-      await adminSaveSettings({ data: next })
+      // Only store copy that differs from the defaults, so later wording fixes in code still reach unchanged text.
+      const storedCopy = Object.fromEntries(Object.entries(next.copy).filter(([k, v]) => v !== DEFAULT_COPY[k as CopyKey]))
+      await adminSaveSettings({ data: { ...next, copy: storedCopy as StoreSettings["copy"] } })
       setS(next)
       setText(textFields(next))
       setSaved(JSON.stringify([next, textFields(next)]))
@@ -73,7 +85,30 @@ function SettingsPage() {
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader title="Settings" />
-      <div className="flex flex-col gap-6 pb-24">
+      <Tabs
+        value={tab}
+        onValueChange={(v) => navigate({ search: { tab: v === "general" ? undefined : (v as (typeof TABS)[number]) }, replace: true })}
+        className="gap-4 pb-24"
+      >
+        <TabsList>
+          <TabsTrigger value="general">General</TabsTrigger>
+          <TabsTrigger value="copy">Copy</TabsTrigger>
+        </TabsList>
+        <TabsContent value="copy" className="flex flex-col gap-6">
+          {COPY_GROUPS.map((g) => (
+            <Card key={g.title} title={g.title}>
+              {g.fields.map((f) => (
+                <CopyInput
+                  key={f.key}
+                  field={f}
+                  value={s.copy[f.key]}
+                  onChange={(v) => setS((prev) => ({ ...prev, copy: { ...prev.copy, [f.key]: v } }))}
+                />
+              ))}
+            </Card>
+          ))}
+        </TabsContent>
+        <TabsContent value="general" className="flex flex-col gap-6">
         <Card title="Your sign-in">
           <Link to="/account" hash="passkeys" className="text-sm font-medium text-primary underline">
             Manage passkeys and password
@@ -191,7 +226,8 @@ function SettingsPage() {
           />
           <TextAreaField label="Research-use disclaimer" name="disclaimer" value={s.compliance.disclaimer} onValueChange={(v) => setIn("compliance", { disclaimer: v })} rows={4} />
         </Card>
-      </div>
+        </TabsContent>
+      </Tabs>
 
       <BottomBar>
         <div className="mx-auto flex max-w-2xl justify-end">
@@ -203,4 +239,12 @@ function SettingsPage() {
       </BottomBar>
     </div>
   )
+}
+
+/** One editable string. Clearing it shows the default as a placeholder, and saving a blank brings the default back. */
+function CopyInput({ field, value, onChange }: { field: CopyField; value: string; onChange: (v: string) => void }) {
+  const fallback = DEFAULT_COPY[field.key as CopyKey]
+  const description = field.tokens?.length ? `Can use ${field.tokens.map((t) => `{${t}}`).join(", ")}` : undefined
+  const props = { label: field.label, name: field.key, value, placeholder: fallback, description, onValueChange: onChange }
+  return field.multiline ? <TextAreaField {...props} rows={2} /> : <TextField {...props} />
 }

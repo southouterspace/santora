@@ -1,5 +1,6 @@
 // Store settings that the admin can change without a deploy. Anything still undecided
 // (shipping, tax, inventory, tracking, branding) lives here so it never has to be hard-coded.
+import { DEFAULT_COPY, resolveCopy, type SiteCopy } from "./copy"
 
 export type SignupMode = "invite" | "approval" | "open"
 export type ShippingMode = "none" | "flat" | "free_over"
@@ -43,6 +44,8 @@ export interface StoreSettings {
     minAge: number
     disclaimer: string
   }
+  /** Customer-facing text (Settings > Copy). Blank entries fall back to the defaults in ~/lib/copy. */
+  copy: SiteCopy
 }
 
 export const DEFAULT_SETTINGS: StoreSettings = {
@@ -76,6 +79,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
     disclaimer:
       "All products are sold for research use only. Not for human consumption. Not intended to diagnose, treat, cure, or prevent any disease. These statements have not been evaluated by the Food and Drug Administration.",
   },
+  copy: DEFAULT_COPY,
 }
 
 /** Deep-merge stored values over defaults so new settings keys always have a value. */
@@ -90,5 +94,6 @@ export function mergeSettings(stored: Partial<Record<string, unknown>>): StoreSe
       out[key] = value
     }
   }
+  out.copy = resolveCopy(stored.copy as Record<string, unknown> | undefined)
   return out as unknown as StoreSettings
 }

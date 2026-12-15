@@ -173,3 +173,18 @@ describe("order status changes", () => {
     expect(canChangeStatus("draft", "paid")).toBe(false)
   })
 })
+
+describe("site copy", async () => {
+  const { resolveCopy, fillCopy, DEFAULT_COPY } = await import("../src/lib/copy")
+  const { mergeSettings } = await import("../src/lib/settings")
+  it("falls back to defaults for blank or missing text", () => {
+    const c = resolveCopy({ "status.paid": "Payment in", "status.shipped": "  ", bogus: "x" })
+    expect(c["status.paid"]).toBe("Payment in")
+    expect(c["status.shipped"]).toBe(DEFAULT_COPY["status.shipped"])
+    expect((c as Record<string, string>).bogus).toBeUndefined()
+    expect(mergeSettings({}).copy).toEqual(DEFAULT_COPY)
+  })
+  it("fills placeholders and keeps unknown ones", () => {
+    expect(fillCopy("Order {orderNumber}: {total} {nope}", { orderNumber: "S-1", total: "$5.00" })).toBe("Order S-1: $5.00 {nope}")
+  })
+})

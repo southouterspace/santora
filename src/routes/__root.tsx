@@ -84,7 +84,7 @@ function StorefrontGate({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto max-w-md px-4 py-20 text-center">
       <h1 className="text-2xl font-semibold tracking-tight">{viewer.store.storeName}</h1>
-      <p className="mt-2 text-muted-foreground">Our ordering site is coming soon.</p>
+      <p className="mt-2 text-muted-foreground">{viewer.copy["shop.comingSoon"]}</p>
       {viewer.store.supportEmail ? (
         <a href={`mailto:${viewer.store.supportEmail}`} className="mt-4 inline-block text-primary underline">
           Contact us

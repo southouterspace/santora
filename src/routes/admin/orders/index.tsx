@@ -4,6 +4,7 @@ import { useFormatDate } from "~/lib/dates"
 import { Input } from "~/components/ui/input"
 import { useEffect, useState } from "react"
 import { PageHeader, StatusBadge, STATUS_LABEL, buttonClass, cx } from "~/components/ui"
+import { useStatusLabel } from "~/lib/use-copy"
 import { Plus } from "lucide-react"
 import { formatMoney } from "~/lib/money"
 import { adminListOrders } from "~/server/fns/admin"
@@ -22,6 +23,7 @@ export const Route = createFileRoute("/admin/orders/")({
 function OrdersPage() {
   const fmt = useFormatDate()
   const { orders, counts } = Route.useLoaderData()
+  const statusLabel = useStatusLabel(STATUS_LABEL)
   const search = Route.useSearch()
   const status = search.status ?? "all"
   const q = search.q
@@ -66,7 +68,7 @@ function OrdersPage() {
                 status === f ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground",
               )}
             >
-              {f === "all" ? "All" : STATUS_LABEL[f]} <span className="opacity-70">{f === "all" ? total : (counts[f] ?? 0)}</span>
+              {f === "all" ? "All" : statusLabel(f)} <span className="opacity-70">{f === "all" ? total : (counts[f] ?? 0)}</span>
             </Link>
           ))}
         </div>

@@ -5,6 +5,8 @@ import { PaymentPanel } from "~/components/payment-panel"
 import { Alert, StatusBadge, buttonClass } from "~/components/ui"
 import { formatMoney } from "~/lib/money"
 import { getMyOrder } from "~/server/fns/shop"
+import { fillCopy } from "~/lib/copy"
+import { useCopy } from "~/lib/use-copy"
 
 const validateSearch = searchParams({ placed: bool })
 
@@ -19,6 +21,8 @@ function OrderPage() {
   const { order, items, events, payment, storeName } = Route.useLoaderData()
   const { placed } = Route.useSearch()
   const awaiting = order.status === "awaiting_payment"
+  const copy = useCopy()
+  const vars = { orderNumber: order.orderNumber, total: formatMoney(order.totalCents) }
 
   return (
     <div className="page mx-auto max-w-3xl px-4 pt-6 pb-16">
@@ -32,7 +36,7 @@ function OrderPage() {
 
       {placed ? (
         <div className="mb-4">
-          <Alert tone="success">Thanks! Your order is in. We emailed you a copy. Pay below to get it moving.</Alert>
+          <Alert tone="success">{fillCopy(copy["order.placedAlert"], vars)}</Alert>
         </div>
       ) : null}
 

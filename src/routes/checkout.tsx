@@ -18,6 +18,7 @@ import {
   toast,
 } from "~/components/ui"
 import { useCart } from "~/lib/cart"
+import { useCopy } from "~/lib/use-copy"
 import { cartKey } from "~/lib/cart-cookie"
 import { formatMoney } from "~/lib/money"
 import { DISCOUNT_NOTES } from "~/lib/pricing"
@@ -36,6 +37,7 @@ export const Route = createFileRoute("/checkout")({
 })
 
 function CheckoutPage() {
+  const copy = useCopy()
   const info = Route.useLoaderData()
   const router = useRouter()
   const cart = useCart()
@@ -91,7 +93,7 @@ function CheckoutPage() {
   if (cart.ready && cart.count === 0) {
     return (
       <div className="mx-auto max-w-md px-4 py-16 text-center">
-        <h1 className="text-2xl font-semibold">Your cart is empty</h1>
+        <h1 className="text-2xl font-semibold">{copy["cart.empty"]}</h1>
         <Link to="/" className={buttonClass("primary", "lg", "mt-6")}>
           Browse products
         </Link>
