@@ -4,9 +4,11 @@ import { cn } from "cn"
 import { ChevronRightIcon, CheckIcon } from "lucide-react"
 
 function DropdownMenu({
+  presentation = "popover",
   ...props
 }: React.ComponentProps<typeof MenuPrimitive.Menu>) {
-  return <MenuPrimitive.Menu {...props} />
+  // Stay anchored to the trigger on phones too (ui-sdk's "auto" turns menus into bottom sheets).
+  return <MenuPrimitive.Menu presentation={presentation} {...props} />
 }
 
 function DropdownMenuTrigger({

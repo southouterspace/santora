@@ -204,11 +204,12 @@ export function SelectField<T extends string>({
     <Field className={cx("gap-2", className)}>
       {label ? <FieldLabel htmlFor={id}>{label}</FieldLabel> : null}
       <Select<T>
+        // Anchored to the field on phones too, not a bottom sheet.
+        presentation="popover"
         name={name}
         value={value}
         defaultValue={defaultValue}
         placeholder={placeholder}
-        presentation="auto"
         onValueChange={(v) => {
           if (v !== null && v !== undefined && onValueChange) onValueChange(v as T)
         }}
@@ -216,7 +217,7 @@ export function SelectField<T extends string>({
         <SelectTrigger id={id} className={cx("w-full", INPUT)}>
           <SelectValue />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent alignItemWithTrigger={false}>
           {options.map((o) => (
             <SelectItem key={o.value} value={o.value} className="min-h-11 text-base sm:min-h-9 sm:text-sm">
               {o.label}
@@ -248,10 +249,11 @@ export function MultiSelectField({
     <Field className="gap-2">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Select<string>
+        // Anchored to the field on phones too, not a bottom sheet.
+        presentation="popover"
         multiple
         value={value}
         placeholder={placeholder}
-        presentation="auto"
         onValueChange={(v) => onValueChange((v as string[] | null) ?? [])}
       >
         <SelectTrigger id={id} className={cx("w-full truncate", INPUT)}>
@@ -265,7 +267,7 @@ export function MultiSelectField({
             }
           </SelectValue>
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent alignItemWithTrigger={false}>
           {options.map((o) => (
             <SelectItem key={o.value} value={o.value} className="min-h-11 text-base sm:min-h-9 sm:text-sm">
               {o.label}
