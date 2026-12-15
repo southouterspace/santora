@@ -14,7 +14,7 @@ export function VenmoLogo({ mono, className }: { mono?: boolean; className?: str
       role="img"
       aria-label="Venmo"
       viewBox="0 9.6 24 4.8"
-      className={cx("size-auto h-[1.1em] w-auto shrink-0", mono ? "fill-current" : "fill-[#008CFF]", className)}
+      className={cx("size-auto h-[0.8em] w-auto shrink-0", mono ? "fill-current" : "fill-[#008CFF]", className)}
     >
       <path d={VENMO_PATH} />
     </svg>
@@ -33,7 +33,7 @@ export function ZelleLogo({ mono, className }: { mono?: boolean; className?: str
   )
 }
 
-/** Venmo's wordmark, or Zelle's mark with its name. */
+/** Venmo's wordmark, or Zelle's mark with its name. The wordmark is 0.8em tall so its letters match the cap height of "Zelle". */
 export function PaymentMethodLabel({ method, mono, className }: { method: "venmo" | "zelle"; mono?: boolean; className?: string }) {
   return method === "venmo" ? (
     <VenmoLogo mono={mono} className={className} />
