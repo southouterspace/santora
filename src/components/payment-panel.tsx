@@ -44,30 +44,26 @@ export function PaymentPanel({
   const note = paymentNote(orderNumber, storeName)
   const showVenmo = !!payment.venmoHandle && method !== "zelle"
   const showZelle = !!(payment.zellePhone || payment.zelleEmail) && method !== "venmo"
+  // Minimal: Venmo is just its button (it opens Venmo with the handle, amount and note filled in).
+  // Zelle has no link, so it shows where to send and copy buttons, without a wrapping card.
   return (
-    <section className="rounded-3xl border border-border bg-muted p-4">
-      <h2 className="text-lg font-semibold">Pay {formatMoney(totalCents)}</h2>
-      <p className="mt-1 text-sm text-muted-foreground">{payment.instructions}</p>
-      <div className="mt-3 flex flex-col gap-2">
-        {/* The Venmo button fills in the note itself; only Zelle needs it copied. */}
-        {showZelle ? <CopyRow label="Payment note" value={note} /> : null}
-        {showVenmo ? (
-          // The button opens Venmo with the handle, amount and note filled in, so no copy row.
-          <a href={venmoLink(payment.venmoHandle, totalCents, note)} target="_blank" rel="noreferrer" className={buttonClass("primary", "lg", "w-full")}>
-            Pay with <VenmoLogo mono className="h-[1.15em]! translate-y-px" />
-          </a>
-        ) : null}
-        {showZelle ? (
-          <>
-            <p className="mt-1 text-sm text-muted-foreground">
-              <ZelleLogo className="mr-1 inline align-[-0.2em]" />
-              Zelle: open your bank app, choose Zelle, and send {formatMoney(totalCents)} to:
-            </p>
-            {payment.zellePhone ? <CopyRow label="Zelle phone" value={payment.zellePhone} /> : null}
-            {payment.zelleEmail ? <CopyRow label="Zelle email" value={payment.zelleEmail} /> : null}
-          </>
-        ) : null}
-      </div>
-    </section>
+    <div className="flex flex-col gap-2">
+      {showVenmo ? (
+        <a href={venmoLink(payment.venmoHandle, totalCents, note)} target="_blank" rel="noreferrer" className={buttonClass("primary", "lg", "w-full")}>
+          Pay with <VenmoLogo mono className="h-[1.15em]! translate-y-px" />
+        </a>
+      ) : null}
+      {showZelle ? (
+        <>
+          <p className="text-sm text-muted-foreground">
+            <ZelleLogo className="mr-1 inline align-[-0.2em]" />
+            Send {formatMoney(totalCents)} with Zelle from your bank app to:
+          </p>
+          {payment.zellePhone ? <CopyRow label="Zelle phone" value={payment.zellePhone} /> : null}
+          {payment.zelleEmail ? <CopyRow label="Zelle email" value={payment.zelleEmail} /> : null}
+          <CopyRow label="Payment note" value={note} />
+        </>
+      ) : null}
+    </div>
   )
 }
