@@ -11,7 +11,6 @@ import {
 import { useEffect, useState, type ReactNode } from "react"
 import { Btn, Modal, Sheet, Toasts, cx } from "~/components/ui"
 import { CartProvider } from "~/lib/cart"
-import { authClient } from "~/lib/auth-client"
 import { syncThemeColor, themeBootScript, useTheme, type ThemeChoice } from "~/lib/theme"
 import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react"
 import { confirmAge, getViewer } from "~/server/fns/session"
@@ -44,7 +43,7 @@ function RootComponent() {
   const { viewer } = Route.useRouteContext()
   return (
     <RootDocument>
-      <CartProvider userId={viewer.user?.id ?? null}>
+      <CartProvider userId={viewer.user?.id ?? null} initial={viewer.cart}>
         <div className="flex min-h-dvh flex-col">
           <SiteHeader />
           <main className="flex-1">
@@ -125,6 +124,7 @@ function SiteHeader() {
 
   async function signOut() {
     setMenuOpen(false)
+    const { authClient } = await loadAuthClient()
     await authClient.signOut()
     await router.invalidate()
     router.navigate({ to: "/login" })
@@ -319,6 +319,10 @@ function AgeGate() {
   )
 }
 
+// Better Auth's client (with passkeys) is ~50 KB; every page loads this file, but only sign-out and the
+// passkey prompt need it, so fetch it then. Sign-in and account pages import it directly.
+const loadAuthClient = () => import("~/lib/auth-client")
+
 export const passkeyPromptKey = (userId: string) => `santora-passkey-prompt-${userId}`
 
 /** After sign-in, offer a passkey once to anyone who doesn't have one yet. */
@@ -348,7 +352,7 @@ function PasskeyPrompt() {
       open={open}
       onOpenChange={(o) => !o && dismiss()}
       title="Sign in faster with a passkey"
-      description="Use Face ID, Touch ID or your device's screen lock instead of typing a password. You can manage passkeys any time under Account."
+      description="Use Face ID, Touch ID or your screen lock instead of a password."
     >
       {error ? <p className="mb-3 text-sm text-destructive">{error}</p> : null}
       <div className="flex flex-col gap-2 sm:flex-row-reverse">
@@ -356,6 +360,7 @@ function PasskeyPrompt() {
           className="w-full sm:w-auto"
           onClick={async () => {
             setError(null)
+            const { authClient } = await loadAuthClient()
             const res = await authClient.passkey.addPasskey({ name: deviceName() })
             if (res?.error) return setError(res.error.message ?? "Couldn't save the passkey. Try again from Account.")
             setHidden(true)

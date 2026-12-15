@@ -8,6 +8,7 @@ import { googleEnabled } from "../google"
 import { db, schema } from "../db"
 import { flags } from "../flags"
 import { loadSettings } from "../settings-store"
+import { CART_COOKIE, decodeCart } from "~/lib/cart-cookie"
 
 const AGE_COOKIE = "santora_age_ok"
 
@@ -28,6 +29,7 @@ export const getViewer = createServerFn({ method: "GET" }).handler(async () => {
     flags,
     googleSignIn: googleEnabled(),
     ageConfirmed: getCookie(AGE_COOKIE) === "1",
+    cart: decodeCart(getCookie(CART_COOKIE), user?.id ?? null),
     store: {
       storeName: settings.storeName,
       tagline: settings.tagline,

@@ -1,13 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router"
+import { searchParams, bool } from "~/lib/search"
 import { useFormatDate } from "~/lib/dates"
-import { z } from "zod"
 import { PaymentPanel } from "~/components/payment-panel"
 import { Alert, StatusBadge, buttonClass } from "~/components/ui"
 import { formatMoney } from "~/lib/money"
 import { getMyOrder } from "~/server/fns/shop"
 
+const validateSearch = searchParams({ placed: bool })
+
 export const Route = createFileRoute("/orders/$orderNumber")({
-  validateSearch: z.object({ placed: z.boolean().optional() }),
+  validateSearch,
   loader: ({ params }) => getMyOrder({ data: { orderNumber: params.orderNumber } }),
   component: OrderPage,
 })

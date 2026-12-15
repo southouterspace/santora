@@ -2,6 +2,7 @@ import { Link, createFileRoute, useRouter } from "@tanstack/react-router"
 import { useState, type ReactNode } from "react"
 import { BottomBar, Btn, PageHeader, SelectField, SwitchField, TextAreaField, TextField, errorMessage, toast } from "~/components/ui"
 import { centsToInput, parseMoney } from "~/lib/money"
+import { Spinner } from "~/components/ui/spinner"
 import type { ShippingMode, SignupMode, StoreSettings, TrackingProvider } from "~/lib/settings"
 import { adminGetSettings, adminSaveSettings } from "~/server/fns/admin"
 
@@ -22,16 +23,26 @@ function Card({ title, description, children }: { title: string; description?: R
   )
 }
 
+function textFields(s: StoreSettings) {
+  return {
+    flat: centsToInput(s.shipping.flatCents),
+    freeOver: centsToInput(s.shipping.freeOverCents),
+    taxRate: String(s.tax.ratePercent),
+    minAge: String(s.compliance.minAge),
+  }
+}
+
 function SettingsPage() {
   const { flags } = Route.useRouteContext().viewer
   const initial = Route.useLoaderData()
   const router = useRouter()
   const [s, setS] = useState<StoreSettings>(initial)
-  const [money, setMoney] = useState({
-    flat: centsToInput(initial.shipping.flatCents),
-    freeOver: centsToInput(initial.shipping.freeOverCents),
-  })
+  // Number fields keep the text as typed ("8.", "") and are parsed on save, so typing never snaps back.
+  const [text, setText] = useState(() => textFields(initial))
+  const setTextField = (key: keyof typeof text) => (v: string) => setText((t) => ({ ...t, [key]: v }))
   const [saving, setSaving] = useState(false)
+  const [saved, setSaved] = useState(() => JSON.stringify([initial, textFields(initial)]))
+  const dirty = JSON.stringify([s, text]) !== saved
 
   const set = <K extends keyof StoreSettings>(key: K, value: StoreSettings[K]) => setS((prev) => ({ ...prev, [key]: value }))
   const setIn = <K extends keyof StoreSettings>(key: K, patch: Partial<StoreSettings[K]>) =>
@@ -40,12 +51,16 @@ function SettingsPage() {
   async function save() {
     setSaving(true)
     try {
-      await adminSaveSettings({
-        data: {
-          ...s,
-          shipping: { ...s.shipping, flatCents: parseMoney(money.flat) ?? 0, freeOverCents: parseMoney(money.freeOver) ?? 0 },
-        },
-      })
+      const next: StoreSettings = {
+        ...s,
+        shipping: { ...s.shipping, flatCents: parseMoney(text.flat) ?? 0, freeOverCents: parseMoney(text.freeOver) ?? 0 },
+        tax: { ...s.tax, ratePercent: Math.max(0, Number(text.taxRate) || 0) },
+        compliance: { ...s.compliance, minAge: Math.round(Number(text.minAge)) || 18 },
+      }
+      await adminSaveSettings({ data: next })
+      setS(next)
+      setText(textFields(next))
+      setSaved(JSON.stringify([next, textFields(next)]))
       toast.success("Settings saved")
       router.invalidate()
     } catch (err) {
@@ -57,9 +72,9 @@ function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader title="Settings" description="Undecided items like shipping, tax and inventory can be changed here anytime." />
+      <PageHeader title="Settings" />
       <div className="flex flex-col gap-6 pb-24">
-        <Card title="Your sign-in" description="Add a passkey or change your password.">
+        <Card title="Your sign-in">
           <Link to="/account" hash="passkeys" className="text-sm font-medium text-primary underline">
             Manage passkeys and password
           </Link>
@@ -70,7 +85,7 @@ function SettingsPage() {
           <TextField label="Tagline" name="tagline" value={s.tagline} onValueChange={(v) => set("tagline", v)} />
           <TextField label="New-order emails go to" name="notifyEmail" type="email" value={s.notifyEmail} onValueChange={(v) => set("notifyEmail", v)} />
           <TextField label="Customer support email" name="supportEmail" type="email" value={s.supportEmail} onValueChange={(v) => set("supportEmail", v)} />
-          <TextField label="Time zone (for the dashboard)" name="timezone" value={s.timezone} onValueChange={(v) => set("timezone", v)} description="e.g. America/Chicago" />
+          <TextField label="Time zone" name="timezone" value={s.timezone} onValueChange={(v) => set("timezone", v)} placeholder="America/Chicago" />
         </Card>
 
         <Card title="Who can sign up">
@@ -96,7 +111,7 @@ function SettingsPage() {
           />
         </Card>
 
-        <Card title="Payment" description="Shown to customers after they place an order.">
+        <Card title="Payment">
           <TextField label="Venmo username" name="venmo" value={s.payment.venmoHandle} onValueChange={(v) => setIn("payment", { venmoHandle: v.replace(/^@/, "") })} />
           <TextField label="Zelle phone" name="zellePhone" type="tel" value={s.payment.zellePhone} onValueChange={(v) => setIn("payment", { zellePhone: v })} />
           <TextField label="Zelle email" name="zelleEmail" type="email" value={s.payment.zelleEmail} onValueChange={(v) => setIn("payment", { zelleEmail: v })} />
@@ -116,23 +131,23 @@ function SettingsPage() {
           />
           {s.shipping.mode !== "none" ? (
             <div className="grid grid-cols-2 gap-3">
-              <TextField label="Flat rate ($)" name="flat" inputMode="decimal" value={money.flat} onValueChange={(v) => setMoney((m) => ({ ...m, flat: v }))} />
+              <TextField label="Flat rate ($)" name="flat" inputMode="decimal" value={text.flat} onValueChange={setTextField("flat")} />
               {s.shipping.mode === "free_over" ? (
-                <TextField label="Free over ($)" name="freeOver" inputMode="decimal" value={money.freeOver} onValueChange={(v) => setMoney((m) => ({ ...m, freeOver: v }))} />
+                <TextField label="Free over ($)" name="freeOver" inputMode="decimal" value={text.freeOver} onValueChange={setTextField("freeOver")} />
               ) : null}
             </div>
           ) : null}
           <SwitchField label="Ask for a shipping address at checkout" checked={s.shipping.collectAddress} onCheckedChange={(v) => setIn("shipping", { collectAddress: v })} />
         </Card>
 
-        <Card title="Sales tax" description="Leave at 0 if you don't collect tax.">
+        <Card title="Sales tax">
           <div className="grid grid-cols-2 gap-3">
             <TextField
               label="Tax rate (%)"
               name="taxRate"
               inputMode="decimal"
-              value={String(s.tax.ratePercent)}
-              onValueChange={(v) => setIn("tax", { ratePercent: Number(v) || 0 })}
+              value={text.taxRate}
+              onValueChange={setTextField("taxRate")}
             />
             <TextField label="Label" name="taxLabel" value={s.tax.label} onValueChange={(v) => setIn("tax", { label: v })} />
           </div>
@@ -141,19 +156,17 @@ function SettingsPage() {
         <Card title="Inventory">
           <SwitchField
             label="Track stock"
-            description="Set stock on each product. Orders reserve stock; cancelling puts it back."
             checked={s.inventory.track}
             onCheckedChange={(v) => setIn("inventory", { track: v })}
           />
           {s.inventory.track ? (
-            <SwitchField label="Hide sold-out products" description="Otherwise they show as sold out." checked={s.inventory.hideSoldOut} onCheckedChange={(v) => setIn("inventory", { hideSoldOut: v })} />
+            <SwitchField label="Hide sold-out products" checked={s.inventory.hideSoldOut} onCheckedChange={(v) => setIn("inventory", { hideSoldOut: v })} />
           ) : null}
         </Card>
 
         {flags.liveTracking ? (
         <Card
           title="Package tracking"
-          description="Tracking links work with no service. A tracking service adds live status, ETA, and automatic delivered updates."
         >
           <SelectField<TrackingProvider>
             label="Tracking service"
@@ -173,8 +186,8 @@ function SettingsPage() {
             label="Minimum age"
             name="minAge"
             inputMode="numeric"
-            value={String(s.compliance.minAge)}
-            onValueChange={(v) => setIn("compliance", { minAge: Number(v) || 18 })}
+            value={text.minAge}
+            onValueChange={setTextField("minAge")}
           />
           <TextAreaField label="Research-use disclaimer" name="disclaimer" value={s.compliance.disclaimer} onValueChange={(v) => setIn("compliance", { disclaimer: v })} rows={4} />
         </Card>
@@ -182,8 +195,9 @@ function SettingsPage() {
 
       <BottomBar>
         <div className="mx-auto flex max-w-2xl justify-end">
-          <Btn size="lg" className="w-full sm:w-auto" onClick={save} disabled={saving}>
-            {saving ? "Saving…" : "Save settings"}
+          <Btn size="lg" className="w-full sm:w-auto" onClick={save} disabled={saving || !dirty}>
+            {saving ? <Spinner data-icon="inline-start" /> : null}
+            Save settings
           </Btn>
         </div>
       </BottomBar>

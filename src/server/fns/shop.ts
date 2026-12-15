@@ -2,6 +2,8 @@ import { redirect } from "@tanstack/react-router"
 import { createServerFn } from "@tanstack/react-start"
 import { and, asc, desc, eq, ne, sql } from "drizzle-orm"
 import { z } from "zod"
+import { getCookie } from "@tanstack/react-start/server"
+import { CART_COOKIE, cartKey, decodeCart } from "~/lib/cart-cookie"
 import { resolvePrice } from "~/lib/pricing"
 import { getSessionUser, requireShopper, requireUser } from "../auth"
 import { flags } from "../flags"
@@ -60,8 +62,16 @@ export const quoteCartFn = createServerFn({ method: "POST" })
 export const getCheckoutInfo = createServerFn({ method: "GET" }).handler(async () => {
   const user = await requireShopper()
   const settings = await loadSettings()
-  const [u] = await db().select().from(schema.users).where(eq(schema.users.id, user.id))
+  // Quote the cart from its cookie copy so the page renders with real lines and totals on first paint.
+  const cart = decodeCart(getCookie(CART_COOKIE), user.id)
+  const items = Object.entries(cart?.quantities ?? {}).map(([id, quantity]) => ({ productId: Number(id), quantity }))
+  const code = cart?.code || null
+  const [[u], built] = await Promise.all([
+    db().select().from(schema.users).where(eq(schema.users.id, user.id)),
+    items.length ? buildQuote(settings, user.id, { items, code }) : null,
+  ])
   return {
+    quote: built ? { ...built, shippingMode: settings.shipping.mode, taxLabel: settings.tax.label, key: cartKey(items, code) } : null,
     profile: {
       name: u.name,
       email: u.email,

@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
+import { searchParams, int, str } from "~/lib/search"
 import { useEffect, useMemo, useState } from "react"
-import { z } from "zod"
 import {
   Alert,
   Btn,
@@ -21,11 +21,10 @@ import { PaymentMethodLabel } from "~/components/payment-logos"
 import { formatMoney } from "~/lib/money"
 import { adminCustomerCatalog, adminDeleteDraft, adminDraftSetup, adminQuote, adminSaveOrder } from "~/server/fns/drafts"
 
+const validateSearch = searchParams({ draft: int, customer: str })
+
 export const Route = createFileRoute("/admin/orders/new")({
-  validateSearch: z.object({
-    draft: z.coerce.number().int().optional().catch(undefined),
-    customer: z.string().optional().catch(undefined),
-  }),
+  validateSearch,
   loaderDeps: ({ search }) => ({ draft: search.draft, customer: search.customer }),
   loader: ({ deps }) => adminDraftSetup({ data: { draftId: deps.draft, customerId: deps.customer } }),
   component: NewOrderPage,
@@ -182,7 +181,7 @@ function NewOrderPage() {
       </Link>
       <PageHeader
         title={draft ? `Draft ${draft.orderNumber}` : "New order"}
-        description="Build an order at the customer's own prices. Drafts stay hidden from them until you place it."
+        description="Hidden from the customer until you place it."
       />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">

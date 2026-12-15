@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
-import { z } from "zod"
+import { oneOf, searchParams } from "~/lib/search"
 import { DownloadIcon } from "lucide-react"
 import { buttonVariants } from "~/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "~/components/ui/dropdown-menu"
@@ -9,13 +9,7 @@ import { formatMoney, formatPercent } from "~/lib/money"
 import { RANGES, RANGE_KEYS, toCsv, type Bucket, type RangeKey } from "~/lib/profit"
 import { exportOrders, getDashboard } from "~/server/fns/admin"
 
-const search = z.object({
-  range: z
-    .enum(RANGE_KEYS)
-    .optional()
-    .catch(undefined),
-  bucket: z.enum(["day", "month", "year"]).optional().catch(undefined),
-})
+const search = searchParams({ range: oneOf(RANGE_KEYS), bucket: oneOf(["day", "month", "year"] as const) })
 
 export const Route = createFileRoute("/admin/")({
   validateSearch: search,

@@ -41,7 +41,6 @@ function CustomersPage() {
     <div>
       <PageHeader
         title="Customers"
-        description="Pick a customer to set their pricing."
         actions={
           <>
             <Btn variant="secondary" size="sm" onClick={() => setTiersOpen(true)}>

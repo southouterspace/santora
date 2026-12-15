@@ -140,6 +140,10 @@ textarea {
   .table td {
     @apply border-b border-border/60 px-3 py-2.5 align-middle whitespace-nowrap tabular-nums;
   }
+  /* The card's own edge closes the table; a rule under the last row reads as an empty row. */
+  .table tbody tr:last-child td {
+    @apply border-b-0;
+  }
 }
 
 /* The bottom-sheet surface: shared by the Sheet primitive (Menu, forms) and the docked order bar. */

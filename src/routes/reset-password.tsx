@@ -1,13 +1,15 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router"
+import { searchParams, str } from "~/lib/search"
 import { useState } from "react"
-import { z } from "zod"
 import { AuthCard } from "~/components/auth-card"
 import { Alert, Btn, TextField, formValues } from "~/components/ui"
 import { authClient } from "~/lib/auth-client"
 
 // Better Auth sends people here from the reset email with ?token=...
+const validateSearch = searchParams({ token: str, error: str })
+
 export const Route = createFileRoute("/reset-password")({
-  validateSearch: z.object({ token: z.string().optional(), error: z.string().optional() }),
+  validateSearch,
   component: ResetPasswordPage,
 })
 

@@ -1,4 +1,6 @@
+import { waitUntil } from "cloudflare:workers"
 import { and, eq, sql } from "drizzle-orm"
+import type { BatchItem } from "drizzle-orm/batch"
 import type { StoreSettings } from "~/lib/settings"
 import { db, schema } from "./db"
 import { sendNewOrderEmails } from "./emails"
@@ -47,12 +49,17 @@ export async function createOrder(opts: CreateOrderOptions): Promise<CreateOrder
   const placing = status !== "draft"
   if (placing && settings.shipping.collectAddress && !input.address) return { error: "Enter a shipping address." }
 
-  const { quote, codeMessage, problems } = await buildQuote(settings, userId, input)
+  // Each D1 round trip is ~45 ms from most of the US, so independent reads run together and the
+  // writes after the order row go in one batch.
+  const d = db()
+  const [{ quote, codeMessage, problems }, [u]] = await Promise.all([
+    buildQuote(settings, userId, input),
+    d.select().from(schema.users).where(eq(schema.users.id, userId)),
+  ])
   if (placing && problems.length) return { error: problems.join(" "), refresh: true }
   if (input.code?.trim() && codeMessage) return { error: codeMessage }
   if (!quote.lines.length) return { error: placing ? "The order is empty." : "Add at least one product." }
 
-  const d = db()
   if (opts.draftId) {
     const [existing] = await d.select().from(schema.orders).where(eq(schema.orders.id, opts.draftId))
     if (!existing || existing.status !== "draft") return { error: "That draft was already placed or deleted.", refresh: true }
@@ -86,7 +93,6 @@ export async function createOrder(opts: CreateOrderOptions): Promise<CreateOrder
     }
   }
 
-  const [u] = await d.select().from(schema.users).where(eq(schema.users.id, userId))
   const values = {
     userId,
     status,
@@ -108,37 +114,16 @@ export async function createOrder(opts: CreateOrderOptions): Promise<CreateOrder
     ...(placing ? { createdAt: Date.now() } : {}),
   }
 
-  let id: number
-  if (opts.draftId) {
-    id = opts.draftId
-    await d.update(schema.orders).set(values).where(eq(schema.orders.id, id))
-    await d.delete(schema.orderItems).where(eq(schema.orderItems.orderId, id))
-  } else {
-    const [row] = await d
-      .insert(schema.orders)
-      .values({ ...values, orderNumber: `tmp-${crypto.randomUUID()}` })
-      .returning({ id: schema.orders.id })
-    id = row.id
-  }
+  // A new order needs its row id before it can get its number; a draft already has one.
+  const id =
+    opts.draftId ??
+    (
+      await d
+        .insert(schema.orders)
+        .values({ ...values, orderNumber: `tmp-${crypto.randomUUID()}` })
+        .returning({ id: schema.orders.id })
+    )[0].id
   const orderNumber = placing ? orderNumberFor(id) : draftNumber(id)
-  const [final] = await d.update(schema.orders).set({ orderNumber }).where(eq(schema.orders.id, id)).returning()
-
-  const items = await d
-    .insert(schema.orderItems)
-    .values(
-      quote.lines.map((l) => ({
-        orderId: id,
-        productId: l.productId,
-        name: l.name,
-        strength: l.strength,
-        quantity: l.quantity,
-        listPriceCents: l.listPriceCents,
-        unitPriceCents: l.unitPriceCents,
-        unitCostCents: l.unitCostCents,
-        discountCents: l.discountCents,
-      })),
-    )
-    .returning()
 
   const pay = input.paymentMethod === "venmo" ? "Venmo" : "Zelle"
   const message = !placing
@@ -146,27 +131,55 @@ export async function createOrder(opts: CreateOrderOptions): Promise<CreateOrder
     : opts.adminName
       ? `Order placed by ${opts.adminName} for the customer. Waiting for ${pay} payment.`
       : `Order placed. Waiting for ${pay} payment.`
+
+  const items = quote.lines.map((l) => ({
+    orderId: id,
+    productId: l.productId,
+    name: l.name,
+    strength: l.strength,
+    quantity: l.quantity,
+    listPriceCents: l.listPriceCents,
+    unitPriceCents: l.unitPriceCents,
+    unitCostCents: l.unitCostCents,
+    discountCents: l.discountCents,
+  }))
+  const profile = {
+    name: u.name || input.name,
+    phone: input.phone || u.phone,
+    ...(input.saveAddress && input.address
+      ? {
+          addressLine1: input.address.line1,
+          addressLine2: input.address.line2 || null,
+          city: input.address.city,
+          state: input.address.state,
+          postalCode: input.address.postalCode,
+        }
+      : {}),
+  }
+
+  // The rest goes in one round trip, applied as a single transaction.
+  const saveOrder = d
+    .update(schema.orders)
+    .set(opts.draftId ? { ...values, orderNumber } : { orderNumber })
+    .where(eq(schema.orders.id, id))
+    .returning()
+  const saveItems = d.insert(schema.orderItems).values(items).returning()
   // Draft history is noise once placed; customers never see "note" events.
-  await d.insert(schema.orderEvents).values({ orderId: id, type: placing ? "placed" : "note", message })
+  const logEvent = d.insert(schema.orderEvents).values({ orderId: id, type: placing ? "placed" : "note", message })
+  const steps: BatchItem<"sqlite">[] = [
+    saveOrder,
+    ...(opts.draftId ? [d.delete(schema.orderItems).where(eq(schema.orderItems.orderId, id))] : []),
+    saveItems,
+    logEvent,
+    ...(placing ? [d.update(schema.users).set(profile).where(eq(schema.users.id, userId))] : []),
+  ]
+  const results = await d.batch(steps as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]])
+  const [final] = results[0] as Array<typeof schema.orders.$inferSelect>
+  const itemRows = results[steps.indexOf(saveItems)] as Array<typeof schema.orderItems.$inferSelect>
 
   if (placing) {
-    await d
-      .update(schema.users)
-      .set({
-        name: u.name || input.name,
-        phone: input.phone || u.phone,
-        ...(input.saveAddress && input.address
-          ? {
-              addressLine1: input.address.line1,
-              addressLine2: input.address.line2 || null,
-              city: input.address.city,
-              state: input.address.state,
-              postalCode: input.address.postalCode,
-            }
-          : {}),
-      })
-      .where(eq(schema.users.id, userId))
-    await sendNewOrderEmails(settings, final, items)
+    // Send after the response; the shopper doesn't wait on the email provider.
+    waitUntil(sendNewOrderEmails(settings, final, itemRows).catch((err: unknown) => console.error("[order email]", err)))
   }
   return { ok: true, id, orderNumber }
 }

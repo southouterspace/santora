@@ -36,7 +36,6 @@ function Landing() {
     <section className="mx-auto flex max-w-xl flex-col items-center px-4 py-16 text-center sm:py-24">
       <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{viewer.store.storeName}</h1>
       <p className="mt-3 text-muted-foreground">{viewer.store.tagline}</p>
-      <p className="mt-2 text-sm text-muted-foreground">Sign in to see products and your pricing.</p>
       <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
         <Link to="/login" className={buttonClass("primary", "lg", "w-full sm:w-48")}>
           Sign in
@@ -82,7 +81,6 @@ function Catalog() {
   const lastShown = useRef({ count, total })
   if (barOpen) lastShown.current = { count, total }
   const shown = barOpen ? { count, total } : lastShown.current
-  const hasSpecial = products.some((p) => p.priceCents < p.listPriceCents)
 
   return (
     <div className="page mx-auto max-w-3xl px-4 pt-4 pb-28">
@@ -127,8 +125,6 @@ function Catalog() {
       </div>
 
       <div className="flex flex-col gap-2">
-        {hasSpecial ? <p className="text-sm font-medium text-brand-ink">Your account pricing is applied below.</p> : null}
-
         {filtered.length === 0 ? (
           <p className="py-12 text-center text-muted-foreground">No products match “{query}”.</p>
         ) : (
@@ -184,8 +180,9 @@ function ProductCard({
   setQuantity: (id: number, n: number) => void
 }) {
   const variants = group.variants
-  const [selectedId, setSelectedId] = useState(() => (variants.find((v) => (quantities[v.id] ?? 0) > 0) ?? variants[0]).id)
-  const p = variants.find((v) => v.id === selectedId) ?? variants[0]
+  // Until the shopper taps an option, show the first one in their order (the cart can load after mount).
+  const [picked, setPicked] = useState<number | null>(null)
+  const p = variants.find((v) => v.id === picked) ?? variants.find((v) => (quantities[v.id] ?? 0) > 0) ?? variants[0]
   const qty = quantities[p.id] ?? 0
   const inCart = variants.filter((v) => (quantities[v.id] ?? 0) > 0)
   // Show the option chips whenever there's a named option, even if it's the only one.
@@ -242,7 +239,7 @@ function ProductCard({
                   role="radio"
                   aria-checked={active}
                   aria-label={`${group.name} ${v.strength}`}
-                  onClick={() => setSelectedId(v.id)}
+                  onClick={() => setPicked(v.id)}
                   className={cx(
                     "relative h-10 min-w-14 rounded-3xl border px-3 text-sm font-medium tabular-nums",
                     active

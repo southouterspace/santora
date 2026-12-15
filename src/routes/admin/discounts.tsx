@@ -51,7 +51,6 @@ function DiscountsPage() {
     <div>
       <PageHeader
         title="Discount codes"
-        description="Customers enter these at checkout."
         actions={
           <Btn size="sm" onClick={() => setEditing("new")}>
             New code

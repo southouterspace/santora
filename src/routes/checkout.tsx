@@ -12,11 +12,13 @@ import {
   TextAreaField,
   TextField,
   buttonClass,
+  cx,
   errorMessage,
   formValues,
   toast,
 } from "~/components/ui"
 import { useCart } from "~/lib/cart"
+import { cartKey } from "~/lib/cart-cookie"
 import { formatMoney } from "~/lib/money"
 import { DISCOUNT_NOTES } from "~/lib/pricing"
 import { getCheckoutInfo, placeOrder, quoteCartFn } from "~/server/fns/shop"
@@ -35,8 +37,9 @@ function CheckoutPage() {
   const info = Route.useLoaderData()
   const router = useRouter()
   const cart = useCart()
-  const [quote, setQuote] = useState<QuoteResult | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [quote, setQuote] = useState<QuoteResult | null>(info.quote)
+  const [loading, setLoading] = useState(!info.quote)
+  const [submitting, setSubmitting] = useState(false)
   const [codeInput, setCodeInput] = useState(cart.code)
   const [checkingCode, setCheckingCode] = useState(false)
   const [payment, setPayment] = useState<"venmo" | "zelle">("venmo")
@@ -44,6 +47,8 @@ function CheckoutPage() {
   const [saveAddress, setSaveAddress] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const seq = useRef(0)
+  // The server already quoted the cart it saw in the cart cookie; only re-quote when the cart differs.
+  const quotedKey = useRef(info.quote?.key ?? null)
 
   function applyCode() {
     const next = codeInput.trim().toUpperCase()
@@ -52,14 +57,18 @@ function CheckoutPage() {
     cart.setCode(next)
   }
 
-  const itemsKey = JSON.stringify(cart.items)
+  const key = cartKey(cart.items, cart.code)
   useEffect(() => {
+    if (!cart.ready || cart.items.length === 0 || key === quotedKey.current) return
     const id = ++seq.current
     setLoading(true)
     const t = setTimeout(async () => {
       try {
         const res = await quoteCartFn({ data: { items: cart.items, code: cart.code || null } })
-        if (id === seq.current) setQuote(res)
+        if (id === seq.current) {
+          quotedKey.current = key
+          setQuote(res)
+        }
       } catch (err) {
         if (id === seq.current) setError(errorMessage(err))
       } finally {
@@ -71,13 +80,12 @@ function CheckoutPage() {
     }, 250)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [itemsKey, cart.code])
+  }, [key, cart.ready])
 
-  if (cart.count === 0) {
+  if (cart.ready && cart.count === 0) {
     return (
       <div className="mx-auto max-w-md px-4 py-16 text-center">
         <h1 className="text-2xl font-semibold">Your cart is empty</h1>
-        <p className="mt-2 text-muted-foreground">Add quantities on the product list to start an order.</p>
         <Link to="/" className={buttonClass("primary", "lg", "mt-6")}>
           Browse products
         </Link>
@@ -85,6 +93,7 @@ function CheckoutPage() {
     )
   }
 
+  // A quote for an older cart stays on screen (no blank flash) while the new one loads.
   const q = quote?.quote
   const p = info.profile
 
@@ -104,7 +113,8 @@ function CheckoutPage() {
       ) : null}
 
       <section className="card divide-y divide-border/60">
-        {(q?.lines ?? []).map((l) => (
+        {q
+          ? q.lines.map((l) => (
           <div key={l.productId} className="flex items-center gap-3 px-3 py-3 sm:px-4">
             <div className="min-w-0 flex-1">
               <div className="font-medium leading-snug">{l.name}</div>
@@ -119,17 +129,19 @@ function CheckoutPage() {
               onChange={(n) => cart.setQuantity(l.productId, n)}
             />
           </div>
-        ))}
-        {!q ? <div className="px-4 py-6 text-center text-sm text-muted-foreground">Loading your prices…</div> : null}
+            ))
+          : Array.from({ length: Math.max(1, cart.items.length) }, (_, i) => <LineSkeleton key={i} />)}
       </section>
 
       <form
         className="flex flex-col gap-6"
         onSubmit={async (e) => {
           e.preventDefault()
+          if (submitting) return
           setError(null)
           if (!accept) return setError("Please confirm the research-use terms.")
           const v = formValues(e.currentTarget)
+          setSubmitting(true)
           try {
             const res = await placeOrder({
               data: {
@@ -147,6 +159,7 @@ function CheckoutPage() {
               },
             })
             if ("error" in res) {
+              setSubmitting(false)
               setError(res.error ?? "Couldn't place the order.")
               if ("refresh" in res && res.refresh) router.invalidate()
               return
@@ -155,6 +168,7 @@ function CheckoutPage() {
             toast.success(`Order ${res.orderNumber} placed`)
             await router.navigate({ to: "/orders/$orderNumber", params: { orderNumber: res.orderNumber }, search: { placed: true } })
           } catch (err) {
+            setSubmitting(false)
             setError(errorMessage(err))
           }
         }}
@@ -177,14 +191,11 @@ function CheckoutPage() {
               </CheckField>
             </>
           ) : null}
-          <TextAreaField label="Note for the order (optional)" name="note" rows={2} />
+          <TextAreaField label="Order note (optional)" name="note" rows={2} />
         </section>
 
         <section className="card flex flex-col gap-4 p-4">
-          <div className="flex flex-col gap-1">
-            <h2 className="text-lg font-semibold">How will you pay?</h2>
-            <p className="text-sm text-muted-foreground">You'll get payment details right after you place the order.</p>
-          </div>
+          <h2 className="text-lg font-semibold">Payment</h2>
           <RadioGroup
             aria-label="Payment method"
             value={payment}
@@ -279,12 +290,33 @@ function CheckoutPage() {
               <Alert>{error}</Alert>
             </div>
           ) : null}
-          <Btn type="submit" variant="accent" size="lg" className="mt-4 w-full" disabled={!q || q.lines.length === 0}>
+          <Btn type="submit" variant="accent" size="lg" className="mt-4 w-full" disabled={!q || q.lines.length === 0 || submitting}>
+            {submitting ? <Spinner data-icon="inline-start" /> : null}
             Place order · {formatMoney(q?.totalCents)}
           </Btn>
-          <p className="mt-2 text-center text-xs text-muted-foreground">Your order is held until payment arrives.</p>
         </section>
       </form>
+    </div>
+  )
+}
+
+/** Same lines and line heights as a loaded row, so nothing moves when prices arrive. */
+function LineSkeleton() {
+  const bar = "inline-block h-[0.85em] rounded-full bg-muted align-middle animate-pulse motion-reduce:animate-none"
+  return (
+    <div aria-hidden="true" className="flex items-center gap-3 px-3 py-3 sm:px-4">
+      <div className="min-w-0 flex-1">
+        <div className="font-medium leading-snug">
+          <span className={cx(bar, "w-28")} />
+        </div>
+        <div className="text-sm">
+          <span className={cx(bar, "w-32")} />
+        </div>
+        <div className="text-sm">
+          <span className={cx(bar, "w-14")} />
+        </div>
+      </div>
+      <div className="h-11 w-[9.5rem] shrink-0 sm:h-10 sm:w-[8.5rem]" />
     </div>
   )
 }

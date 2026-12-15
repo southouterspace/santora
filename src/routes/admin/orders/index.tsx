@@ -1,8 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
+import { oneOf, searchParams, str } from "~/lib/search"
 import { useFormatDate } from "~/lib/dates"
 import { Input } from "~/components/ui/input"
 import { useEffect, useState } from "react"
-import { z } from "zod"
 import { PageHeader, StatusBadge, STATUS_LABEL, buttonClass, cx } from "~/components/ui"
 import { Plus } from "lucide-react"
 import { formatMoney } from "~/lib/money"
@@ -10,11 +10,10 @@ import { adminListOrders } from "~/server/fns/admin"
 
 const FILTERS = ["all", "draft", "awaiting_payment", "paid", "shipped", "delivered", "cancelled", "refunded"] as const
 
+const validateSearch = searchParams({ status: oneOf(FILTERS), q: str })
+
 export const Route = createFileRoute("/admin/orders/")({
-  validateSearch: z.object({
-    status: z.enum(FILTERS).optional().catch(undefined),
-    q: z.string().optional().catch(undefined),
-  }),
+  validateSearch,
   loaderDeps: ({ search }) => ({ status: search.status ?? "all", q: search.q }),
   loader: ({ deps }) => adminListOrders({ data: { status: deps.status, q: deps.q } }),
   component: OrdersPage,

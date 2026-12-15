@@ -1,13 +1,15 @@
 import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router"
+import { searchParams, str } from "~/lib/search"
 import { useEffect, useState } from "react"
-import { z } from "zod"
 import { AuthCard } from "~/components/auth-card"
 import { Alert, Btn, TextField, formValues } from "~/components/ui"
 import { authClient } from "~/lib/auth-client"
 import { getSetupState } from "~/server/fns/session"
 
+const validateSearch = searchParams({ error: str })
+
 export const Route = createFileRoute("/login")({
-  validateSearch: z.object({ error: z.string().optional() }),
+  validateSearch,
   beforeLoad: async ({ context }) => {
     if (context.viewer.user) throw redirect({ to: context.viewer.user.role === "admin" ? "/admin" : "/" })
     const { needsSetup } = await getSetupState()
@@ -95,7 +97,7 @@ function LoginPage() {
   }
 
   return (
-    <AuthCard title="Sign in" description={viewer.store.storeName}>
+    <AuthCard title="Sign in">
       <div className="flex flex-col gap-4">
         {viewer.googleSignIn ? (
           <Btn
