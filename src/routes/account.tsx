@@ -1,4 +1,5 @@
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router"
+import { useFormatDate } from "~/lib/dates"
 import { useEffect, useState } from "react"
 import { Alert, Btn, PageHeader, TextField, errorMessage, formValues, toast } from "~/components/ui"
 import { authClient } from "~/lib/auth-client"
@@ -84,6 +85,7 @@ function AccountPage() {
 type PasskeyRow = { id: string; name?: string | null; createdAt: Date | string; deviceType?: string }
 
 function Passkeys() {
+  const fmt = useFormatDate()
   const router = useRouter()
   const [list, setList] = useState<PasskeyRow[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -113,7 +115,7 @@ function Passkeys() {
             <li key={p.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
               <div>
                 <div className="font-medium">{p.name || "Passkey"}</div>
-                <div className="text-xs text-muted-foreground">Added {new Date(p.createdAt).toLocaleDateString()}</div>
+                <div className="text-xs text-muted-foreground">Added {fmt(new Date(p.createdAt).getTime())}</div>
               </div>
               <Btn
                 variant="ghost"

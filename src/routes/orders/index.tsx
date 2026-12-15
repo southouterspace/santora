@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router"
+import { useFormatDate } from "~/lib/dates"
 import { PageHeader, StatusBadge, buttonClass } from "~/components/ui"
 import { formatMoney } from "~/lib/money"
 import { getMyOrders } from "~/server/fns/shop"
@@ -9,6 +10,7 @@ export const Route = createFileRoute("/orders/")({
 })
 
 function OrdersPage() {
+  const fmt = useFormatDate()
   const orders = Route.useLoaderData()
   return (
     <div className="page mx-auto max-w-3xl px-4 pt-6 pb-16">
@@ -31,7 +33,7 @@ function OrdersPage() {
               >
                 <div>
                   <div className="font-medium">{o.orderNumber}</div>
-                  <div className="text-sm text-muted-foreground">{new Date(o.createdAt).toLocaleDateString()}</div>
+                  <div className="text-sm text-muted-foreground">{fmt(o.createdAt)}</div>
                 </div>
                 <div className="flex flex-col items-end gap-1">
                   <span className="font-semibold tabular-nums">{formatMoney(o.totalCents)}</span>

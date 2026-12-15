@@ -131,3 +131,32 @@ describe("normalizeEmail", () => {
     expect(normalizeEmail("Jo.Ey@Example.com")).toBe("jo.ey@example.com")
   })
 })
+
+import { formatDate, fromDateInput, toDateInput, zonedMidnight } from "../src/lib/dates"
+import { rangeBounds } from "../src/lib/profit"
+
+describe("store time zone dates", () => {
+  const tz = "America/Chicago"
+  it("finds local midnight, including across DST", () => {
+    expect(new Date(zonedMidnight(2026, 12, 14, tz)).toISOString()).toBe("2026-12-14T06:00:00.000Z")
+    expect(new Date(zonedMidnight(2026, 7, 4, tz)).toISOString()).toBe("2026-07-04T05:00:00.000Z")
+    expect(new Date(zonedMidnight(2026, 3, 8, tz)).toISOString()).toBe("2026-03-08T06:00:00.000Z") // DST starts that day
+  })
+  it("round-trips date inputs without shifting a day", () => {
+    const end = fromDateInput("2026-12-20", tz, true)!
+    expect(toDateInput(end, tz)).toBe("2026-12-20")
+    expect(toDateInput(fromDateInput("2026-12-20", tz), tz)).toBe("2026-12-20")
+  })
+  it("formats in the store zone, not the machine's", () => {
+    expect(formatDate(Date.parse("2026-12-15T02:39:00Z"), tz, "dateTime")).toBe("Dec 14, 2026, 8:39 PM")
+  })
+  it("computes dashboard periods in the store zone", () => {
+    const now = Date.parse("2026-12-15T02:39:00Z") // Dec 14, 8:39 PM in Chicago
+    expect(new Date(rangeBounds("today", tz, now).from).toISOString()).toBe("2026-12-14T06:00:00.000Z")
+    expect(new Date(rangeBounds("month", tz, now).from).toISOString()).toBe("2026-12-01T06:00:00.000Z")
+    const last = rangeBounds("lastMonth", tz, now)
+    expect(new Date(last.from).toISOString()).toBe("2026-11-01T05:00:00.000Z")
+    expect(new Date(last.to + 1).toISOString()).toBe("2026-12-01T06:00:00.000Z")
+    expect(new Date(rangeBounds("lastYear", tz, now).from).toISOString()).toBe("2025-01-01T06:00:00.000Z")
+  })
+})

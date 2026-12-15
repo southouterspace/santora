@@ -1,4 +1,5 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router"
+import { fromDateInput, toDateInput, useFormatDate, useStoreTimeZone } from "~/lib/dates"
 import { useEffect, useState } from "react"
 import {
   Alert,
@@ -41,6 +42,7 @@ function codeState(c: Code): { label: string; tone: string } {
 }
 
 function DiscountsPage() {
+  const fmt = useFormatDate()
   const data = Route.useLoaderData()
   const router = useRouter()
   const [editing, setEditing] = useState<Code | "new" | null>(null)
@@ -75,7 +77,7 @@ function DiscountsPage() {
                     <div className="text-xs text-muted-foreground">
                       {c.uses}
                       {c.maxUses != null ? `/${c.maxUses}` : ""} uses · {formatMoney(c.discountGivenCents)} given
-                      {c.expiresAt ? ` · ends ${new Date(c.expiresAt).toLocaleDateString()}` : ""}
+                      {c.expiresAt ? ` · ends ${fmt(c.expiresAt)}` : ""}
                       {c.customerIds.length ? ` · ${c.customerIds.length} customer${c.customerIds.length === 1 ? "" : "s"} only` : ""}
                       {c.productIds.length ? ` · ${c.productIds.length} product${c.productIds.length === 1 ? "" : "s"}` : ""}
                     </div>
@@ -100,8 +102,6 @@ function DiscountsPage() {
   )
 }
 
-const toDateInput = (ms: number | null) => (ms ? new Date(ms).toISOString().slice(0, 10) : "")
-const fromDateInput = (s: string, endOfDay = false) => (s ? new Date(`${s}T${endOfDay ? "23:59:59" : "00:00:00"}`).getTime() : null)
 
 function randomCode() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -109,6 +109,7 @@ function randomCode() {
 }
 
 function DiscountSheet({ code, data, onClose, onSaved }: { code: Code | "new" | null; data: Data; onClose: () => void; onSaved: () => void }) {
+  const tz = useStoreTimeZone()
   const c = code && code !== "new" ? code : null
   const [type, setType] = useState<Code["type"]>("percent")
   const [stackable, setStackable] = useState(false)
@@ -150,8 +151,8 @@ function DiscountSheet({ code, data, onClose, onSaved }: { code: Code | "new" | 
                 type,
                 value,
                 minSubtotalCents: parseMoney(v.minSubtotal),
-                startsAt: fromDateInput(v.startsAt),
-                expiresAt: fromDateInput(v.expiresAt, true),
+                startsAt: fromDateInput(v.startsAt, tz),
+                expiresAt: fromDateInput(v.expiresAt, tz, true),
                 maxUses: v.maxUses ? Number(v.maxUses) : null,
                 maxUsesPerCustomer: v.maxUsesPerCustomer ? Number(v.maxUsesPerCustomer) : null,
                 stackable,
@@ -207,8 +208,8 @@ function DiscountSheet({ code, data, onClose, onSaved }: { code: Code | "new" | 
         ) : null}
         <TextField label="Minimum order ($, optional)" name="minSubtotal" inputMode="decimal" defaultValue={centsToInput(c?.minSubtotalCents)} />
         <div className="grid grid-cols-2 gap-3">
-          <TextField label="Starts (optional)" name="startsAt" type="date" defaultValue={toDateInput(c?.startsAt ?? null)} />
-          <TextField label="Ends (optional)" name="expiresAt" type="date" defaultValue={toDateInput(c?.expiresAt ?? null)} />
+          <TextField label="Starts (optional)" name="startsAt" type="date" defaultValue={toDateInput(c?.startsAt ?? null, tz)} />
+          <TextField label="Ends (optional)" name="expiresAt" type="date" defaultValue={toDateInput(c?.expiresAt ?? null, tz)} />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <TextField label="Total uses (optional)" name="maxUses" inputMode="numeric" defaultValue={c?.maxUses?.toString() ?? ""} />

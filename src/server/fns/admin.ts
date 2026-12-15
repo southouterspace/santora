@@ -3,7 +3,7 @@ import { createServerFn } from "@tanstack/react-start"
 import { and, asc, count, desc, eq, gte, isNotNull, like, lte, ne, or, sql, sum } from "drizzle-orm"
 import { z } from "zod"
 import { resolvePrice } from "~/lib/pricing"
-import { groupByBucket, totals, type ProfitOrder } from "~/lib/profit"
+import { RANGE_KEYS, groupByBucket, rangeBounds, totals, type ProfitOrder } from "~/lib/profit"
 import { DEFAULT_SETTINGS, type StoreSettings } from "~/lib/settings"
 import { parseTrackingInput, trackingUrlFor } from "~/lib/tracking"
 import { issueInviteToken, requireAdmin } from "../auth"
@@ -21,8 +21,7 @@ const COUNTED = sql`${schema.orders.paidAt} IS NOT NULL AND ${schema.orders.stat
 export const getDashboard = createServerFn({ method: "GET" })
   .validator(
     z.object({
-      from: z.number().int(),
-      to: z.number().int(),
+      range: z.enum(RANGE_KEYS),
       bucket: z.enum(["day", "month", "year"]),
     }),
   )
@@ -30,7 +29,8 @@ export const getDashboard = createServerFn({ method: "GET" })
     await requireAdmin()
     const settings = await loadSettings()
     const d = db()
-    const range = and(sql`${COUNTED}`, gte(schema.orders.paidAt, data.from), lte(schema.orders.paidAt, data.to))
+    const { from, to } = rangeBounds(data.range, settings.timezone)
+    const range = and(sql`${COUNTED}`, gte(schema.orders.paidAt, from), lte(schema.orders.paidAt, to))
 
     const rows = await d
       .select({
@@ -594,13 +594,14 @@ export const updateOrderMoney = createServerFn({ method: "POST" })
   })
 
 export const exportOrders = createServerFn({ method: "GET" })
-  .validator(z.object({ from: z.number().int(), to: z.number().int() }))
+  .validator(z.object({ range: z.enum(RANGE_KEYS) }))
   .handler(async ({ data }) => {
     await requireAdmin()
+    const { from, to } = rangeBounds(data.range, (await loadSettings()).timezone)
     return db()
       .select()
       .from(schema.orders)
-      .where(and(gte(schema.orders.createdAt, data.from), lte(schema.orders.createdAt, data.to)))
+      .where(and(gte(schema.orders.createdAt, from), lte(schema.orders.createdAt, to)))
       .orderBy(desc(schema.orders.createdAt))
   })
 

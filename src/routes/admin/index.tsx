@@ -6,51 +6,12 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Alert, PageHeader, Segmented, SelectField, Stat, cx } from "~/components/ui"
 import { downloadText } from "~/lib/download"
 import { formatMoney, formatPercent } from "~/lib/money"
-import { toCsv, type Bucket } from "~/lib/profit"
+import { RANGES, RANGE_KEYS, toCsv, type Bucket, type RangeKey } from "~/lib/profit"
 import { exportOrders, getDashboard } from "~/server/fns/admin"
-
-const RANGES = {
-  today: "Today",
-  "7d": "Last 7 days",
-  "30d": "Last 30 days",
-  month: "This month",
-  lastMonth: "Last month",
-  year: "This year",
-  lastYear: "Last year",
-  all: "All time",
-} as const
-type RangeKey = keyof typeof RANGES
-
-function rangeBounds(key: RangeKey): { from: number; to: number } {
-  const now = new Date()
-  const start = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
-  const end = Date.now() + 60_000
-  switch (key) {
-    case "today":
-      return { from: start(now), to: end }
-    case "7d":
-      return { from: start(now) - 6 * 86_400_000, to: end }
-    case "30d":
-      return { from: start(now) - 29 * 86_400_000, to: end }
-    case "month":
-      return { from: new Date(now.getFullYear(), now.getMonth(), 1).getTime(), to: end }
-    case "lastMonth":
-      return {
-        from: new Date(now.getFullYear(), now.getMonth() - 1, 1).getTime(),
-        to: new Date(now.getFullYear(), now.getMonth(), 1).getTime() - 1,
-      }
-    case "year":
-      return { from: new Date(now.getFullYear(), 0, 1).getTime(), to: end }
-    case "lastYear":
-      return { from: new Date(now.getFullYear() - 1, 0, 1).getTime(), to: new Date(now.getFullYear(), 0, 1).getTime() - 1 }
-    default:
-      return { from: 0, to: end }
-  }
-}
 
 const search = z.object({
   range: z
-    .enum(Object.keys(RANGES) as [RangeKey, ...RangeKey[]])
+    .enum(RANGE_KEYS)
     .optional()
     .catch(undefined),
   bucket: z.enum(["day", "month", "year"]).optional().catch(undefined),
@@ -59,7 +20,7 @@ const search = z.object({
 export const Route = createFileRoute("/admin/")({
   validateSearch: search,
   loaderDeps: ({ search }) => ({ range: search.range ?? "30d", bucket: search.bucket ?? "day" }),
-  loader: ({ deps }) => getDashboard({ data: { ...rangeBounds(deps.range), bucket: deps.bucket } }),
+  loader: ({ deps }) => getDashboard({ data: deps }),
   component: Dashboard,
 })
 
@@ -108,7 +69,7 @@ function Dashboard() {
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={async () => {
-                  const rows = await exportOrders({ data: rangeBounds(range) })
+                  const rows = await exportOrders({ data: { range } })
                   downloadText(
                     `orders-${range}.csv`,
                     toCsv(

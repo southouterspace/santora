@@ -1,3 +1,4 @@
+import { zonedMidnight, zonedParts } from "./dates"
 // Profit math for the admin dashboard. Kept pure so it is easy to test.
 
 export type Bucket = "day" | "month" | "year"
@@ -127,4 +128,42 @@ export function toCsv(rows: Array<Record<string, string | number | null>>): stri
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
   }
   return [headers.join(","), ...rows.map((r) => headers.map((h) => esc(r[h])).join(","))].join("\n")
+}
+
+export const RANGES = {
+  today: "Today",
+  "7d": "Last 7 days",
+  "30d": "Last 30 days",
+  month: "This month",
+  lastMonth: "Last month",
+  year: "This year",
+  lastYear: "Last year",
+  all: "All time",
+} as const
+export type RangeKey = keyof typeof RANGES
+export const RANGE_KEYS = Object.keys(RANGES) as [RangeKey, ...RangeKey[]]
+
+/** Start and end of a dashboard period, in the store's time zone (not the server's or the browser's). */
+export function rangeBounds(key: RangeKey, timeZone: string, now = Date.now()): { from: number; to: number } {
+  const { y, m, d } = zonedParts(now, timeZone)
+  const day = (dd: number) => zonedMidnight(y, m, dd, timeZone)
+  const end = now + 60_000
+  switch (key) {
+    case "today":
+      return { from: day(d), to: end }
+    case "7d":
+      return { from: day(d - 6), to: end }
+    case "30d":
+      return { from: day(d - 29), to: end }
+    case "month":
+      return { from: zonedMidnight(y, m, 1, timeZone), to: end }
+    case "lastMonth":
+      return { from: zonedMidnight(y, m - 1, 1, timeZone), to: zonedMidnight(y, m, 1, timeZone) - 1 }
+    case "year":
+      return { from: zonedMidnight(y, 1, 1, timeZone), to: end }
+    case "lastYear":
+      return { from: zonedMidnight(y - 1, 1, 1, timeZone), to: zonedMidnight(y, 1, 1, timeZone) - 1 }
+    default:
+      return { from: 0, to: end }
+  }
 }

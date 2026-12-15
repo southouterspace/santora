@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
+import { useFormatDate } from "~/lib/dates"
 import { Input } from "~/components/ui/input"
 import { useEffect, useState } from "react"
 import { z } from "zod"
@@ -20,6 +21,7 @@ export const Route = createFileRoute("/admin/orders/")({
 })
 
 function OrdersPage() {
+  const fmt = useFormatDate()
   const { orders, counts } = Route.useLoaderData()
   const search = Route.useSearch()
   const status = search.status ?? "all"
@@ -93,12 +95,7 @@ function OrdersPage() {
                       {o.orderNumber} <span className="font-normal text-muted-foreground">· {o.customerName}</span>
                     </div>
                     <div className="text-sm text-muted-foreground">
-                      {new Date(o.createdAt).toLocaleString(undefined, {
-                        month: "short",
-                        day: "numeric",
-                        hour: "numeric",
-                        minute: "2-digit",
-                      })}
+                      {fmt(o.createdAt, "short")}
                       {o.paymentMethod ? ` · ${o.paymentMethod === "venmo" ? "Venmo" : "Zelle"}` : ""}
                     </div>
                   </div>

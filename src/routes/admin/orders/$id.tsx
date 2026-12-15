@@ -1,4 +1,5 @@
 import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router"
+import { fromDateInput, toDateInput, useFormatDate, useStoreTimeZone } from "~/lib/dates"
 import { useState } from "react"
 import {
   Alert,
@@ -31,6 +32,7 @@ export const Route = createFileRoute("/admin/orders/$id")({
 type Status = "awaiting_payment" | "paid" | "shipped" | "delivered" | "cancelled" | "refunded"
 
 function AdminOrderPage() {
+  const fmt = useFormatDate()
   const { order: o, items, events, trackingProvider } = Route.useLoaderData()
   const router = useRouter()
   const [confirm, setConfirm] = useState<Status | null>(null)
@@ -50,7 +52,7 @@ function AdminOrderPage() {
         <div>
           <h1 className="text-2xl font-semibold">Order {o.orderNumber}</h1>
           <p className="text-sm text-muted-foreground">
-            Placed {new Date(o.createdAt).toLocaleString()} · pays by {o.paymentMethod === "venmo" ? "Venmo" : "Zelle"}
+            Placed {fmt(o.createdAt, "dateTime")} · pays by {o.paymentMethod === "venmo" ? "Venmo" : "Zelle"}
           </p>
         </div>
         <StatusBadge status={o.status} />
@@ -213,8 +215,8 @@ function AdminOrderPage() {
                   {o.trackingCarrier ? CARRIERS[o.trackingCarrier as Carrier]?.name : ""} {o.trackingNumber}
                 </p>
                 {o.trackingStatus ? <p className="capitalize">Status: {o.trackingStatus}</p> : null}
-                {o.trackingEta ? <p>ETA: {new Date(o.trackingEta).toLocaleDateString()}</p> : null}
-                {o.trackingCheckedAt ? <p className="text-xs text-muted-foreground">Checked {new Date(o.trackingCheckedAt).toLocaleString()}</p> : null}
+                {o.trackingEta ? <p>ETA {fmt(o.trackingEta, "weekday")}</p> : null}
+                {o.trackingCheckedAt ? <p className="text-xs text-muted-foreground">Checked {fmt(o.trackingCheckedAt, "short")}</p> : null}
                 <div className="mt-2 flex flex-wrap gap-2">
                   {o.trackingUrl ? (
                     <a href={o.trackingUrl} target="_blank" rel="noreferrer" className="text-primary underline">
@@ -252,7 +254,7 @@ function AdminOrderPage() {
                 <li key={e.id} className="flex gap-3">
                   <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" />
                   <span className="flex-1">{e.message}</span>
-                  <time className="text-xs text-muted-foreground">{new Date(e.createdAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</time>
+                  <time className="text-xs text-muted-foreground">{fmt(e.createdAt, "short")}</time>
                 </li>
               ))}
             </ol>
@@ -382,7 +384,11 @@ function TrackingSheet({ open, order, onClose, onDone }: { open: boolean; order:
   )
 }
 
+/** Store ETAs at midday so the date reads the same in any nearby time zone. */
+const noonOf = (midnight: number | null) => (midnight === null ? null : midnight + 12 * 3_600_000)
+
 function MoneyForm({ order: o, onSaved }: { order: OrderT; onSaved: () => void }) {
+  const tz = useStoreTimeZone()
   const [error, setError] = useState<string | null>(null)
   return (
     <form
@@ -399,7 +405,7 @@ function MoneyForm({ order: o, onSaved }: { order: OrderT; onSaved: () => void }
               refundCents: parseMoney(v.refund) ?? 0,
               adminNote: v.adminNote || null,
               trackingStatus: v.trackingStatus || null,
-              trackingEta: v.trackingEta ? new Date(`${v.trackingEta}T12:00:00`).getTime() : null,
+              trackingEta: noonOf(fromDateInput(v.trackingEta, tz)),
             },
           })
           toast.success("Saved")
@@ -412,17 +418,17 @@ function MoneyForm({ order: o, onSaved }: { order: OrderT; onSaved: () => void }
       <h2 className="font-semibold">Costs, refunds & notes</h2>
       {error ? <Alert>{error}</Alert> : null}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <TextField label="Shipping Cost" name="shippingCost" inputMode="decimal" defaultValue={centsToInput(o.shippingCostCents)} />
-        <TextField label="Partial Refund" name="refund" inputMode="decimal" defaultValue={centsToInput(o.refundCents)} />
+        <TextField label="Shipping cost" name="shippingCost" inputMode="decimal" defaultValue={centsToInput(o.shippingCostCents)} />
+        <TextField label="Partial refund" name="refund" inputMode="decimal" defaultValue={centsToInput(o.refundCents)} />
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <TextField label="Delivery Status" name="trackingStatus" defaultValue={o.trackingStatus ?? ""} placeholder="In transit" />
+        <TextField label="Delivery status" name="trackingStatus" defaultValue={o.trackingStatus ?? ""} placeholder="In transit" />
         <TextField
           label="ETA"
           name="trackingEta"
           type="date"
           inputClassName="min-w-0 appearance-none"
-          defaultValue={o.trackingEta ? new Date(o.trackingEta).toISOString().slice(0, 10) : ""}
+          defaultValue={toDateInput(o.trackingEta, tz)}
         />
       </div>
       <TextAreaField label="Private note" name="adminNote" defaultValue={o.adminNote ?? ""} rows={2} />

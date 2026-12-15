@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router"
+import { useFormatDate } from "~/lib/dates"
 import { z } from "zod"
 import { PaymentPanel } from "~/components/payment-panel"
 import { Alert, StatusBadge, buttonClass } from "~/components/ui"
@@ -12,6 +13,7 @@ export const Route = createFileRoute("/orders/$orderNumber")({
 })
 
 function OrderPage() {
+  const fmt = useFormatDate()
   const { order, items, events, payment, storeName } = Route.useLoaderData()
   const { placed } = Route.useSearch()
   const awaiting = order.status === "awaiting_payment"
@@ -43,9 +45,9 @@ function OrderPage() {
           <h2 className="font-semibold">Shipping</h2>
           {order.trackingStatus ? <p className="mt-1 text-sm capitalize">{order.trackingStatus}</p> : null}
           {order.trackingEta && order.status !== "delivered" ? (
-            <p className="text-sm text-muted-foreground">Expected {new Date(order.trackingEta).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</p>
+            <p className="text-sm text-muted-foreground">Expected {fmt(order.trackingEta, "weekday")}</p>
           ) : null}
-          {order.deliveredAt ? <p className="text-sm text-muted-foreground">Delivered {new Date(order.deliveredAt).toLocaleDateString()}</p> : null}
+          {order.deliveredAt ? <p className="text-sm text-muted-foreground">Delivered {fmt(order.deliveredAt)}</p> : null}
           {order.trackingNumber ? <p className="mt-1 text-sm text-muted-foreground">Tracking {order.trackingNumber}</p> : null}
           {order.trackingUrl ? (
             <a href={order.trackingUrl} target="_blank" rel="noreferrer" className={buttonClass("secondary", "md", "mt-3 w-full sm:w-auto")}>
@@ -100,7 +102,7 @@ function OrderPage() {
             <li key={e.id} className="flex gap-3 text-sm">
               <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" />
               <span className="flex-1">{e.message}</span>
-              <time className="text-muted-foreground">{new Date(e.createdAt).toLocaleDateString()}</time>
+              <time className="text-muted-foreground">{fmt(e.createdAt)}</time>
             </li>
           ))}
         </ol>

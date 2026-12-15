@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router"
+import { useFormatDate } from "~/lib/dates"
 import { Input } from "~/components/ui/input"
 import { Plus } from "lucide-react"
 import { useMemo, useState } from "react"
@@ -40,6 +41,7 @@ const SOURCE_LABEL: Record<string, string> = {
 }
 
 function CustomerPage() {
+  const fmt = useFormatDate()
   const data = Route.useLoaderData()
   const { viewer } = Route.useRouteContext()
   const router = useRouter()
@@ -187,7 +189,7 @@ function CustomerPage() {
                 <li key={o.id}>
                   <Link to="/admin/orders/$id" params={{ id: String(o.id) }} className="flex items-center justify-between py-2 text-sm">
                     <span>
-                      {o.orderNumber} <span className="text-muted-foreground">· {new Date(o.createdAt).toLocaleDateString()}</span>
+                      {o.orderNumber} <span className="text-muted-foreground">· {fmt(o.createdAt)}</span>
                     </span>
                     <span className="flex items-center gap-2">
                       <span className="tabular-nums">{formatMoney(o.totalCents)}</span>

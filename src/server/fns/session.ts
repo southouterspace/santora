@@ -34,6 +34,7 @@ export const getViewer = createServerFn({ method: "GET" }).handler(async () => {
       signupMode: flags.openSignup ? settings.signupMode : ("invite" as const),
       publicCatalog: settings.publicCatalog,
       supportEmail: settings.supportEmail,
+      timezone: settings.timezone,
       compliance: settings.compliance,
     },
   }
