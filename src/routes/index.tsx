@@ -132,7 +132,7 @@ function Catalog() {
         {filtered.length === 0 ? (
           <p className="py-12 text-center text-muted-foreground">No products match “{query}”.</p>
         ) : (
-          <ul className="card divide-y divide-border/60">
+          <ul className="flex flex-col gap-3">
             {filtered.map((g) => (
               <ProductCard key={g.key} group={g} canOrder={canOrder} quantities={quantities} setQuantity={setQuantity} />
             ))}
@@ -194,7 +194,7 @@ function ProductCard({
   const descId = `desc-${group.key}`
 
   return (
-    <li className={cx("px-3 py-3 sm:px-4", inCart.length > 0 && "bg-muted/60")}>
+    <li className="card p-4">
       {group.description ? (
         <>
           <button
