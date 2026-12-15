@@ -2,7 +2,7 @@ import { createFileRoute, Link, redirect } from "@tanstack/react-router"
 import { ChevronDownIcon, SearchIcon, XIcon } from "lucide-react"
 import { useDeferredValue, useMemo, useRef, useState } from "react"
 import { TrustBadges } from "~/components/badges"
-import { DockedSheet, QtyInput, buttonClass, cx } from "~/components/ui"
+import { DockedSheet, QtyInput, buttonClass, cx, onRadioGroupKeyDown } from "~/components/ui"
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "~/components/ui/input-group"
 import { useCart } from "~/lib/cart"
 import { formatMoney } from "~/lib/money"
@@ -106,12 +106,19 @@ function Catalog() {
             </InputGroupAddon>
           ) : null}
         </InputGroup>
-        <div className="scroll-fade-x -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+        <div
+          role="radiogroup"
+          aria-label="Category"
+          onKeyDown={onRadioGroupKeyDown}
+          className="scroll-fade-x -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]"
+        >
           {categories.map((c) => (
             <button
               key={c}
               type="button"
-              aria-pressed={category === c}
+              role="radio"
+              aria-checked={category === c}
+              tabIndex={category === c ? 0 : -1}
               onClick={() => setCategory(c)}
               className={cx(
                 "shrink-0 rounded-full border px-3 py-1.5 text-sm whitespace-nowrap",
@@ -228,7 +235,7 @@ function ProductCard({
           <div id={`opt-${group.key}`} className="mb-1 text-xs font-medium text-muted-foreground">
             {group.optionLabel}
           </div>
-          <div role="radiogroup" aria-labelledby={`opt-${group.key}`} className="flex flex-wrap gap-2">
+          <div role="radiogroup" aria-labelledby={`opt-${group.key}`} onKeyDown={onRadioGroupKeyDown} className="flex flex-wrap gap-2">
             {variants.map((v) => {
               const n = quantities[v.id] ?? 0
               const active = v.id === p.id
@@ -238,6 +245,7 @@ function ProductCard({
                   type="button"
                   role="radio"
                   aria-checked={active}
+                  tabIndex={active ? 0 : -1}
                   aria-label={`${group.name} ${v.strength}`}
                   onClick={() => setPicked(v.id)}
                   className={cx(

@@ -2,7 +2,7 @@
 // Pages use these so the look stays consistent and can be restyled in one place.
 
 import { MinusIcon, PlusIcon } from "lucide-react"
-import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from "react"
+import { useEffect, useId, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react"
 import { Alert as AlertBox, AlertDescription } from "~/components/ui/alert"
 import { Badge } from "~/components/ui/badge"
 import { Button, buttonVariants } from "~/components/ui/button"
@@ -330,6 +330,26 @@ export function QtyInput({
       </Button>
     </div>
   )
+}
+
+// ---------- Radio groups ----------
+
+const RADIO_STEP: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
+
+/**
+ * Keyboard handling for a custom role="radiogroup" (WAI-ARIA radio pattern): the group is one Tab
+ * stop (give the checked radio tabIndex 0 and the rest -1), and arrow keys, Home and End move the
+ * choice. Put it on the group's onKeyDown.
+ */
+export function onRadioGroupKeyDown(e: KeyboardEvent<HTMLElement>) {
+  const radios = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]:not(:disabled)')]
+  const i = radios.indexOf(document.activeElement as HTMLElement)
+  if (i < 0 || radios.length < 2) return
+  const next = e.key === "Home" ? 0 : e.key === "End" ? radios.length - 1 : e.key in RADIO_STEP ? (i + RADIO_STEP[e.key] + radios.length) % radios.length : -1
+  if (next < 0) return
+  e.preventDefault()
+  radios[next].focus()
+  radios[next].click()
 }
 
 // ---------- Segmented control ----------

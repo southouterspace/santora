@@ -302,3 +302,18 @@ textarea {
     animation-range: calc(100% - calc(var(--spacing) * 24)) 100%;
   }
 }
+
+/*
+ * Keyboard focus: one solid accent ring on every control (olive in light, volt in dark; 5.8:1 or
+ * more against the page). Unlayered on purpose so it beats the components' outline-none and their
+ * faint ring-ring/30 halo. Text fields keep their own focus style: they show a caret, and an outline
+ * there would also appear on every tap.
+ */
+:is(a, button, summary, [role="button"], [role="radio"], [role="checkbox"], [role="switch"], [role="tab"], [role="option"], [tabindex]:not(input, textarea, [tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--brand-ink);
+  outline-offset: 2px;
+}
+/* Inside a scrolling strip (admin tabs) an outside ring gets clipped; draw it inside instead. */
+.focus-inset:focus-visible {
+  outline-offset: -2px;
+}

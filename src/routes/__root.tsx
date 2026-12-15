@@ -9,7 +9,7 @@ import {
   useRouterState,
 } from "@tanstack/react-router"
 import { useEffect, useState, type ReactNode } from "react"
-import { Btn, Modal, Sheet, Toasts, cx } from "~/components/ui"
+import { Btn, Modal, Sheet, Toasts, cx, onRadioGroupKeyDown } from "~/components/ui"
 import { CartProvider } from "~/lib/cart"
 import { syncThemeColor, themeBootScript, useTheme, type ThemeChoice } from "~/lib/theme"
 import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react"
@@ -41,12 +41,19 @@ export const Route = createRootRoute({
 
 function RootComponent() {
   const { viewer } = Route.useRouteContext()
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  // After a client-side page change the focused element is often gone, which drops keyboard users
+  // back at the top of the document. Start them at the new page's content instead.
+  useEffect(() => {
+    const el = document.activeElement
+    if (!el || el === document.body || !el.isConnected) document.getElementById("main")?.focus({ preventScroll: true })
+  }, [pathname])
   return (
     <RootDocument>
       <CartProvider userId={viewer.user?.id ?? null} initial={viewer.cart}>
         <div className="flex min-h-dvh flex-col">
           <SiteHeader />
-          <main className="flex-1">
+          <main id="main" tabIndex={-1} className="flex-1 outline-none">
             <StorefrontGate>
               <Outlet />
             </StorefrontGate>
@@ -223,13 +230,14 @@ const THEMES: Array<{ value: ThemeChoice; label: string; Icon: typeof SunIcon }>
 function ThemeSwitch({ compact = false }: { compact?: boolean }) {
   const [theme, setTheme] = useTheme()
   return (
-    <div role="radiogroup" aria-label="Theme" className="inline-flex rounded-full bg-muted p-0.5">
+    <div role="radiogroup" aria-label="Theme" onKeyDown={onRadioGroupKeyDown} className="inline-flex rounded-full bg-muted p-0.5">
       {THEMES.map(({ value, label, Icon }) => (
         <button
           key={value}
           type="button"
           role="radio"
           aria-checked={theme === value}
+          tabIndex={theme === value ? 0 : -1}
           aria-label={label}
           title={label}
           onClick={() => setTheme(value)}
