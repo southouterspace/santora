@@ -51,12 +51,10 @@ export function PaymentPanel({
       <div className="mt-3 flex flex-col gap-2">
         <CopyRow label="Payment note" value={note} />
         {showVenmo ? (
-          <>
-            <a href={venmoLink(payment.venmoHandle, totalCents, note)} target="_blank" rel="noreferrer" className={buttonClass("primary", "lg", "w-full")}>
-              Pay with <VenmoLogo mono className="h-[1.15em]! translate-y-px" />
-            </a>
-            <CopyRow label="Venmo" value={`@${payment.venmoHandle.replace(/^@/, "")}`} />
-          </>
+          // The button opens Venmo with the handle, amount and note filled in, so no copy row.
+          <a href={venmoLink(payment.venmoHandle, totalCents, note)} target="_blank" rel="noreferrer" className={buttonClass("primary", "lg", "w-full")}>
+            Pay with <VenmoLogo mono className="h-[1.15em]! translate-y-px" />
+          </a>
         ) : null}
         {showZelle ? (
           <>
