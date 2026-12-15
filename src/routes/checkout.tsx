@@ -170,9 +170,11 @@ function CheckoutPage() {
               if ("refresh" in res && res.refresh) router.invalidate()
               return
             }
+            // Move to the confirmation first and empty the cart after, so this page never flashes
+            // "Your cart is empty". The button keeps its spinner until the new page is up.
+            await router.navigate({ to: "/orders/$orderNumber", params: { orderNumber: res.orderNumber }, search: { placed: true } })
             cart.clear()
             toast.success(`Order ${res.orderNumber} placed`)
-            await router.navigate({ to: "/orders/$orderNumber", params: { orderNumber: res.orderNumber }, search: { placed: true } })
           } catch (err) {
             setSubmitting(false)
             setError(errorMessage(err))
@@ -298,7 +300,7 @@ function CheckoutPage() {
           ) : null}
           <Btn type="submit" variant="accent" size="lg" className="mt-4 w-full" disabled={!q || q.lines.length === 0 || submitting}>
             {submitting ? <Spinner data-icon="inline-start" /> : null}
-            Place order · {formatMoney(q?.totalCents)}
+            {submitting ? "Placing order…" : `Place order · ${formatMoney(q?.totalCents)}`}
           </Btn>
         </section>
       </form>
