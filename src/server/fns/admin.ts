@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start"
 import { and, asc, count, desc, eq, gte, isNotNull, like, lte, ne, or, sql, sum } from "drizzle-orm"
 import { z } from "zod"
 import { resolvePrice } from "~/lib/pricing"
+import { canChangeStatus } from "~/lib/order-status"
 import { RANGE_KEYS, groupByBucket, rangeBounds, totals, type ProfitOrder } from "~/lib/profit"
 import { DEFAULT_SETTINGS, type StoreSettings } from "~/lib/settings"
 import { parseTrackingInput, trackingUrlFor } from "~/lib/tracking"
@@ -466,6 +467,7 @@ export const setOrderStatus = createServerFn({ method: "POST" })
     if (!o) return { error: "Order not found" }
     if (o.status === "draft" || data.status === "draft") return { error: "Place the draft before changing its status." }
     if (o.status === data.status) return { ok: true as const }
+    if (!canChangeStatus(o.status, data.status)) return { error: "That change isn't possible from the order's current status." }
     const now = Date.now()
     const patch: Partial<typeof schema.orders.$inferInsert> = { status: data.status }
     if (data.status === "paid" || data.status === "shipped" || data.status === "delivered") patch.paidAt = o.paidAt ?? now
@@ -475,6 +477,15 @@ export const setOrderStatus = createServerFn({ method: "POST" })
     if (data.status === "cancelled") patch.cancelledAt = now
     if (data.status === "refunded") patch.refundCents = o.subtotalCents - o.discountCents
     if (data.paymentReference) patch.paymentReference = data.paymentReference
+
+    // Only from the status we just read: a double tap or a second admin can't apply it twice
+    // (which would also send the customer two emails and move stock twice).
+    const [updated] = await d
+      .update(schema.orders)
+      .set(patch)
+      .where(and(eq(schema.orders.id, o.id), eq(schema.orders.status, o.status)))
+      .returning()
+    if (!updated) return { error: "This order just changed. Refresh to see it." }
 
     // Put stock back when an order is cancelled, and take it again if un-cancelled.
     if (settings.inventory.track && (data.status === "cancelled" || o.status === "cancelled")) {
@@ -489,7 +500,6 @@ export const setOrderStatus = createServerFn({ method: "POST" })
       }
     }
 
-    const [updated] = await d.update(schema.orders).set(patch).where(eq(schema.orders.id, o.id)).returning()
     await d.insert(schema.orderEvents).values({
       orderId: o.id,
       type: data.status,

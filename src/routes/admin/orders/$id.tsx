@@ -143,12 +143,16 @@ function AdminOrderPage() {
           <section className="card p-4">
             <h2 className="font-semibold">Profit on this order</h2>
             <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
-              <dt className="text-muted-foreground">Revenue (after discount{o.refundCents ? " and refund" : ""})</dt>
+              <dt className="text-muted-foreground">Revenue{o.refundCents ? " after refund" : ""}</dt>
               <dd className="text-right tabular-nums">{formatMoney(profit.revenue)}</dd>
               <dt className="text-muted-foreground">Product cost</dt>
               <dd className="text-right tabular-nums">−{formatMoney(o.costCents)}</dd>
-              <dt className="text-muted-foreground">Shipping you paid</dt>
-              <dd className="text-right tabular-nums">−{formatMoney(o.shippingCostCents)}</dd>
+              {o.shippingCostCents ? (
+                <>
+                  <dt className="text-muted-foreground">Shipping you paid</dt>
+                  <dd className="text-right tabular-nums">−{formatMoney(o.shippingCostCents)}</dd>
+                </>
+              ) : null}
               <dt className="border-t border-border pt-1 font-semibold">Profit</dt>
               <dd className="border-t border-border pt-1 text-right font-semibold tabular-nums">
                 {formatMoney(profit.profit)} {profit.revenue > 0 ? <span className="font-normal text-muted-foreground">({formatPercent((profit.profit / profit.revenue) * 100)})</span> : null}
@@ -238,9 +242,6 @@ function AdminOrderPage() {
                     </Btn>
                   ) : null}
                 </div>
-                {trackingProvider === "none" ? (
-                  <p className="mt-1 text-xs text-muted-foreground">Live ETA and delivered status need a tracking service. Turn one on in Settings, or set status by hand below.</p>
-                ) : null}
               </div>
             ) : (
               <p className="mt-1 text-muted-foreground">No tracking yet.</p>

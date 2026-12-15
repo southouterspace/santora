@@ -10,7 +10,9 @@ const { chromium, devices } = require("playwright")
 const BASE = process.argv[2] ?? "http://localhost:3000" // must match APP_URL for passkeys
 const SHOTS = process.argv[3] ?? "/tmp/shots"
 const browser = await chromium.launch()
-const phone = { ...devices["iPhone 13"] }
+// A US time zone, not UTC, so server/browser date mismatches (hydration errors) show up here.
+const phone = { ...devices["iPhone 13"], timezoneId: "America/Chicago" }
+const pageErrors = []
 const log = (...a) => console.log("•", ...a)
 
 async function shot(page, name) {
@@ -35,7 +37,7 @@ async function passAgeGate(page) {
 // --- Admin setup ---
 const admin = await browser.newContext(phone)
 const a = await admin.newPage()
-a.on("pageerror", (e) => console.error("admin pageerror:", e.message))
+a.on("pageerror", (e) => pageErrors.push(`admin: ${e.message}`))
 await go(a, `${BASE}/`)
 await shot(a, "01-age-gate")
 await passAgeGate(a)
@@ -103,7 +105,7 @@ log("discount created")
 // --- Customer ---
 const cust = await browser.newContext(phone)
 const c = await cust.newPage()
-c.on("pageerror", (e) => console.error("customer pageerror:", e.message))
+c.on("pageerror", (e) => pageErrors.push(`customer: ${e.message}`))
 await go(c, invite.replace(/^https?:\/\/[^/]+/, BASE))
 await passAgeGate(c)
 await c.getByLabel("Password", { exact: true }).fill("password123")
@@ -166,4 +168,8 @@ await c.getByRole("link", { name: "Track package" }).waitFor()
 await shot(c, "13-customer-order-shipped")
 
 await browser.close()
+if (pageErrors.length) {
+  console.error("page errors:\n" + pageErrors.join("\n"))
+  process.exit(1)
+}
 log("smoke test passed")

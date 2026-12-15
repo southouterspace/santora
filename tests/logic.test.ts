@@ -160,3 +160,16 @@ describe("store time zone dates", () => {
     expect(new Date(rangeBounds("lastYear", tz, now).from).toISOString()).toBe("2025-01-01T06:00:00.000Z")
   })
 })
+
+import { canChangeStatus } from "../src/lib/order-status"
+
+describe("order status changes", () => {
+  it("allows the admin page's actions and blocks the rest", () => {
+    expect(canChangeStatus("awaiting_payment", "paid")).toBe(true)
+    expect(canChangeStatus("shipped", "delivered")).toBe(true)
+    expect(canChangeStatus("cancelled", "awaiting_payment")).toBe(true)
+    expect(canChangeStatus("cancelled", "shipped")).toBe(false)
+    expect(canChangeStatus("refunded", "paid")).toBe(false)
+    expect(canChangeStatus("draft", "paid")).toBe(false)
+  })
+})
