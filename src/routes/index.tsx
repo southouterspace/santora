@@ -1,10 +1,11 @@
-import { createFileRoute, Link, redirect } from "@tanstack/react-router"
+import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router"
 import { ChevronDownIcon, SearchIcon, XIcon } from "lucide-react"
-import { useDeferredValue, useMemo, useRef, useState } from "react"
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
 import { TrustBadges } from "~/components/badges"
 import { DockedSheet, QtyInput, buttonClass, cx } from "~/components/ui"
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "~/components/ui/input-group"
 import { useCart } from "~/lib/cart"
+import { fetchQuote } from "~/lib/quote-cache"
 import { formatMoney } from "~/lib/money"
 import { groupVariants } from "~/lib/variants"
 import { getCatalog } from "~/server/fns/shop"
@@ -78,6 +79,17 @@ function Catalog() {
 
   const total = products.reduce((s, p) => s + (quantities[p.id] ?? 0) * p.priceCents, 0)
   const barOpen = canOrder && count > 0
+  // Get Review order ready while shopping: its route data and code, plus the exact quote.
+  const router = useRouter()
+  const { items, code } = useCart()
+  const itemsKey = JSON.stringify(items)
+  useEffect(() => {
+    if (!barOpen) return
+    router.preloadRoute({ to: "/checkout" }).catch(() => {})
+    const t = setTimeout(() => fetchQuote(items, code).catch(() => {}), 300)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [barOpen, itemsKey, code])
   // Keep the last totals on the bar while it slides away after the cart empties.
   const lastShown = useRef({ count, total })
   if (barOpen) lastShown.current = { count, total }

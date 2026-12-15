@@ -19,24 +19,28 @@ import {
 import { useCart } from "~/lib/cart"
 import { formatMoney } from "~/lib/money"
 import { DISCOUNT_NOTES } from "~/lib/pricing"
-import { getCheckoutInfo, placeOrder, quoteCartFn } from "~/server/fns/shop"
+import { cachedQuote, fetchQuote, type QuoteResult } from "~/lib/quote-cache"
+import { getCheckoutInfo, placeOrder } from "~/server/fns/shop"
 
 export const Route = createFileRoute("/checkout")({
   beforeLoad: ({ context }) => {
     if (!context.viewer.user) throw redirect({ to: "/login" })
   },
   loader: () => getCheckoutInfo(),
+  // The shop preloads this route while the order bar shows; keep that data so the tap is instant.
+  staleTime: 60_000,
+  preloadStaleTime: 60_000,
   component: CheckoutPage,
 })
-
-type QuoteResult = Awaited<ReturnType<typeof quoteCartFn>>
 
 function CheckoutPage() {
   const info = Route.useLoaderData()
   const router = useRouter()
   const cart = useCart()
-  const [quote, setQuote] = useState<QuoteResult | null>(null)
-  const [loading, setLoading] = useState(true)
+  // Start from the quote the shop fetched ahead of time, so the order shows right away.
+  const [quote, setQuote] = useState<QuoteResult | null>(() => cachedQuote(cart.items, cart.code) ?? null)
+  const [loading, setLoading] = useState(() => !cachedQuote(cart.items, cart.code))
+  const firstRun = useRef(true)
   const [codeInput, setCodeInput] = useState(cart.code)
   const [checkingCode, setCheckingCode] = useState(false)
   const [payment, setPayment] = useState<"venmo" | "zelle">("venmo")
@@ -55,10 +59,15 @@ function CheckoutPage() {
   const itemsKey = JSON.stringify(cart.items)
   useEffect(() => {
     const id = ++seq.current
-    setLoading(true)
+    const cached = cachedQuote(cart.items, cart.code)
+    if (cached) setQuote(cached)
+    else setLoading(true)
+    // No delay the first time (or when a code is applied); debounce quantity edits on this page.
+    const delay = firstRun.current || checkingCode ? 0 : 250
+    firstRun.current = false
     const t = setTimeout(async () => {
       try {
-        const res = await quoteCartFn({ data: { items: cart.items, code: cart.code || null } })
+        const res = await fetchQuote(cart.items, cart.code)
         if (id === seq.current) setQuote(res)
       } catch (err) {
         if (id === seq.current) setError(errorMessage(err))
@@ -68,7 +77,7 @@ function CheckoutPage() {
           setCheckingCode(false)
         }
       }
-    }, 250)
+    }, delay)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [itemsKey, cart.code])
