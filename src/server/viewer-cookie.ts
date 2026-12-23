@@ -4,10 +4,12 @@ import { getCookie, setCookie } from "@tanstack/react-start/server"
 // A short-lived, signed cookie that remembers who is signed in, so most requests can skip
 // loading Better Auth (a large module that costs ~100 ms of CPU to start) and the session query.
 // It is bound to the Better Auth session token: signing out or switching accounts replaces that
-// token, which invalidates this cookie at once. Role or status changes apply within MAX_AGE.
+// token, which invalidates this cookie at once. Role or status changes apply within MAX_AGE_S.
 
 export const VIEWER_COOKIE = "santora_viewer"
-const MAX_AGE_S = 5 * 60
+// 12 hours (Justin, 2026-12-23): visits are spread out, so a short window rarely hit. Placing an order
+// rechecks the account in D1, so a disabled customer can browse until it expires but can't order.
+const MAX_AGE_S = 12 * 60 * 60
 const SESSION_COOKIES = ["__Secure-better-auth.session_token", "better-auth.session_token"]
 
 export type ViewerClaims<U> = { u: U; pk: boolean }

@@ -17,7 +17,7 @@ export const FLAG_DEFAULTS = {
   openSignup: true,
   /** Admins can draft an order for a customer and place it for them (Admin > Orders > New order). */
   draftOrders: true,
-  /** Speed: keep the signed-in session in a signed cookie for 5 minutes instead of reading D1 on every request.
+  /** Speed: keep the signed-in session in a signed cookie for 12 hours instead of reading D1 on every request.
    *  Turn off ("-sessionCache") if sign-outs or account disables must apply instantly everywhere. */
   sessionCache: true,
   /** Speed: keep store settings in Worker memory for 30 seconds instead of reading D1 on every request. */

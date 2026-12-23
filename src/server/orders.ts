@@ -56,6 +56,10 @@ export async function createOrder(opts: CreateOrderOptions): Promise<CreateOrder
     buildQuote(settings, userId, input),
     d.select().from(schema.users).where(eq(schema.users.id, userId)),
   ])
+  // The signed-in user can come from a cookie up to 12 hours old, so confirm the account is still active here.
+  if (placing && !opts.adminName && u?.status && u.status !== "active") {
+    return { error: "This account is not active. Contact us for help." }
+  }
   if (placing && problems.length) return { error: problems.join(" "), refresh: true }
   if (input.code?.trim() && codeMessage) return { error: codeMessage }
   if (!quote.lines.length) return { error: placing ? "The order is empty." : "Add at least one product." }
