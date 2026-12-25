@@ -167,19 +167,25 @@ export async function createOrder(opts: CreateOrderOptions): Promise<CreateOrder
     .set(opts.draftId ? { ...values, orderNumber } : { orderNumber })
     .where(eq(schema.orders.id, id))
     .returning()
-  const saveItems = d.insert(schema.orderItems).values(items).returning()
+  // D1 allows 100 bound values per statement and a line has 9, so more than 11 lines need several inserts.
+  const saveItems = Array.from({ length: Math.ceil(items.length / 10) }, (_, i) =>
+    d
+      .insert(schema.orderItems)
+      .values(items.slice(i * 10, i * 10 + 10))
+      .returning(),
+  )
   // Draft history is noise once placed; customers never see "note" events.
   const logEvent = d.insert(schema.orderEvents).values({ orderId: id, type: placing ? "placed" : "note", message })
   const steps: BatchItem<"sqlite">[] = [
     saveOrder,
     ...(opts.draftId ? [d.delete(schema.orderItems).where(eq(schema.orderItems.orderId, id))] : []),
-    saveItems,
+    ...saveItems,
     logEvent,
     ...(placing ? [d.update(schema.users).set(profile).where(eq(schema.users.id, userId))] : []),
   ]
   const results = await d.batch(steps as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]])
   const [final] = results[0] as Array<typeof schema.orders.$inferSelect>
-  const itemRows = results[steps.indexOf(saveItems)] as Array<typeof schema.orderItems.$inferSelect>
+  const itemRows = saveItems.flatMap((s) => results[steps.indexOf(s)] as Array<typeof schema.orderItems.$inferSelect>)
 
   if (placing) {
     // Send after the response; the shopper doesn't wait on the email provider.
