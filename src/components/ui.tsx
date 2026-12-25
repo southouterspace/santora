@@ -289,13 +289,19 @@ export function QtyInput({
   label,
   max = 999,
   disabled,
+  compact,
 }: {
   value: number
   onChange: (n: number) => void
   label: string
   max?: number
   disabled?: boolean
+  /** Smaller on desktop, for product cards and the order panel. Phones keep the full touch size. */
+  compact?: boolean
 }) {
+  // What's typed so far. Clearing the field to type a new number must not count as "remove this item".
+  const [draft, setDraft] = useState<string | null>(null)
+  const buttonSize = cx("size-11 sm:size-10", compact && "lg:size-8")
   const clamp = (n: number) => Math.max(0, Math.min(max, Number.isFinite(n) ? Math.floor(n) : 0))
   return (
     <div role="group" aria-label={`Quantity of ${label}`} className={cx("inline-flex items-center gap-1", disabled && "opacity-50")}>
@@ -303,7 +309,7 @@ export function QtyInput({
         type="button"
         variant="outline"
         size="icon-lg"
-        className="size-11 sm:size-10"
+        className={buttonSize}
         aria-label={`Fewer ${label}`}
         disabled={disabled || value <= 0}
         onClick={() => onChange(clamp(value - 1))}
@@ -315,16 +321,24 @@ export function QtyInput({
         inputMode="numeric"
         pattern="[0-9]*"
         disabled={disabled}
-        value={String(value)}
-        onChange={(e) => onChange(clamp(Number(e.currentTarget.value.replace(/\D/g, "") || 0)))}
+        value={draft ?? String(value)}
+        onChange={(e) => {
+          const digits = e.currentTarget.value.replace(/\D/g, "")
+          setDraft(digits === "" ? "" : null)
+          if (digits !== "") onChange(clamp(Number(digits)))
+        }}
         onFocus={(e) => e.currentTarget.select()}
-        className="h-11 w-14 text-center text-base tabular-nums sm:h-10"
+        onBlur={() => {
+          if (draft === "") onChange(0)
+          setDraft(null)
+        }}
+        className={cx("h-11 w-14 text-center text-base tabular-nums sm:h-10", compact && "lg:h-8 lg:w-11 lg:px-1")}
       />
       <Button
         type="button"
         variant="outline"
         size="icon-lg"
-        className="size-11 sm:size-10"
+        className={buttonSize}
         aria-label={`More ${label}`}
         disabled={disabled || value >= max}
         onClick={() => onChange(clamp(value + 1))}

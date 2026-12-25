@@ -41,7 +41,7 @@ const BADGES: Array<{ key: keyof typeof ICONS; title: string }> = [
 export function TrustBadges() {
   return (
     <section aria-label="Our standards" className="border-t border-border bg-card">
-      <ul className="mx-auto grid max-w-5xl grid-cols-2 gap-x-4 gap-y-8 px-4 py-10 sm:grid-cols-4">
+      <ul className="site-width grid grid-cols-2 gap-x-4 gap-y-8 py-10 sm:grid-cols-4">
         {BADGES.map((b) => (
           <li key={b.key} className="flex flex-col items-center gap-3 text-center">
             <span className="flex size-16 items-center justify-center rounded-full border-2 border-primary text-primary">

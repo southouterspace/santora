@@ -158,83 +158,85 @@ function Dashboard() {
         />
       </div>
 
-      <section className="card mt-4 p-4">
-        <h2 className="font-semibold">Profit by {bucket}</h2>
-        {data.buckets.length === 0 ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">No paid orders in this period.</p>
-        ) : (
-          <>
-            <div className="mt-3 flex flex-col gap-2">
-              {data.buckets.slice(0, 31).map((b) => (
-                <div key={b.key} className="grid grid-cols-[6.5rem_1fr_5.5rem] items-center gap-2 text-sm">
-                  <span className="truncate text-muted-foreground">{b.label}</span>
-                  <div className="relative h-5 rounded bg-muted" aria-hidden="true">
-                    <div
-                      className="absolute inset-y-0 left-0 rounded bg-muted"
-                      style={{ width: `${(b.revenueCents / maxProfit) * 100}%` }}
-                    />
-                    <div
-                      className={cx("absolute inset-y-0 left-0 rounded", b.profitCents >= 0 ? "bg-primary" : "bg-red-500")}
-                      style={{ width: `${(Math.abs(b.profitCents) / maxProfit) * 100}%` }}
-                    />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+        <section className="card min-w-0 p-4">
+          <h2 className="font-semibold">Profit by {bucket}</h2>
+          {data.buckets.length === 0 ? (
+            <p className="py-8 text-center text-sm text-muted-foreground">No paid orders in this period.</p>
+          ) : (
+            <>
+              <div className="mt-3 flex flex-col gap-2">
+                {data.buckets.slice(0, 31).map((b) => (
+                  <div key={b.key} className="grid grid-cols-[6.5rem_1fr_5.5rem] items-center gap-2 text-sm">
+                    <span className="truncate text-muted-foreground">{b.label}</span>
+                    <div className="relative h-5 rounded bg-muted" aria-hidden="true">
+                      <div
+                        className="absolute inset-y-0 left-0 rounded bg-muted"
+                        style={{ width: `${(b.revenueCents / maxProfit) * 100}%` }}
+                      />
+                      <div
+                        className={cx("absolute inset-y-0 left-0 rounded", b.profitCents >= 0 ? "bg-primary" : "bg-red-500")}
+                        style={{ width: `${(Math.abs(b.profitCents) / maxProfit) * 100}%` }}
+                      />
+                    </div>
+                    <span className="text-right font-medium tabular-nums">{formatMoney(b.profitCents)}</span>
                   </div>
-                  <span className="text-right font-medium tabular-nums">{formatMoney(b.profitCents)}</span>
-                </div>
-              ))}
-            </div>
-            <p className="mt-2 text-xs text-muted-foreground">Dark bar is profit, light bar is revenue.</p>
-            <div className="table-wrap mt-4">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Period</th>
-                    <th className="text-right">Orders</th>
-                    <th className="text-right">Revenue</th>
-                    <th className="text-right">Cost</th>
-                    <th className="text-right">Profit</th>
-                    <th className="text-right">Margin</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.buckets.map((b) => (
-                    <tr key={b.key}>
-                      <td className="whitespace-nowrap">{b.label}</td>
-                      <td className="text-right tabular-nums">{b.orders}</td>
-                      <td className="text-right tabular-nums">{formatMoney(b.revenueCents)}</td>
-                      <td className="text-right tabular-nums">{formatMoney(b.productCostCents + b.shippingCostCents)}</td>
-                      <td className="text-right font-medium tabular-nums">{formatMoney(b.profitCents)}</td>
-                      <td className="text-right tabular-nums">{formatPercent(b.marginPercent)}</td>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">Dark bar is profit, light bar is revenue.</p>
+              <div className="table-wrap mt-4">
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>Period</th>
+                      <th className="text-right">Orders</th>
+                      <th className="text-right">Revenue</th>
+                      <th className="text-right">Cost</th>
+                      <th className="text-right">Profit</th>
+                      <th className="text-right">Margin</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )}
-      </section>
+                  </thead>
+                  <tbody>
+                    {data.buckets.map((b) => (
+                      <tr key={b.key}>
+                        <td className="whitespace-nowrap">{b.label}</td>
+                        <td className="text-right tabular-nums">{b.orders}</td>
+                        <td className="text-right tabular-nums">{formatMoney(b.revenueCents)}</td>
+                        <td className="text-right tabular-nums">{formatMoney(b.productCostCents + b.shippingCostCents)}</td>
+                        <td className="text-right font-medium tabular-nums">{formatMoney(b.profitCents)}</td>
+                        <td className="text-right tabular-nums">{formatPercent(b.marginPercent)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </section>
 
-      <section className="card mt-4 p-4">
-        <h2 className="font-semibold">How profit is worked out</h2>
-        <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
-          <dt className="text-muted-foreground">Sales at customer prices</dt>
-          <dd className="text-right tabular-nums">{formatMoney(t.grossSalesCents)}</dd>
-          <dt className="text-muted-foreground">− Discount codes</dt>
-          <dd className="text-right tabular-nums">{formatMoney(t.discountCents)}</dd>
-          <dt className="text-muted-foreground">− Refunds</dt>
-          <dd className="text-right tabular-nums">{formatMoney(t.refundCents)}</dd>
-          <dt className="text-muted-foreground">+ Shipping charged</dt>
-          <dd className="text-right tabular-nums">{formatMoney(t.shippingChargedCents)}</dd>
-          <dt className="text-muted-foreground">− Product cost</dt>
-          <dd className="text-right tabular-nums">{formatMoney(t.productCostCents)}</dd>
-          <dt className="text-muted-foreground">− Shipping you paid</dt>
-          <dd className="text-right tabular-nums">{formatMoney(t.shippingCostCents)}</dd>
-          <dt className="border-t border-border pt-1 font-semibold">Profit</dt>
-          <dd className="border-t border-border pt-1 text-right font-semibold tabular-nums">{formatMoney(t.profitCents)}</dd>
-        </dl>
-        {t.taxCollectedCents ? (
-          <p className="mt-2 text-xs text-muted-foreground">Tax collected ({formatMoney(t.taxCollectedCents)}) is left out of profit.</p>
-        ) : null}
-      </section>
+        <section className="card p-4">
+          <h2 className="font-semibold">How profit is worked out</h2>
+          <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
+            <dt className="text-muted-foreground">Sales at customer prices</dt>
+            <dd className="text-right tabular-nums">{formatMoney(t.grossSalesCents)}</dd>
+            <dt className="text-muted-foreground">− Discount codes</dt>
+            <dd className="text-right tabular-nums">{formatMoney(t.discountCents)}</dd>
+            <dt className="text-muted-foreground">− Refunds</dt>
+            <dd className="text-right tabular-nums">{formatMoney(t.refundCents)}</dd>
+            <dt className="text-muted-foreground">+ Shipping charged</dt>
+            <dd className="text-right tabular-nums">{formatMoney(t.shippingChargedCents)}</dd>
+            <dt className="text-muted-foreground">− Product cost</dt>
+            <dd className="text-right tabular-nums">{formatMoney(t.productCostCents)}</dd>
+            <dt className="text-muted-foreground">− Shipping you paid</dt>
+            <dd className="text-right tabular-nums">{formatMoney(t.shippingCostCents)}</dd>
+            <dt className="border-t border-border pt-1 font-semibold">Profit</dt>
+            <dd className="border-t border-border pt-1 text-right font-semibold tabular-nums">{formatMoney(t.profitCents)}</dd>
+          </dl>
+          {t.taxCollectedCents ? (
+            <p className="mt-2 text-xs text-muted-foreground">Tax collected ({formatMoney(t.taxCollectedCents)}) is left out of profit.</p>
+          ) : null}
+        </section>
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="card p-4">

@@ -7,4 +7,5 @@
 - Server code reads bindings with `import { env } from "cloudflare:workers"`. Server functions use `createServerFn().validator(zod).handler()`.
 - Auth is Better Auth (`src/server/better-auth.ts`, client in `src/lib/auth-client.ts`). Passwords use PBKDF2 (`src/server/crypto.ts`) because scrypt is too slow on Workers.
 - After changing `src/server/schema.ts`, run `npm run db:generate` and commit the new file in `drizzle/`. After changing `wrangler.jsonc`, run `npm run cf-typegen`.
+- Desktop layout starts at `lg`: the shop is a card grid with the order panel (`src/components/order-panel.tsx`) instead of the docked bar, checkout and order pages are two columns, and Admin > Products is a table. Below `lg` everything is one column. Header, shop, badges and footer share the `site-width` utility.
 - Checks: `npm run typecheck`, `npm test`, and `scripts/smoke.mjs` for a phone-size end-to-end run.

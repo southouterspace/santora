@@ -27,8 +27,9 @@ function AdminLayout() {
               key={n.to}
               to={n.to}
               activeOptions={{ exact: "exact" in n }}
-              className="focus-inset shrink-0 border-b-2 border-transparent px-3 py-3 text-sm whitespace-nowrap text-muted-foreground"
+              className="focus-inset shrink-0 border-b-2 border-transparent px-3 py-3 text-sm whitespace-nowrap"
               activeProps={{ className: "border-primary! font-semibold text-foreground" }}
+              inactiveProps={{ className: "text-muted-foreground" }}
             >
               {n.label}
             </Link>

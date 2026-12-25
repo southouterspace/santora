@@ -56,6 +56,11 @@ function ProductsPage() {
   const categories = useMemo(() => [...new Set(products.map((p) => p.category))].sort(), [products])
   const missingCost = products.filter((p) => p.active && p.costCents === null).length
 
+  // Wide screens show the list as a table; the header and every row share these columns.
+  const columns = trackInventory
+    ? "lg:grid lg:grid-cols-[minmax(0,1.6fr)_5.5rem_minmax(0,1fr)_4.5rem_4rem_5.5rem_5.5rem_4rem] lg:gap-4"
+    : "lg:grid lg:grid-cols-[minmax(0,1.6fr)_5.5rem_minmax(0,1fr)_4.5rem_5.5rem_5.5rem_4rem] lg:gap-4"
+
   const toggle = (id: number) =>
     setSelected((s) => {
       const n = new Set(s)
@@ -96,76 +101,126 @@ function ProductsPage() {
 
         <div className="card divide-y divide-border/60">
           <SelectAllRow shownIds={filtered.map((p) => p.id)} selected={selected} onChange={setSelected} />
-          {groups.map((g) => (
-            <div key={g.key}>
-              <div className="flex items-center justify-between gap-3 bg-muted/50 px-3 py-2">
-                <div className="min-w-0">
-                  <div className="truncate font-semibold">{g.name}</div>
-                  <div className="text-xs text-muted-foreground">
-                    {g.category} · {g.variants.length} {g.variants.length === 1 ? "option" : "options"} · {g.optionLabel}
-                  </div>
-                </div>
-                <Btn
-                  variant="secondary"
-                  size="sm"
-                  onClick={() =>
-                    setEditing({
-                      template: {
-                        name: g.name,
-                        category: g.category,
-                        description: g.description,
-                        optionLabel: g.optionLabel,
-                      },
-                    })
-                  }
-                >
-                  Add option
-                </Btn>
-              </div>
-              {g.variants.map((p) => {
-                const margin =
-                  p.costCents !== null && p.listPriceCents > 0 ? ((p.listPriceCents - p.costCents) / p.listPriceCents) * 100 : null
-                return (
-                  <div
-                    key={p.id}
-                    className={cx("flex items-center gap-3 border-t border-border py-2.5 pr-3 pl-6", !p.active && "opacity-60")}
-                  >
-                    <input
-                      type="checkbox"
-                      aria-label={`Select ${p.name} ${p.strength}`}
-                      className="size-4 shrink-0 accent-primary"
-                      checked={selected.has(p.id)}
-                      onChange={() => toggle(p.id)}
-                    />
-                    <button
-                      type="button"
-                      className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left"
-                      onClick={() => setEditing(p)}
-                    >
-                      <div className="min-w-0">
-                        <div className="truncate font-medium">{p.strength || "Default"}</div>
-                        <div className="text-xs text-muted-foreground">
-                          {!p.active ? "Hidden" : "Shown"}
-                          {trackInventory ? ` · Stock ${p.stock ?? "∞"}` : ""}
-                        </div>
-                      </div>
-                      <div className="shrink-0 text-right text-sm">
-                        <div className="font-semibold tabular-nums">{formatMoney(p.listPriceCents)}</div>
-                        <div
-                          className={cx(
-                            "text-xs tabular-nums",
-                            p.costCents === null ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground",
-                          )}
-                        >
-                          {p.costCents === null ? "No cost" : `Cost ${formatMoney(p.costCents)} · ${formatPercent(margin ?? 0, 0)}`}
-                        </div>
-                      </div>
-                    </button>
-                  </div>
-                )
-              })}
+          <div aria-hidden="true" className="hidden items-center gap-3 px-3 py-2 text-xs font-medium text-muted-foreground lg:flex">
+            <span className="w-4 shrink-0" />
+            <div className={cx("flex-1", columns)}>
+              <span>Product</span>
+              <span>Option</span>
+              <span>Category</span>
+              <span>Visibility</span>
+              {trackInventory ? <span className="text-right">Stock</span> : null}
+              <span className="text-right">Price</span>
+              <span className="text-right">Cost</span>
+              <span className="text-right">Margin</span>
             </div>
-          ))}
+            <span className="w-24" />
+          </div>
+          {groups.map((g) => {
+            const addOption = (
+              <Btn
+                variant="secondary"
+                size="sm"
+                onClick={() =>
+                  setEditing({
+                    template: {
+                      name: g.name,
+                      category: g.category,
+                      description: g.description,
+                      optionLabel: g.optionLabel,
+                    },
+                  })
+                }
+              >
+                Add option
+              </Btn>
+            )
+            return (
+              <div key={g.key}>
+                <div className="flex items-center justify-between gap-3 bg-muted/50 px-3 py-2 lg:hidden">
+                  <div className="min-w-0">
+                    <div className="truncate font-semibold">{g.name}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {g.category} · {g.variants.length} {g.variants.length === 1 ? "option" : "options"} · {g.optionLabel}
+                    </div>
+                  </div>
+                  {addOption}
+                </div>
+                {g.variants.map((p, i) => {
+                  const margin =
+                    p.costCents !== null && p.listPriceCents > 0 ? ((p.listPriceCents - p.costCents) / p.listPriceCents) * 100 : null
+                  const noCost = "text-amber-700 dark:text-amber-300"
+                  return (
+                    <div
+                      key={p.id}
+                      className={cx(
+                        "flex items-center gap-3 border-t border-border py-2.5 pr-3 pl-6 lg:py-0 lg:pl-3 lg:hover:bg-muted/50",
+                        // On wide screens the product name sits in its first row, so only that row starts with a full line.
+                        i === 0 ? "lg:border-t-0" : "lg:border-border/40",
+                      )}
+                    >
+                      <input
+                        type="checkbox"
+                        aria-label={`Select ${p.name} ${p.strength}`}
+                        className="size-4 shrink-0 accent-primary"
+                        checked={selected.has(p.id)}
+                        onChange={() => toggle(p.id)}
+                      />
+                      <button
+                        type="button"
+                        className={cx(
+                          "flex min-w-0 flex-1 items-center justify-between gap-3 text-left lg:py-2.5 lg:text-sm",
+                          columns,
+                          !p.active && "opacity-60",
+                        )}
+                        onClick={() => setEditing(p)}
+                      >
+                        <span className={cx("hidden truncate font-semibold lg:block", i > 0 && "lg:opacity-0")}>{p.name}</span>
+                        <span className="min-w-0 lg:contents">
+                          <span className="block truncate font-medium lg:font-normal">{p.strength || "Default"}</span>
+                          <span className={cx("hidden truncate text-muted-foreground lg:block", i > 0 && "lg:opacity-0")}>
+                            {p.category}
+                          </span>
+                          <span className="block text-xs text-muted-foreground lg:contents lg:text-sm">
+                            <span>{p.active ? "Shown" : "Hidden"}</span>
+                            {trackInventory ? (
+                              <span className="lg:text-right lg:tabular-nums">
+                                <span className="lg:hidden"> · Stock </span>
+                                {p.stock ?? "∞"}
+                              </span>
+                            ) : null}
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-right text-sm tabular-nums lg:contents">
+                          <span className="block font-semibold lg:text-right">{formatMoney(p.listPriceCents)}</span>
+                          <span className="block text-xs text-muted-foreground lg:contents lg:text-sm">
+                            <span className={cx("lg:text-right", p.costCents === null && noCost)}>
+                              {p.costCents === null ? (
+                                "No cost"
+                              ) : (
+                                <>
+                                  <span className="lg:hidden">Cost </span>
+                                  {formatMoney(p.costCents)}
+                                </>
+                              )}
+                            </span>
+                            <span className="lg:text-right">
+                              {margin === null ? null : (
+                                <>
+                                  <span className="lg:hidden"> · </span>
+                                  {formatPercent(margin, 0)}
+                                </>
+                              )}
+                            </span>
+                          </span>
+                        </span>
+                      </button>
+                      <div className="hidden w-24 justify-end lg:flex">{i === 0 ? addOption : null}</div>
+                    </div>
+                  )
+                })}
+              </div>
+            )
+          })}
         </div>
       </div>
 

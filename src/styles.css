@@ -146,6 +146,11 @@ textarea {
   }
 }
 
+/* Shared width of the header, shop, trust badges and footer, so their edges line up on wide screens. */
+@utility site-width {
+  @apply mx-auto w-full max-w-[120rem] px-4 lg:px-8;
+}
+
 /* The bottom-sheet surface: shared by the Sheet primitive (Menu, forms) and the docked order bar. */
 @utility sheet-surface {
   @apply rounded-t-4xl border-t border-border bg-popover text-popover-foreground shadow-xl;

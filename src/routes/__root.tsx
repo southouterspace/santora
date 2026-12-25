@@ -147,7 +147,8 @@ function SiteHeader() {
           </p>
         </div>
       ) : null}
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
+      {/* Admin pages are narrower than the shop; the header follows whichever it sits on. */}
+      <div className={cx("flex h-14 items-center justify-between gap-3", inAdmin ? "mx-auto max-w-6xl px-4" : "site-width")}>
         <Link to="/" className="truncate text-base font-bold tracking-tight">
           {viewer.store.storeName}
         </Link>
@@ -157,8 +158,9 @@ function SiteHeader() {
             <Link
               key={l.to}
               to={l.to}
-              className="rounded-2xl px-3 py-2 text-sm text-muted-foreground hover:bg-muted"
+              className="rounded-2xl px-3 py-2 text-sm hover:bg-muted"
               activeProps={{ className: "font-semibold text-foreground" }}
+              inactiveProps={{ className: "text-muted-foreground" }}
               activeOptions={{ exact: l.to === "/" }}
             >
               {l.label}
@@ -273,7 +275,7 @@ function SiteFooter() {
   if (pathname.startsWith("/admin")) return null
   return (
     <footer className="border-t border-border bg-muted/50">
-      <div className="mx-auto max-w-5xl px-4 py-6 text-xs leading-relaxed text-muted-foreground">
+      <div className="site-width py-6 text-xs leading-relaxed text-muted-foreground">
         <p className="font-medium text-muted-foreground">Research use only.</p>
         <p className="mt-1">{viewer.store.compliance.disclaimer}</p>
         <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
