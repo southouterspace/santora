@@ -18,7 +18,7 @@ import {
   formValues,
   toast,
 } from "~/components/ui"
-import { useCart } from "~/lib/cart"
+import { useCart, useCartReady } from "~/lib/cart"
 import { useCopy } from "~/lib/use-copy"
 import { cartKey } from "~/lib/cart-cookie"
 import { formatMoney } from "~/lib/money"
@@ -42,6 +42,7 @@ function CheckoutPage() {
   const info = Route.useLoaderData()
   const router = useRouter()
   const cart = useCart()
+  const cartReady = useCartReady()
   // Start from a quote that's already here: the server's (from the cart cookie) or the one the shop
   // fetched ahead of time. Either way, refresh it in the background.
   const serverQuote = info.quote?.key === cartKey(cart.items, cart.code) ? info.quote : null
@@ -66,7 +67,7 @@ function CheckoutPage() {
 
   const key = cartKey(cart.items, cart.code)
   useEffect(() => {
-    if (!cart.ready || cart.items.length === 0) return
+    if (!cartReady || cart.items.length === 0) return
     const id = ++seq.current
     const cached = cachedQuote(cart.items, cart.code)
     if (cached) setQuote(cached)
@@ -89,9 +90,9 @@ function CheckoutPage() {
     }, delay)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, cart.ready])
+  }, [key, cartReady])
 
-  if (cart.ready && cart.count === 0) {
+  if (cartReady && cart.count === 0) {
     return (
       <div className="mx-auto max-w-md px-4 py-16 text-center">
         <h1 className="text-2xl font-semibold">{copy["cart.empty"]}</h1>

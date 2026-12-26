@@ -4,7 +4,7 @@ import { parseFlags } from "../src/lib/flags"
 import { formatMoney, parseMoney } from "../src/lib/money"
 import { allocate, quoteCart, resolvePrice, type QuoteLine } from "../src/lib/pricing"
 import { bucketKey, orderProfit, totals, type ProfitOrder } from "../src/lib/profit"
-import { defaultOptionLabel, groupVariants } from "../src/lib/variants"
+import { bottleKind, bottleName, defaultOptionLabel, groupVariants } from "../src/lib/variants"
 import { detectCarrier, parseTrackingInput } from "../src/lib/tracking"
 
 const settings = {
@@ -186,5 +186,20 @@ describe("site copy", async () => {
   })
   it("fills placeholders and keeps unknown ones", () => {
     expect(fillCopy("Order {orderNumber}: {total} {nope}", { orderNumber: "S-1", total: "$5.00" })).toBe("Order S-1: $5.00 {nope}")
+  })
+})
+
+describe("product bottles", () => {
+  it("picks the picture from the name and options", () => {
+    expect(bottleKind("Tirzepatide", ["10mg", "20mg"])).toBe("small")
+    expect(bottleKind("Super Human Blend (SHB)", ["865mg/ml"])).toBe("large")
+    expect(bottleKind("Bacteriostatic water", ["30ml", "10ml"])).toBe("large")
+    expect(bottleKind("Acetic acid water (GA/AA)", ["3ml"])).toBe("small")
+    expect(bottleKind("Metal auto-injector with 2 tanks", [""])).toBe("pen")
+  })
+  it("prints the name without sales notes but keeps acronyms", () => {
+    expect(bottleName("HGH (bulk available)")).toBe("HGH")
+    expect(bottleName("Super Human Blend (SHB)")).toBe("Super Human Blend (SHB)")
+    expect(bottleName("BPC + TB (Wolverine)")).toBe("BPC + TB (Wolverine)")
   })
 })

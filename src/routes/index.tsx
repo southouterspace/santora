@@ -1,14 +1,15 @@
 import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router"
 import { ChevronDownIcon, SearchIcon, XIcon } from "lucide-react"
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
+import { memo, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
 import { TrustBadges } from "~/components/badges"
+import { Bottle } from "~/components/bottle"
 import { OrderPanel } from "~/components/order-panel"
 import { DockedSheet, QtyInput, buttonClass, cx, onRadioGroupKeyDown } from "~/components/ui"
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "~/components/ui/input-group"
 import { useCart } from "~/lib/cart"
 import { fetchQuote } from "~/lib/quote-cache"
 import { formatMoney } from "~/lib/money"
-import { groupVariants } from "~/lib/variants"
+import { bottleKind, groupVariants } from "~/lib/variants"
 import { getCatalog } from "~/server/fns/shop"
 
 export const Route = createFileRoute("/")({
@@ -57,6 +58,7 @@ function Landing() {
 
 function Catalog() {
   const catalog = Route.useLoaderData()
+  const { viewer } = Route.useRouteContext()
   const products = catalog.visible ? catalog.products : []
   const canOrder = catalog.visible && catalog.canOrder
   const { quantities, setQuantity, count } = useCart()
@@ -143,7 +145,14 @@ function Catalog() {
           ) : (
             <ul className="grid gap-3 lg:grid-cols-[repeat(auto-fill,minmax(17rem,1fr))]">
               {filtered.map((g) => (
-                <ProductCard key={g.key} group={g} canOrder={canOrder} quantities={quantities} setQuantity={setQuantity} />
+                <ProductCard
+                  key={g.key}
+                  group={g}
+                  picture={viewer.flags.productImages}
+                  canOrder={canOrder}
+                  quantities={quantities}
+                  setQuantity={setQuantity}
+                />
               ))}
             </ul>
           )}
@@ -253,17 +262,37 @@ function CategoryList({ categories, value, onChange }: CategoryProps) {
 
 type CatalogProduct = Extract<ReturnType<typeof Route.useLoaderData>, { visible: true }>["products"][number]
 
-function ProductCard({
-  group,
-  canOrder,
-  quantities,
-  setQuantity,
-}: {
+interface ProductCardProps {
   group: ReturnType<typeof groupVariants<CatalogProduct>>[number]
+  picture: boolean
   canOrder: boolean
   quantities: Record<number, number>
   setQuantity: (id: number, n: number) => void
-}) {
+}
+
+/**
+ * Two things keep a long product list fast. The memo ignores cart changes that don't touch this product, so a
+ * tap re-renders one card instead of all of them. The Suspense boundary (nothing in it suspends) lets React make
+ * the cards interactive one at a time after load, yielding to taps in between; it has to sit inside the memo,
+ * because a parent re-render would otherwise restart that work for every card.
+ */
+const ProductCard = memo(
+  function ProductCard(props: ProductCardProps) {
+    return (
+      <Suspense>
+        <ProductCardBody {...props} />
+      </Suspense>
+    )
+  },
+  (a, b) =>
+    a.group === b.group &&
+    a.picture === b.picture &&
+    a.canOrder === b.canOrder &&
+    a.setQuantity === b.setQuantity &&
+    a.group.variants.every((v) => a.quantities[v.id] === b.quantities[v.id]),
+)
+
+function ProductCardBody({ group, picture, canOrder, quantities, setQuantity }: ProductCardProps) {
   const variants = group.variants
   // Until the shopper taps an option, show the first one in their order (the cart can load after mount).
   const [picked, setPicked] = useState<number | null>(null)
@@ -286,137 +315,145 @@ function ProductCard({
   }, [qty])
 
   return (
-    <li className="card flex flex-col p-4">
-      {group.description ? (
-        <>
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-controls={descId}
-            onClick={() => setOpen((o) => !o)}
-            className="-mx-1 flex max-w-full items-center gap-1 rounded-md px-1 text-left font-medium leading-snug outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <span className="min-w-0">{group.name}</span>
-            <ChevronDownIcon
-              aria-hidden
-              className={cx("size-4 shrink-0 text-muted-foreground transition-transform duration-200", open && "rotate-180")}
-            />
-          </button>
-          <div
-            id={descId}
-            className={cx(
-              "grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none",
-              open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
-            )}
-            inert={!open}
-          >
-            <div className="min-h-0 overflow-hidden">
-              <p className="pt-0.5 text-xs text-muted-foreground">{group.description}</p>
-            </div>
-          </div>
-        </>
-      ) : (
-        <div className="font-medium leading-snug">{group.name}</div>
-      )}
-      {showOptions ? (
-        <div className="mt-2">
-          <div
-            role="radiogroup"
-            aria-label={`${group.name} ${group.optionLabel.toLowerCase()}`}
-            onKeyDown={onRadioGroupKeyDown}
-            className="flex flex-wrap gap-2 lg:gap-1"
-          >
-            {variants.map((v) => {
-              const n = quantities[v.id] ?? 0
-              const active = v.id === p.id
-              return (
-                <button
-                  key={v.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  tabIndex={active ? 0 : -1}
-                  aria-label={`${group.name} ${v.strength}`}
-                  onClick={() => setPicked(v.id)}
-                  className={cx(
-                    "relative h-10 min-w-14 rounded-3xl border px-3 text-sm font-medium tabular-nums lg:h-8 lg:min-w-10 lg:px-1.5 lg:text-[13px]",
-                    active
-                      ? n > 0
-                        ? // Viewed and in the order: accent fill
-                          "border-brand bg-brand text-brand-foreground"
-                        : // Viewed, not in the order: default fill. In the desktop grid an only option is gray,
-                          // or most cards would carry a solid black chip with nothing to choose.
-                          cx(
-                            "border-primary bg-primary text-primary-foreground",
-                            variants.length === 1 && "lg:border-transparent lg:bg-muted lg:text-foreground",
-                          )
-                      : n > 0
-                        ? // In the order: accent secondary (tinted)
-                          "border-transparent bg-brand-soft text-brand-ink"
-                        : "border-border bg-card text-foreground",
-                    v.soldOut && !active && "text-muted-foreground line-through",
-                  )}
-                >
-                  {v.strength || "Default"}
-                  {n > 0 ? (
-                    <span
-                      className={cx(
-                        "absolute -top-2 -right-2 flex size-5 items-center justify-center rounded-full text-[11px] font-semibold",
-                        "bg-brand text-brand-foreground ring-2 ring-card lg:-right-2.5",
-                      )}
-                    >
-                      {n}
-                    </span>
-                  ) : null}
-                </button>
-              )
-            })}
-          </div>
+    <li className={cx("card flex p-4", picture ? "shop-card gap-4 lg:flex-col" : "flex-col")}>
+      {picture ? (
+        // A fixed column on phones keeps the text lined up from card to card, whatever the bottle's width.
+        <div className="flex w-18 shrink-0 justify-center self-center lg:w-auto lg:py-2">
+          <Bottle kind={bottleKind(group.name, variants.map((v) => v.strength))} name={group.name} strength={p.strength} />
         </div>
       ) : null}
-      <div className="mt-auto flex items-center justify-between gap-3 pt-2 lg:gap-2 lg:pt-3">
-        <div className="text-sm">
-          <span className="font-semibold tabular-nums">{formatMoney(p.priceCents)}</span>
-          {p.priceCents < p.listPriceCents ? (
-            <span className="ml-2 text-muted-foreground tabular-nums line-through">{formatMoney(p.listPriceCents)}</span>
-          ) : null}
-          {p.soldOut ? <span className="ml-2 font-medium text-destructive">Sold out</span> : null}
-          {!p.soldOut && p.stock !== null && p.stock <= 5 ? (
-            <span className="ml-2 text-amber-700 dark:text-amber-300">Only {p.stock} left</span>
-          ) : null}
-        </div>
-        {canOrder ? (
+      <div className="flex min-w-0 flex-1 flex-col">
+        {group.description ? (
           <>
-            {qty === 0 ? (
-              <button
-                ref={addRef}
-                type="button"
-                aria-label={`Add ${group.name} ${p.strength}`}
-                disabled={p.soldOut}
-                onClick={() => {
-                  refocus.current = true
-                  setQuantity(p.id, 1)
-                }}
-                className="h-8 rounded-full border border-border px-3.5 text-sm font-medium hover:bg-muted disabled:opacity-50 max-lg:hidden"
-              >
-                Add
-              </button>
-            ) : null}
-            <div ref={stepperRef} className={cx("shrink-0", qty === 0 && "lg:hidden")}>
-              <QtyInput
-                compact
-                label={`${group.name} ${p.strength}`}
-                value={qty}
-                max={p.stock ?? 999}
-                disabled={p.soldOut}
-                onChange={(n) => {
-                  if (n === 0) refocus.current = true
-                  setQuantity(p.id, n)
-                }}
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls={descId}
+              onClick={() => setOpen((o) => !o)}
+              className="-mx-1 flex max-w-full items-center gap-1 rounded-md px-1 text-left font-medium leading-snug outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span className="min-w-0">{group.name}</span>
+              <ChevronDownIcon
+                aria-hidden
+                className={cx("size-4 shrink-0 text-muted-foreground transition-transform duration-200", open && "rotate-180")}
               />
+            </button>
+            <div
+              id={descId}
+              className={cx(
+                "grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none",
+                open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
+              )}
+              inert={!open}
+            >
+              <div className="min-h-0 overflow-hidden">
+                <p className="pt-0.5 text-xs text-muted-foreground">{group.description}</p>
+              </div>
             </div>
           </>
+        ) : (
+          <div className="font-medium leading-snug">{group.name}</div>
+        )}
+        {showOptions ? (
+          <div className="mt-2">
+            <div
+              role="radiogroup"
+              aria-label={`${group.name} ${group.optionLabel.toLowerCase()}`}
+              onKeyDown={onRadioGroupKeyDown}
+              className="flex flex-wrap gap-2 lg:gap-1"
+            >
+              {variants.map((v) => {
+                const n = quantities[v.id] ?? 0
+                const active = v.id === p.id
+                return (
+                  <button
+                    key={v.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    tabIndex={active ? 0 : -1}
+                    aria-label={`${group.name} ${v.strength}`}
+                    onClick={() => setPicked(v.id)}
+                    className={cx(
+                      "relative h-10 min-w-14 rounded-3xl border px-3 text-sm font-medium tabular-nums lg:h-8 lg:min-w-10 lg:px-1.5 lg:text-[13px]",
+                      active
+                        ? n > 0
+                          ? // Viewed and in the order: accent fill
+                            "border-brand bg-brand text-brand-foreground"
+                          : // Viewed, not in the order: default fill. In the desktop grid an only option is gray,
+                            // or most cards would carry a solid black chip with nothing to choose.
+                            cx(
+                              "border-primary bg-primary text-primary-foreground",
+                              variants.length === 1 && "lg:border-transparent lg:bg-muted lg:text-foreground",
+                            )
+                        : n > 0
+                          ? // In the order: accent secondary (tinted)
+                            "border-transparent bg-brand-soft text-brand-ink"
+                          : "border-border bg-card text-foreground",
+                      v.soldOut && !active && "text-muted-foreground line-through",
+                    )}
+                  >
+                    {v.strength || "Default"}
+                    {n > 0 ? (
+                      <span
+                        className={cx(
+                          "absolute -top-2 -right-2 flex size-5 items-center justify-center rounded-full text-[11px] font-semibold",
+                          "bg-brand text-brand-foreground ring-2 ring-card lg:-right-2.5",
+                        )}
+                      >
+                        {n}
+                      </span>
+                    ) : null}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
         ) : null}
+        <div className="mt-auto flex items-center justify-between gap-3 pt-2 lg:gap-2 lg:pt-3">
+          <div className="text-sm">
+            <span className="font-semibold tabular-nums">{formatMoney(p.priceCents)}</span>
+            {p.priceCents < p.listPriceCents ? (
+              <span className="ml-2 text-muted-foreground tabular-nums line-through">{formatMoney(p.listPriceCents)}</span>
+            ) : null}
+            {p.soldOut ? <span className="ml-2 font-medium text-destructive">Sold out</span> : null}
+            {!p.soldOut && p.stock !== null && p.stock <= 5 ? (
+              <span className="ml-2 text-amber-700 dark:text-amber-300">Only {p.stock} left</span>
+            ) : null}
+          </div>
+          {canOrder ? (
+            <>
+              {qty === 0 ? (
+                <button
+                  ref={addRef}
+                  type="button"
+                  aria-label={`Add ${group.name} ${p.strength}`}
+                  disabled={p.soldOut}
+                  onClick={() => {
+                    refocus.current = true
+                    setQuantity(p.id, 1)
+                  }}
+                  className="h-8 rounded-full border border-border px-3.5 text-sm font-medium hover:bg-muted disabled:opacity-50 max-lg:hidden"
+                >
+                  Add
+                </button>
+              ) : null}
+              <div ref={stepperRef} className={cx("shrink-0", qty === 0 && "lg:hidden")}>
+                <QtyInput
+                  compact
+                  label={`${group.name} ${p.strength}`}
+                  value={qty}
+                  max={p.stock ?? 999}
+                  disabled={p.soldOut}
+                  onChange={(n) => {
+                    if (n === 0) refocus.current = true
+                    setQuantity(p.id, n)
+                  }}
+                />
+              </div>
+            </>
+          ) : null}
+        </div>
       </div>
     </li>
   )

@@ -42,3 +42,16 @@ export function groupVariants<
   }
   return [...groups.values()]
 }
+
+export type BottleKind = "small" | "large" | "pen"
+
+/** Which picture a product gets: the auto-injector, a large vial for liquids (mg/ml, or 10ml and up), or the standard vial. */
+export function bottleKind(name: string, options: string[]): BottleKind {
+  if (/injector/i.test(name)) return "pen"
+  return options.some((o) => /\/\s*ml$/i.test(o.trim()) || /^\d{2,}\s*ml$/i.test(o.trim())) ? "large" : "small"
+}
+
+/** Product name as printed on the bottle: sales notes such as "(bulk available)" are left off, acronyms are kept. */
+export function bottleName(name: string): string {
+  return name.replace(/\s*\([^)]*\s[^)]*\)\s*$/, "").trim()
+}

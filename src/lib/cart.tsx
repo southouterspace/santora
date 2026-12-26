@@ -1,5 +1,5 @@
 import { CART_COOKIE, encodeCart, type SavedCart } from "./cart-cookie"
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react"
 
 type Quantities = Record<number, number>
 
@@ -11,11 +11,23 @@ interface CartState {
   clear: () => void
   items: Array<{ productId: number; quantity: number }>
   count: number
-  /** False until the browser's saved cart is known (only before hydration when there is no cart cookie). */
-  ready: boolean
+}
+
+function sameQuantities(a: Quantities, b: Quantities) {
+  const keys = Object.keys(a)
+  return keys.length === Object.keys(b).length && keys.every((k) => a[Number(k)] === b[Number(k)])
 }
 
 const CartContext = createContext<CartState | null>(null)
+// A small store, not a plain value: it always flips once on load, and changing a context value while the page is
+// still hydrating makes React hydrate everything under the provider in one long task (0.7 s for the shop on a phone).
+interface ReadyStore {
+  ready: boolean
+  /** What the server rendered with; hydration has to start from the same answer. */
+  atRender: boolean
+  listeners: Set<() => void>
+}
+const CartReadyContext = createContext<ReadyStore>({ ready: false, atRender: false, listeners: new Set() })
 
 /** Cart lives in the browser (per signed-in account) until the order is placed. */
 export function CartProvider({ userId, initial, children }: { userId: string | null; initial: SavedCart | null; children: ReactNode }) {
@@ -23,18 +35,24 @@ export function CartProvider({ userId, initial, children }: { userId: string | n
   const [quantities, setQuantities] = useState<Quantities>(initial?.quantities ?? {})
   const [code, setCode] = useState(initial?.code ?? "")
   const [loaded, setLoaded] = useState(false)
+  const [readyStore] = useState<ReadyStore>(() => ({ ready: initial !== null, atRender: initial !== null, listeners: new Set() }))
 
   useEffect(() => {
     try {
       const raw = localStorage.getItem(key)
       const parsed = raw ? JSON.parse(raw) : {}
-      setQuantities(parsed.quantities ?? {})
+      const saved: Quantities = parsed.quantities ?? {}
+      // Usually the server already rendered this same cart from its cookie. Keep the current object then: a new
+      // one would re-render everything that reads the cart just as the page is becoming interactive.
+      setQuantities((q) => (sameQuantities(q, saved) ? q : saved))
       setCode(parsed.code ?? "")
     } catch {
       setQuantities({})
     }
     setLoaded(true)
-  }, [key])
+    readyStore.ready = true
+    readyStore.listeners.forEach((notify) => notify())
+  }, [key, readyStore])
 
   useEffect(() => {
     if (!loaded) return
@@ -68,15 +86,31 @@ export function CartProvider({ userId, initial, children }: { userId: string | n
       clear,
       items,
       count: items.reduce((s, i) => s + i.quantity, 0),
-      ready: loaded || initial !== null,
     }
-  }, [quantities, code, setQuantity, clear, loaded, initial])
+  }, [quantities, code, setQuantity, clear])
 
-  return <CartContext.Provider value={value}>{children}</CartContext.Provider>
+  return (
+    <CartReadyContext.Provider value={readyStore}>
+      <CartContext.Provider value={value}>{children}</CartContext.Provider>
+    </CartReadyContext.Provider>
+  )
 }
 
 export function useCart() {
   const ctx = useContext(CartContext)
   if (!ctx) throw new Error("useCart must be used inside CartProvider")
   return ctx
+}
+
+/** False until the browser's saved cart is known (only before hydration when there is no cart cookie). */
+export function useCartReady() {
+  const store = useContext(CartReadyContext)
+  return useSyncExternalStore(
+    (notify) => {
+      store.listeners.add(notify)
+      return () => store.listeners.delete(notify)
+    },
+    () => store.ready,
+    () => store.atRender,
+  )
 }
