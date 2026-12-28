@@ -4,7 +4,6 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import { APIError, createAuthMiddleware } from "better-auth/api"
 import { admin, magicLink } from "better-auth/plugins"
 import { tanstackStartCookies } from "better-auth/tanstack-start"
-import { env } from "cloudflare:workers"
 import { eq, sql } from "drizzle-orm"
 import { normalizeEmail } from "../lib/email"
 import { isListedAdmin, mayBeAdmin } from "./admins"
@@ -15,12 +14,10 @@ import { hashPassword, verifyPassword } from "./crypto"
 import { db, schema } from "./db"
 import { sendAuthEmail } from "./emails"
 import { loadSettings } from "./settings-store"
-
-type Env = { APP_URL?: string; BETTER_AUTH_SECRET?: string; GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string }
-const e = env as unknown as Env
+import { vars } from "./vars"
 
 function appOrigin() {
-  return (e.APP_URL ?? "http://localhost:3000").replace(/\/$/, "")
+  return (vars.APP_URL ?? "http://localhost:3000").replace(/\/$/, "")
 }
 
 export { googleEnabled }
@@ -30,7 +27,7 @@ function createAuth() {
   return betterAuth({
     appName: "Santora Health",
     baseURL: origin,
-    secret: e.BETTER_AUTH_SECRET,
+    secret: vars.BETTER_AUTH_SECRET,
     trustedOrigins: [origin, "http://localhost:3000", "http://127.0.0.1:3000"],
     database: drizzleAdapter(db(), {
       provider: "sqlite",
@@ -47,8 +44,8 @@ function createAuth() {
     socialProviders: googleEnabled()
       ? {
           google: {
-            clientId: e.GOOGLE_CLIENT_ID!,
-            clientSecret: e.GOOGLE_CLIENT_SECRET!,
+            clientId: vars.GOOGLE_CLIENT_ID!,
+            clientSecret: vars.GOOGLE_CLIENT_SECRET!,
             prompt: "select_account",
             // Gmail ignores dots and +tags, so match the account stored under any spelling of the address.
             // Better Auth looks users up by exact email; without this, a dotted vs undotted address

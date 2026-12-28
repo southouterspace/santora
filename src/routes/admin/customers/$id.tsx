@@ -22,6 +22,7 @@ import {
   SelectionBar,
 } from "~/components/ui"
 import { centsToInput, formatMoney, formatPercent, parseMoney } from "~/lib/money"
+import type { PriceSource } from "~/lib/pricing"
 import { adminGetCustomer, createAccountLink, saveCustomer, setCustomerPrice } from "~/server/fns/admin"
 
 export const Route = createFileRoute("/admin/customers/$id")({
@@ -32,7 +33,7 @@ export const Route = createFileRoute("/admin/customers/$id")({
 type Data = Awaited<ReturnType<typeof adminGetCustomer>>
 type Row = Data["products"][number]
 
-const SOURCE_LABEL: Record<string, string> = {
+const SOURCE_LABEL: Record<PriceSource, string> = {
   list: "List price",
   tier: "Tier",
   customer: "Customer %",

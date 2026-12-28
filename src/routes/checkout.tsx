@@ -25,6 +25,7 @@ import { formatMoney } from "~/lib/money"
 import { DISCOUNT_NOTES } from "~/lib/pricing"
 import { cachedQuote, fetchQuote, type QuoteResult } from "~/lib/quote-cache"
 import { getCheckoutInfo, placeOrder } from "~/server/fns/shop"
+import type { PaymentMethod } from "~/server/schema"
 
 export const Route = createFileRoute("/checkout")({
   beforeLoad: ({ context }) => {
@@ -52,7 +53,7 @@ function CheckoutPage() {
   const firstRun = useRef(true)
   const [codeInput, setCodeInput] = useState(cart.code)
   const [checkingCode, setCheckingCode] = useState(false)
-  const [payment, setPayment] = useState<"venmo" | "zelle">("venmo")
+  const [payment, setPayment] = useState<PaymentMethod>("venmo")
   const [accept, setAccept] = useState(false)
   const [saveAddress, setSaveAddress] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -240,7 +241,7 @@ function CheckoutPage() {
               <RadioGroup
                 aria-label="Payment method"
                 value={payment}
-                onValueChange={(v) => v && setPayment(v as "venmo" | "zelle")}
+                onValueChange={(v) => v && setPayment(v as PaymentMethod)}
                 className="grid grid-cols-2 gap-3"
               >
                 {(["venmo", "zelle"] as const).map((m) => (

@@ -16,7 +16,8 @@ import {
 } from "~/components/ui"
 import { centsToInput, formatMoney, formatPercent, parseMoney } from "~/lib/money"
 import { orderProfit } from "~/lib/profit"
-import { CARRIERS, parseTrackingInput, type Carrier } from "~/lib/tracking"
+import { CARRIERS, CARRIER_IDS, parseTrackingInput, type Carrier } from "~/lib/tracking"
+import type { OrderStatus } from "~/lib/order-status"
 import { adminGetOrder, refreshTracking, setOrderStatus, setOrderTracking, updateOrderMoney } from "~/server/fns/admin"
 
 export const Route = createFileRoute("/admin/orders/$id")({
@@ -29,7 +30,8 @@ export const Route = createFileRoute("/admin/orders/$id")({
   component: AdminOrderPage,
 })
 
-type Status = "awaiting_payment" | "paid" | "shipped" | "delivered" | "cancelled" | "refunded"
+/** Drafts redirect to the order builder, so this page never sets one. */
+type Status = Exclude<OrderStatus, "draft">
 
 function AdminOrderPage() {
   const fmt = useFormatDate()
@@ -364,7 +366,7 @@ function TrackingSheet({ open, order, onClose, onDone }: { open: boolean; order:
           onValueChange={setCarrier}
           options={[
             { value: "auto", label: detected && detected !== "other" ? `Detect (${CARRIERS[detected].name})` : "Detect automatically" },
-            ...(Object.keys(CARRIERS) as Carrier[]).map((k) => ({ value: k, label: CARRIERS[k].name })),
+            ...CARRIER_IDS.map((k) => ({ value: k, label: CARRIERS[k].name })),
           ]}
         />
         {canShip ? (

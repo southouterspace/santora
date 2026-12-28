@@ -8,6 +8,7 @@ import { resolvePrice } from "~/lib/pricing"
 import { getSessionUser, requireShopper, requireUser } from "../auth"
 import { flags } from "../flags"
 import { db, schema } from "../db"
+import { addressSchema, cartItemsSchema } from "../inputs"
 import { createOrder } from "../orders"
 import { loadSettings } from "../settings-store"
 import { buildQuote, isSoldOut, loadPricing } from "../store"
@@ -44,10 +45,10 @@ export const getCatalog = createServerFn({ method: "GET" }).handler(async () => 
   return { visible: true as const, canOrder: !!user, products }
 })
 
+export type CatalogProduct = Awaited<ReturnType<typeof getCatalog>>["products"][number]
+
 const cartSchema = z.object({
-  items: z
-    .array(z.object({ productId: z.number().int(), quantity: z.number().int().min(0).max(999) }))
-    .max(200),
+  items: cartItemsSchema,
   code: z.string().max(64).nullish(),
 })
 
@@ -88,18 +89,10 @@ export const getCheckoutInfo = createServerFn({ method: "GET" }).handler(async (
   }
 })
 
-const addressSchema = z.object({
-  line1: z.string().trim().min(1, "Enter a street address").max(200),
-  line2: z.string().trim().max(200).optional(),
-  city: z.string().trim().min(1, "Enter a city").max(100),
-  state: z.string().trim().min(2, "Enter a state").max(50),
-  postalCode: z.string().trim().min(3, "Enter a ZIP code").max(20),
-})
-
 export const placeOrder = createServerFn({ method: "POST" })
   .validator(
     cartSchema.extend({
-      paymentMethod: z.enum(["zelle", "venmo"]),
+      paymentMethod: z.enum(schema.orders.paymentMethod.enumValues),
       name: z.string().trim().min(1, "Enter your name").max(200),
       phone: z.string().trim().max(40).optional(),
       address: addressSchema.nullable(),

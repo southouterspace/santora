@@ -1,8 +1,8 @@
 import { flags } from "./flags"
-import { env } from "cloudflare:workers"
 import { eq } from "drizzle-orm"
 import type { StoreSettings } from "~/lib/settings"
 import { db, schema } from "./db"
+import { vars } from "./vars"
 
 export interface TrackingResult {
   status: string
@@ -20,7 +20,7 @@ export async function fetchTracking(
 ): Promise<TrackingResult | null> {
   if (!number || !flags.liveTracking || settings.tracking.provider === "none") return null
   if (settings.tracking.provider === "easypost") {
-    const key = (env as { EASYPOST_API_KEY?: string }).EASYPOST_API_KEY
+    const key = vars.EASYPOST_API_KEY
     if (!key) throw new Error("EASYPOST_API_KEY is not set")
     const res = await fetch("https://api.easypost.com/v2/trackers", {
       method: "POST",

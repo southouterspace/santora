@@ -1,3 +1,4 @@
+import type { Passkey } from "@better-auth/passkey"
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router"
 import { useFormatDate } from "~/lib/dates"
 import { useEffect, useState } from "react"
@@ -82,17 +83,15 @@ function AccountPage() {
   )
 }
 
-type PasskeyRow = { id: string; name?: string | null; createdAt: Date | string; deviceType?: string }
-
 function Passkeys() {
   const fmt = useFormatDate()
   const router = useRouter()
-  const [list, setList] = useState<PasskeyRow[] | null>(null)
+  const [list, setList] = useState<Passkey[] | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   async function load() {
     const res = await authClient.passkey.listUserPasskeys()
-    setList((res.data as PasskeyRow[] | null) ?? [])
+    setList(res.data ?? [])
   }
   useEffect(() => {
     load()

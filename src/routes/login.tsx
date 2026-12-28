@@ -31,7 +31,7 @@ function LoginPage() {
 
   async function finish() {
     await router.invalidate()
-    const v = router.state.matches[0]?.context as { viewer?: { user?: { role?: string } } } | undefined
+    const v = router.state.matches[0]?.context as { viewer?: typeof viewer } | undefined
     await router.navigate({ to: v?.viewer?.user?.role === "admin" ? "/admin" : "/" })
   }
 

@@ -12,19 +12,23 @@ export function groupKey(name: string): string {
   return name.trim().toLowerCase()
 }
 
-export interface Grouped<T> {
-  key: string
+/** What grouping needs from a product row. */
+interface OptionRow {
   name: string
+  strength: string
   category: string
   description: string | null
+  optionLabel?: string | null
+}
+
+export interface Grouped<T> extends Pick<OptionRow, "name" | "category" | "description"> {
+  key: string
   optionLabel: string
   variants: T[]
 }
 
 /** Group option rows into products, keeping the order of each product's first row. */
-export function groupVariants<
-  T extends { name: string; strength: string; category: string; description: string | null; optionLabel?: string | null },
->(rows: T[]): Grouped<T>[] {
+export function groupVariants<T extends OptionRow>(rows: T[]): Grouped<T>[] {
   const groups = new Map<string, Grouped<T>>()
   for (const r of rows) {
     const key = groupKey(r.name)

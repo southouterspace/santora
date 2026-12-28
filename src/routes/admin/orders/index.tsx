@@ -7,9 +7,10 @@ import { PageHeader, StatusBadge, STATUS_LABEL, buttonClass, cx } from "~/compon
 import { useStatusLabel } from "~/lib/use-copy"
 import { Plus } from "lucide-react"
 import { formatMoney } from "~/lib/money"
+import { ORDER_STATUSES } from "~/lib/order-status"
 import { adminListOrders } from "~/server/fns/admin"
 
-const FILTERS = ["all", "draft", "awaiting_payment", "paid", "shipped", "delivered", "cancelled", "refunded"] as const
+const FILTERS = ["all", ...ORDER_STATUSES] as const
 
 const validateSearch = searchParams({ status: oneOf(FILTERS), q: str })
 

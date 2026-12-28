@@ -1,15 +1,11 @@
 import { Link } from "@tanstack/react-router"
 import { useRef } from "react"
 import { QtyInput, buttonClass } from "~/components/ui"
+import type { CartState } from "~/lib/cart"
 import { formatMoney } from "~/lib/money"
+import type { CatalogProduct } from "~/server/fns/shop"
 
-interface PanelProduct {
-  id: number
-  name: string
-  strength: string
-  priceCents: number
-  stock: number | null
-}
+type PanelProduct = Pick<CatalogProduct, "id" | "name" | "strength" | "priceCents" | "stock">
 
 /** The order so far, beside the product grid on wide screens. Phones get the docked bar instead. */
 export function OrderPanel({
@@ -17,10 +13,8 @@ export function OrderPanel({
   quantities,
   setQuantity,
   total,
-}: {
+}: Pick<CartState, "quantities" | "setQuantity"> & {
   products: PanelProduct[]
-  quantities: Record<number, number>
-  setQuantity: (id: number, n: number) => void
   total: number
 }) {
   const ref = useRef<HTMLElement>(null)

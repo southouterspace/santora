@@ -123,7 +123,7 @@ export function TextAreaField({
   id,
   onValueChange,
   ...props
-}: { label: ReactNode; name: string; description?: ReactNode; className?: string; onValueChange?: (v: string) => void } & Omit<
+}: Pick<TextFieldProps, "label" | "name" | "description" | "className"> & { onValueChange?: (v: string) => void } & Omit<
   ComponentProps<typeof Textarea>,
   "name" | "className"
 >) {

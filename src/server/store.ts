@@ -1,4 +1,5 @@
 import { and, count, eq, inArray, ne } from "drizzle-orm"
+import type { CartItem } from "~/lib/cart-cookie"
 import {
   quoteCart,
   resolvePrice,
@@ -81,7 +82,7 @@ export async function checkDiscount(rawCode: string, userId: string): Promise<Di
 }
 
 export interface CartInput {
-  items: Array<{ productId: number; quantity: number }>
+  items: CartItem[]
   code?: string | null
 }
 

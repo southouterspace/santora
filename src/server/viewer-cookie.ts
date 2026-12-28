@@ -1,5 +1,5 @@
-import { env } from "cloudflare:workers"
 import { getCookie, setCookie } from "@tanstack/react-start/server"
+import { vars } from "./vars"
 
 // A short-lived, signed cookie that remembers who is signed in, so most requests can skip
 // loading Better Auth (a large module that costs ~100 ms of CPU to start) and the session query.
@@ -21,7 +21,7 @@ let keyPromise: Promise<CryptoKey> | null = null
 function key() {
   keyPromise ??= crypto.subtle.importKey(
     "raw",
-    enc.encode(`viewer-cookie:${(env as { BETTER_AUTH_SECRET?: string }).BETTER_AUTH_SECRET ?? "dev-secret"}`),
+    enc.encode(`viewer-cookie:${vars.BETTER_AUTH_SECRET ?? "dev-secret"}`),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign", "verify"],
@@ -55,7 +55,7 @@ async function tokenTag(token: string) {
 
 function isHttps() {
   try {
-    return new URL((env as { APP_URL?: string }).APP_URL ?? "").protocol === "https:"
+    return new URL(vars.APP_URL ?? "").protocol === "https:"
   } catch {
     return false
   }

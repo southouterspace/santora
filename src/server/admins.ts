@@ -1,12 +1,12 @@
-import { env } from "cloudflare:workers"
 import { normalizeEmail } from "../lib/email"
+import { vars } from "./vars"
 
 // Who may be an admin. Set ADMIN_EMAILS (a Worker secret, comma-separated) in production;
 // it is kept out of git because the repository is public. When it is empty (local dev),
 // any account with the admin role counts.
 
 export function adminEmails(): string[] {
-  const raw = (env as { ADMIN_EMAILS?: string }).ADMIN_EMAILS ?? ""
+  const raw = vars.ADMIN_EMAILS ?? ""
   return raw
     .split(",")
     .map((s) => normalizeEmail(s))

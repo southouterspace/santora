@@ -5,15 +5,13 @@ import { count, eq } from "drizzle-orm"
 import { mayBeAdmin } from "./admins"
 import { randomToken, sha256 } from "./crypto"
 import { db, schema } from "./db"
+import type { User } from "./schema"
 import { clearViewerCookie, readViewerCookie, sessionToken, writeViewerCookie } from "./viewer-cookie"
 
 // Better Auth is imported on demand: it is large, and most requests are answered from the viewer cookie.
 const loadAuth = () => import("./better-auth").then((m) => m.getAuth())
 
-export type SessionUser = {
-  id: string
-  email: string
-  name: string
+export type SessionUser = Pick<User, "id" | "email" | "name"> & {
   role: "admin" | "customer"
 }
 
@@ -37,7 +35,7 @@ export async function getViewerState(): Promise<Viewer> {
     if (claims) return { user: claims.u, hasPasskey: claims.pk }
   }
   const session = await (await loadAuth()).api.getSession({ headers: getRequest().headers })
-  const u = session?.user as (NonNullable<typeof session>["user"] & { role?: string; status?: string }) | undefined
+  const u = session?.user as (NonNullable<typeof session>["user"] & Partial<Pick<User, "role" | "status">>) | undefined
   if (!u || (u.status && u.status !== "active")) {
     clearViewerCookie()
     return { user: null, hasPasskey: false }

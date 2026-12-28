@@ -5,7 +5,9 @@ import { resolvePrice } from "~/lib/pricing"
 import { requireAdmin } from "../auth"
 import { db, schema } from "../db"
 import { flags } from "../flags"
+import { addressSchema, cartItemsSchema } from "../inputs"
 import { createOrder } from "../orders"
+import type { PaymentMethod } from "../schema"
 import { loadSettings } from "../settings-store"
 import { buildQuote, isSoldOut, loadPricing } from "../store"
 
@@ -40,7 +42,7 @@ export const adminDraftSetup = createServerFn({ method: "GET" })
           orderNumber: o.orderNumber,
           userId: o.userId,
           code: o.discountCode ?? "",
-          paymentMethod: (o.paymentMethod ?? "venmo") as "venmo" | "zelle",
+          paymentMethod: (o.paymentMethod ?? "venmo") as PaymentMethod,
           name: o.customerName,
           phone: o.customerPhone ?? "",
           address: o.shipAddress,
@@ -101,34 +103,22 @@ export const adminCustomerCatalog = createServerFn({ method: "GET" })
     }
   })
 
-const itemsSchema = z
-  .array(z.object({ productId: z.number().int(), quantity: z.number().int().min(0).max(999) }))
-  .max(200)
-
 export const adminQuote = createServerFn({ method: "POST" })
-  .validator(z.object({ userId: z.string(), items: itemsSchema, code: z.string().max(64).nullish() }))
+  .validator(z.object({ userId: z.string(), items: cartItemsSchema, code: z.string().max(64).nullish() }))
   .handler(async ({ data }) => {
     await requireDrafts()
     const settings = await loadSettings()
     return buildQuote(settings, data.userId, data)
   })
 
-const addressSchema = z.object({
-  line1: z.string().trim().min(1, "Enter a street address").max(200),
-  line2: z.string().trim().max(200).optional(),
-  city: z.string().trim().min(1, "Enter a city").max(100),
-  state: z.string().trim().min(2, "Enter a state").max(50),
-  postalCode: z.string().trim().min(3, "Enter a ZIP code").max(20),
-})
-
 export const adminSaveOrder = createServerFn({ method: "POST" })
   .validator(
     z.object({
       draftId: z.number().int().optional(),
       userId: z.string().min(1, "Pick a customer"),
-      items: itemsSchema,
+      items: cartItemsSchema,
       code: z.string().max(64).nullish(),
-      paymentMethod: z.enum(["zelle", "venmo"]),
+      paymentMethod: z.enum(schema.orders.paymentMethod.enumValues),
       name: z.string().trim().min(1, "Enter the customer's name").max(200),
       phone: z.string().trim().max(40).optional(),
       address: addressSchema.nullable(),

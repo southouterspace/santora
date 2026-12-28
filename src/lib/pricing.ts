@@ -1,12 +1,10 @@
 // Pure pricing logic shared by the cart preview and the server that places orders.
 // The server always recomputes; the browser only shows a preview.
 
+import type { CustomerPrice, DiscountCode } from "~/server/schema"
 import type { StoreSettings } from "./settings"
 
-export interface PriceRule {
-  fixedPriceCents: number | null
-  percentOff: number | null
-}
+export type PriceRule = Pick<CustomerPrice, "fixedPriceCents" | "percentOff">
 
 export interface CustomerPricing {
   /** Customer-level percent off list. Wins over the tier when set. */
@@ -68,14 +66,11 @@ export interface QuoteLine {
   unitCostCents: number | null
 }
 
-export interface DiscountRule {
-  code: string
-  type: "percent" | "fixed" | "free_shipping"
-  value: number
-  stackable: boolean
-  productIds: number[]
-  minSubtotalCents: number | null
-}
+/** The parts of a discount code that affect the price. Dates, limits and customers are checked before this. */
+export type DiscountRule = Pick<
+  DiscountCode,
+  "code" | "type" | "value" | "stackable" | "productIds" | "minSubtotalCents"
+>
 
 export interface QuotedLine extends QuoteLine {
   lineListCents: number

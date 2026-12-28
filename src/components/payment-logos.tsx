@@ -1,3 +1,4 @@
+import type { PaymentMethod } from "~/server/schema"
 import { cx } from "~/components/ui"
 
 /*
@@ -53,7 +54,7 @@ export function ZelleLogo({ mono, className }: { mono?: boolean; className?: str
 }
 
 /** Venmo's wordmark, or Zelle's full logo. The wordmark is 0.8em tall so its letters match the cap height of "Zelle". */
-export function PaymentMethodLabel({ method, mono, className }: { method: "venmo" | "zelle"; mono?: boolean; className?: string }) {
+export function PaymentMethodLabel({ method, mono, className }: { method: PaymentMethod; mono?: boolean; className?: string }) {
   return method === "venmo" ? (
     <VenmoLogo mono={mono} className={className} />
   ) : (

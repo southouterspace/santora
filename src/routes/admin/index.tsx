@@ -6,10 +6,10 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Alert, PageHeader, Segmented, SelectField, Stat, cx } from "~/components/ui"
 import { downloadText } from "~/lib/download"
 import { formatMoney, formatPercent } from "~/lib/money"
-import { RANGES, RANGE_KEYS, toCsv, type Bucket, type RangeKey } from "~/lib/profit"
+import { BUCKETS, RANGES, RANGE_KEYS, toCsv, type Bucket, type RangeKey } from "~/lib/profit"
 import { exportOrders, getDashboard } from "~/server/fns/admin"
 
-const search = searchParams({ range: oneOf(RANGE_KEYS), bucket: oneOf(["day", "month", "year"] as const) })
+const search = searchParams({ range: oneOf(RANGE_KEYS), bucket: oneOf(BUCKETS) })
 
 export const Route = createFileRoute("/admin/")({
   validateSearch: search,

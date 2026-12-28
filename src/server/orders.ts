@@ -3,19 +3,12 @@ import { and, eq, sql } from "drizzle-orm"
 import type { BatchItem } from "drizzle-orm/batch"
 import type { StoreSettings } from "~/lib/settings"
 import { db, schema } from "./db"
+import type { Order, OrderItem, PaymentMethod, ShipAddress } from "./schema"
 import { sendNewOrderEmails } from "./emails"
 import { buildQuote, type CartInput } from "./store"
 
-export interface ShipAddress {
-  line1: string
-  line2?: string
-  city: string
-  state: string
-  postalCode: string
-}
-
 export interface OrderInput extends CartInput {
-  paymentMethod: "zelle" | "venmo"
+  paymentMethod: PaymentMethod
   name: string
   phone?: string
   address: ShipAddress | null
@@ -184,8 +177,8 @@ export async function createOrder(opts: CreateOrderOptions): Promise<CreateOrder
     ...(placing ? [d.update(schema.users).set(profile).where(eq(schema.users.id, userId))] : []),
   ]
   const results = await d.batch(steps as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]])
-  const [final] = results[0] as Array<typeof schema.orders.$inferSelect>
-  const itemRows = saveItems.flatMap((s) => results[steps.indexOf(s)] as Array<typeof schema.orderItems.$inferSelect>)
+  const [final] = results[0] as Order[]
+  const itemRows = saveItems.flatMap((s) => results[steps.indexOf(s)] as OrderItem[])
 
   if (placing) {
     // Send after the response; the shopper doesn't wait on the email provider.

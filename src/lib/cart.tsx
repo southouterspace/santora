@@ -1,15 +1,13 @@
-import { CART_COOKIE, encodeCart, type SavedCart } from "./cart-cookie"
+import { CART_COOKIE, encodeCart, type CartItem, type SavedCart } from "./cart-cookie"
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react"
 
-type Quantities = Record<number, number>
+type Quantities = SavedCart["quantities"]
 
-interface CartState {
-  quantities: Quantities
-  code: string
+export interface CartState extends SavedCart {
   setQuantity: (productId: number, qty: number) => void
   setCode: (code: string) => void
   clear: () => void
-  items: Array<{ productId: number; quantity: number }>
+  items: CartItem[]
   count: number
 }
 

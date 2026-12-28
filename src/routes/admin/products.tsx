@@ -18,7 +18,7 @@ import {
   SelectionBar,
 } from "~/components/ui"
 import { centsToInput, formatMoney, formatPercent, parseMoney } from "~/lib/money"
-import { groupVariants } from "~/lib/variants"
+import { groupVariants, type Grouped } from "~/lib/variants"
 import { adminGetSettings, adminListProducts, bulkAdjustPrices, bulkSetPrices, deleteProduct, saveProduct } from "~/server/fns/admin"
 
 export const Route = createFileRoute("/admin/products")({
@@ -31,12 +31,7 @@ export const Route = createFileRoute("/admin/products")({
 
 type Product = Awaited<ReturnType<typeof adminListProducts>>[number]
 /** Starting values for a new option of an existing product. */
-type Template = {
-  name: string
-  category: string
-  description: string | null
-  optionLabel: string
-}
+type Template = Omit<Grouped<Product>, "key" | "variants">
 type Editing = Product | "new" | { template: Template } | null
 
 function ProductsPage() {
@@ -402,7 +397,7 @@ function ProductSheet({
   )
 }
 
-type BulkProduct = { id: number; name: string; strength: string; listPriceCents: number; costCents: number | null }
+type BulkProduct = Pick<Product, "id" | "name" | "strength" | "listPriceCents" | "costCents">
 
 function BulkSheet({
   open,

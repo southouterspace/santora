@@ -6,11 +6,11 @@ import { Bottle } from "~/components/bottle"
 import { OrderPanel } from "~/components/order-panel"
 import { DockedSheet, QtyInput, buttonClass, cx, onRadioGroupKeyDown } from "~/components/ui"
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "~/components/ui/input-group"
-import { useCart } from "~/lib/cart"
+import { useCart, type CartState } from "~/lib/cart"
 import { fetchQuote } from "~/lib/quote-cache"
 import { formatMoney } from "~/lib/money"
-import { bottleKind, groupVariants } from "~/lib/variants"
-import { getCatalog } from "~/server/fns/shop"
+import { bottleKind, groupVariants, type Grouped } from "~/lib/variants"
+import { getCatalog, type CatalogProduct } from "~/server/fns/shop"
 
 export const Route = createFileRoute("/")({
   // Signed-out visitors go straight to sign-in, unless the shop is open and set to show
@@ -260,14 +260,10 @@ function CategoryList({ categories, value, onChange }: CategoryProps) {
   )
 }
 
-type CatalogProduct = Extract<ReturnType<typeof Route.useLoaderData>, { visible: true }>["products"][number]
-
-interface ProductCardProps {
-  group: ReturnType<typeof groupVariants<CatalogProduct>>[number]
+interface ProductCardProps extends Pick<CartState, "quantities" | "setQuantity"> {
+  group: Grouped<CatalogProduct>
   picture: boolean
   canOrder: boolean
-  quantities: Record<number, number>
-  setQuantity: (id: number, n: number) => void
 }
 
 /**

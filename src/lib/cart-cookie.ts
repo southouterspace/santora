@@ -4,7 +4,13 @@
 
 export const CART_COOKIE = "santora_cart"
 
+export interface CartItem {
+  productId: number
+  quantity: number
+}
+
 export interface SavedCart {
+  /** Quantity by product id. */
   quantities: Record<number, number>
   code: string
 }
@@ -19,7 +25,7 @@ export function decodeCart(raw: string | undefined, userId: string | null): Save
   try {
     const v = JSON.parse(decodeURIComponent(raw)) as { u?: unknown; q?: unknown; c?: unknown }
     if (v.u !== (userId ?? "guest") || typeof v.q !== "object" || v.q === null) return null
-    const quantities: Record<number, number> = {}
+    const quantities: SavedCart["quantities"] = {}
     for (const [id, n] of Object.entries(v.q)) {
       const qty = Number(n)
       if (Number.isInteger(Number(id)) && Number.isInteger(qty) && qty > 0 && qty <= 999) quantities[Number(id)] = qty
@@ -31,6 +37,6 @@ export function decodeCart(raw: string | undefined, userId: string | null): Save
 }
 
 /** Identifies a cart's contents, so checkout can tell whether a quote is still current. */
-export function cartKey(items: Array<{ productId: number; quantity: number }>, code: string | null) {
+export function cartKey(items: CartItem[], code: string | null) {
   return JSON.stringify([[...items].sort((a, b) => a.productId - b.productId), code || null])
 }

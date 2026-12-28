@@ -1,7 +1,8 @@
 // Carrier detection and public tracking links. Works with no paid service.
 // Live status/ETA comes from an optional provider (see server/tracking.ts).
 
-export type Carrier = "usps" | "ups" | "fedex" | "dhl" | "other"
+export const CARRIER_IDS = ["usps", "ups", "fedex", "dhl", "other"] as const
+export type Carrier = (typeof CARRIER_IDS)[number]
 
 export const CARRIERS: Record<Carrier, { name: string; url: (n: string) => string | null }> = {
   usps: {

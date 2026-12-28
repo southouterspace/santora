@@ -20,6 +20,7 @@ import { CheckIcon } from "lucide-react"
 import { PaymentMethodLabel } from "~/components/payment-logos"
 import { formatMoney } from "~/lib/money"
 import { adminCustomerCatalog, adminDeleteDraft, adminDraftSetup, adminQuote, adminSaveOrder } from "~/server/fns/drafts"
+import type { PaymentMethod } from "~/server/schema"
 
 const validateSearch = searchParams({ draft: int, customer: str })
 
@@ -47,7 +48,7 @@ function NewOrderPage() {
   const [code, setCode] = useState(draft?.code ?? "")
   const [codeInput, setCodeInput] = useState(draft?.code ?? "")
   const [checkingCode, setCheckingCode] = useState(false)
-  const [payment, setPayment] = useState<"venmo" | "zelle">(draft?.paymentMethod ?? "venmo")
+  const [payment, setPayment] = useState<PaymentMethod>(draft?.paymentMethod ?? "venmo")
   const [form, setForm] = useState({
     name: draft?.name ?? "",
     phone: draft?.phone ?? "",

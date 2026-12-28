@@ -3,10 +3,10 @@ import { createServerFn } from "@tanstack/react-start"
 import { and, asc, count, desc, eq, gte, isNotNull, like, lte, ne, or, sql, sum } from "drizzle-orm"
 import { z } from "zod"
 import { resolvePrice } from "~/lib/pricing"
-import { canChangeStatus } from "~/lib/order-status"
-import { RANGE_KEYS, groupByBucket, rangeBounds, totals, type ProfitOrder } from "~/lib/profit"
+import { ORDER_STATUSES, canChangeStatus } from "~/lib/order-status"
+import { BUCKETS, RANGE_KEYS, groupByBucket, rangeBounds, totals, type ProfitOrder } from "~/lib/profit"
 import { DEFAULT_SETTINGS, type StoreSettings } from "~/lib/settings"
-import { parseTrackingInput, trackingUrlFor } from "~/lib/tracking"
+import { CARRIER_IDS, parseTrackingInput, trackingUrlFor } from "~/lib/tracking"
 import { issueInviteToken, requireAdmin } from "../auth"
 import { db, schema } from "../db"
 import { appUrl } from "../email"
@@ -23,7 +23,7 @@ export const getDashboard = createServerFn({ method: "GET" })
   .validator(
     z.object({
       range: z.enum(RANGE_KEYS),
-      bucket: z.enum(["day", "month", "year"]),
+      bucket: z.enum(BUCKETS),
     }),
   )
   .handler(async ({ data }) => {
@@ -454,7 +454,7 @@ export const setOrderStatus = createServerFn({ method: "POST" })
   .validator(
     z.object({
       id: z.number().int(),
-      status: z.enum(schema.ORDER_STATUSES),
+      status: z.enum(ORDER_STATUSES),
       notify: z.boolean(),
       paymentReference: z.string().trim().max(200).optional(),
     }),
@@ -516,7 +516,7 @@ export const setOrderTracking = createServerFn({ method: "POST" })
     z.object({
       id: z.number().int(),
       input: z.string().trim().max(500),
-      carrier: z.enum(["usps", "ups", "fedex", "dhl", "other"]).optional(),
+      carrier: z.enum(CARRIER_IDS).optional(),
       markShipped: z.boolean(),
       notify: z.boolean(),
     }),
@@ -660,7 +660,7 @@ export const saveDiscount = createServerFn({ method: "POST" })
         .regex(/^[A-Za-z0-9_-]+$/, "Use letters, numbers, dashes or underscores")
         .transform((s) => s.toUpperCase()),
       description: z.string().trim().max(500).nullable(),
-      type: z.enum(["percent", "fixed", "free_shipping"]),
+      type: z.enum(schema.discountCodes.type.enumValues),
       value: z.number().min(0),
       minSubtotalCents: z.number().int().min(0).nullable(),
       startsAt: z.number().int().nullable(),

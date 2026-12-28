@@ -1,21 +1,27 @@
+import type { Order } from "~/server/schema"
 import { zonedMidnight, zonedParts } from "./dates"
 // Profit math for the admin dashboard. Kept pure so it is easy to test.
 
-export type Bucket = "day" | "month" | "year"
+export const BUCKETS = ["day", "month", "year"] as const
+export type Bucket = (typeof BUCKETS)[number]
 
-export interface ProfitOrder {
-  id: number
-  orderNumber: string
-  userId: string
-  customerName: string
-  paidAt: number
-  subtotalCents: number
-  discountCents: number
-  shippingCents: number
-  taxCents: number
-  costCents: number
-  shippingCostCents: number
-  refundCents: number
+export interface ProfitOrder
+  extends Pick<
+    Order,
+    | "id"
+    | "orderNumber"
+    | "userId"
+    | "customerName"
+    | "subtotalCents"
+    | "discountCents"
+    | "shippingCents"
+    | "taxCents"
+    | "costCents"
+    | "shippingCostCents"
+    | "refundCents"
+  > {
+  /** Only paid orders count toward profit. */
+  paidAt: NonNullable<Order["paidAt"]>
   missingCost: boolean
 }
 

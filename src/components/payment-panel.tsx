@@ -6,6 +6,7 @@ import { paymentNote, venmoLink } from "~/lib/payment"
 import type { StoreSettings } from "~/lib/settings"
 import { fillCopy } from "~/lib/copy"
 import { useCopy } from "~/lib/use-copy"
+import type { PaymentMethod } from "~/server/schema"
 
 function CopyRow({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false)
@@ -38,7 +39,7 @@ export function PaymentPanel({
   storeName,
 }: {
   payment: StoreSettings["payment"]
-  method: "venmo" | "zelle" | null
+  method: PaymentMethod | null
   totalCents: number
   orderNumber: string
   storeName: string

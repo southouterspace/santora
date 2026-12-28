@@ -7,6 +7,7 @@ import {
   sqliteTable,
   text,
 } from "drizzle-orm/sqlite-core"
+import { ORDER_STATUSES } from "../lib/order-status"
 
 // All money is stored as integer cents. All timestamps are epoch milliseconds.
 
@@ -215,16 +216,13 @@ export const discountCodes = sqliteTable("discount_codes", {
   createdAt: integer("created_at").notNull().default(now),
 })
 
-export const ORDER_STATUSES = [
-  "draft",
-  "awaiting_payment",
-  "paid",
-  "shipped",
-  "delivered",
-  "cancelled",
-  "refunded",
-] as const
-export type OrderStatus = (typeof ORDER_STATUSES)[number]
+export interface ShipAddress {
+  line1: string
+  line2?: string
+  city: string
+  state: string
+  postalCode: string
+}
 
 export const orders = sqliteTable(
   "orders",
@@ -252,13 +250,7 @@ export const orders = sqliteTable(
     customerName: text("customer_name").notNull(),
     customerEmail: text("customer_email").notNull(),
     customerPhone: text("customer_phone"),
-    shipAddress: text("ship_address", { mode: "json" }).$type<{
-      line1: string
-      line2?: string
-      city: string
-      state: string
-      postalCode: string
-    } | null>(),
+    shipAddress: text("ship_address", { mode: "json" }).$type<ShipAddress | null>(),
     customerNote: text("customer_note"),
     adminNote: text("admin_note"),
     trackingCarrier: text("tracking_carrier"),
@@ -327,5 +319,6 @@ export type Tier = typeof tiers.$inferSelect
 export type CustomerPrice = typeof customerPrices.$inferSelect
 export type DiscountCode = typeof discountCodes.$inferSelect
 export type Order = typeof orders.$inferSelect
+export type PaymentMethod = NonNullable<Order["paymentMethod"]>
 export type OrderItem = typeof orderItems.$inferSelect
 export type OrderEvent = typeof orderEvents.$inferSelect
