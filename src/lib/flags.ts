@@ -23,7 +23,7 @@ export const FLAG_DEFAULTS = {
   /** Speed: keep store settings in Worker memory for 30 seconds instead of reading D1 on every request. */
   settingsCache: true,
   /** Pixel-shader bottle pictures on the shop cards. */
-  productImages: true,
+  productImages: false,
 } as const
 
 export type FlagName = keyof typeof FLAG_DEFAULTS
