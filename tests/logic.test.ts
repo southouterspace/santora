@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { normalizeEmail } from "../src/lib/email"
+import { canonicalRedirect } from "../src/lib/canonical"
+import { normalizeEmail, parseFrom } from "../src/lib/email"
 import { parseFlags } from "../src/lib/flags"
 import { formatMoney, parseMoney } from "../src/lib/money"
 import { allocate, quoteCart, resolvePrice, type QuoteLine } from "../src/lib/pricing"
@@ -201,5 +202,22 @@ describe("product bottles", () => {
     expect(bottleName("HGH (bulk available)")).toBe("HGH")
     expect(bottleName("Super Human Blend (SHB)")).toBe("Super Human Blend (SHB)")
     expect(bottleName("BPC + TB (Wolverine)")).toBe("BPC + TB (Wolverine)")
+  })
+})
+
+describe("site address and email sender", () => {
+  const app = "https://santorahealth.com"
+  it("sends www and the old address to the main one, keeping the page", () => {
+    expect(canonicalRedirect("https://www.santorahealth.com/orders/S-1?a=b", app)).toBe(`${app}/orders/S-1?a=b`)
+    expect(canonicalRedirect("https://santora.southouterspace.workers.dev/", app)).toBe(`${app}/`)
+  })
+  it("leaves the main address, local development and preview builds alone", () => {
+    expect(canonicalRedirect(`${app}/login`, app)).toBeNull()
+    expect(canonicalRedirect("http://localhost:3000/", "http://localhost:3000")).toBeNull()
+    expect(canonicalRedirect("https://abc123-santora.southouterspace.workers.dev/", app)).toBeNull()
+  })
+  it("splits the sender name from the address", () => {
+    expect(parseFrom("Santora Health <orders@santorahealth.com>")).toEqual({ name: "Santora Health", email: "orders@santorahealth.com" })
+    expect(parseFrom("orders@santorahealth.com")).toBe("orders@santorahealth.com")
   })
 })

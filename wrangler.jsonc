@@ -5,6 +5,12 @@
   "compatibility_flags": ["nodejs_compat"],
   "main": "src/server.ts",
   "observability": { "enabled": true },
+  "routes": [
+    { "pattern": "santorahealth.com", "custom_domain": true },
+    { "pattern": "www.santorahealth.com", "custom_domain": true }
+  ],
+  // Keep the old address answering: src/server.ts redirects it (and www) to APP_URL.
+  "workers_dev": true,
   // Placement: running next to D1 (placement.region "aws:us-east-1") made each query ~5 ms instead of ~45 ms,
   // but at this site's low traffic it spread requests over many cold isolates (p99 471 ms vs 230 ms at the
   // edge in the same test, 2026-12-14). Keep it off unless traffic grows; the hot paths make 0-1 queries now.
@@ -19,12 +25,15 @@
       "migrations_dir": "drizzle"
     }
   ],
+  // Cloudflare Email Sending. The EMAIL_FROM domain must be onboarded under Compute > Email Service.
+  "send_email": [{ "name": "EMAIL" }],
   "vars": {
     // Public URL of the site, used in emailed links and passkeys. .dev.vars overrides it locally.
-    "APP_URL": "https://santora.southouterspace.workers.dev",
-    // "log" prints emails to the Worker log. Set to "resend" and add the RESEND_API_KEY secret to send real email.
-    "EMAIL_PROVIDER": "log",
-    "EMAIL_FROM": "Santora Health <orders@example.com>",
+    "APP_URL": "https://santorahealth.com",
+    // "cloudflare" sends through the EMAIL binding, "resend" needs the RESEND_API_KEY secret, "log" only prints.
+    // .dev.vars sets "log" for local development.
+    "EMAIL_PROVIDER": "cloudflare",
+    "EMAIL_FROM": "Santora Health <orders@santorahealth.com>",
     // Feature flags (see src/lib/flags.ts). Empty = defaults: storefront hidden, admin works.
     // Add "storefront" here (or in the dashboard) to open the store to customers.
     "FEATURE_FLAGS": ""
@@ -32,5 +41,5 @@
   // Secrets (set with `wrangler secret put NAME`): BETTER_AUTH_SECRET (required, 32+ random chars),
   // ADMIN_EMAILS (comma-separated; the only accounts that can be admins),
   // GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET (optional, for "Continue with Google"),
-  // RESEND_API_KEY (to send email), EASYPOST_API_KEY (optional, for live tracking)
+  // RESEND_API_KEY (only if EMAIL_PROVIDER is "resend"), EASYPOST_API_KEY (optional, for live tracking)
 }

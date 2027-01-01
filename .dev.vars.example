@@ -9,5 +9,7 @@ FEATURE_FLAGS=storefront,passkeys,magicLink,liveTracking,openSignup,google
 # Google sign-in (optional): OAuth client from Google Cloud Console
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
+# Print emails to the console instead of sending them.
+EMAIL_PROVIDER=log
 RESEND_API_KEY=
 EASYPOST_API_KEY=

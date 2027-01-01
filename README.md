@@ -31,7 +31,7 @@ NODE_PATH=$(npm root -g) node scripts/smoke.mjs   # phone-size end-to-end run ag
 
 ## Deploy to Cloudflare
 
-Production runs at https://santora.southouterspace.workers.dev. Cloudflare Workers Builds watches `main`: every push runs `npm ci && npm run build`, applies new D1 migrations, and deploys. The steps below are only for setting it up from scratch.
+Production runs at https://santorahealth.com. The `www` address and the old `santora.southouterspace.workers.dev` address redirect there. Cloudflare Workers Builds watches `main`: every push runs `npm ci && npm run build`, applies new D1 migrations, and deploys. The steps below are only for setting it up from scratch.
 
 ```sh
 npx wrangler d1 create santora-db         # paste the printed database_id into wrangler.jsonc
@@ -46,7 +46,7 @@ Then set `APP_URL` in `wrangler.jsonc` (or the dashboard) to the live URL, redep
 
 Optional:
 
-- **Email:** set `EMAIL_PROVIDER` to `resend`, set `EMAIL_FROM` to an address on a verified domain, and `wrangler secret put RESEND_API_KEY`.
+- **Email:** production sends through Cloudflare Email Sending (`EMAIL_PROVIDER` = `cloudflare`, the `EMAIL` binding). `EMAIL_FROM` must be on a domain onboarded under Compute > Email Service. To use Resend instead, set `EMAIL_PROVIDER` to `resend` and `wrangler secret put RESEND_API_KEY`.
 - **Live tracking:** turn on the `liveTracking` flag, `wrangler secret put EASYPOST_API_KEY`, then pick EasyPost in Admin → Settings. Without it, tracking numbers still become carrier links.
 
 ## Admins
@@ -57,8 +57,8 @@ Only the emails in the `ADMIN_EMAILS` secret can be admins. It's a secret, not a
 
 "Continue with Google" shows on the sign-in page once `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set as Worker secrets. In Google Cloud Console, create an OAuth client (type: Web application) with:
 
-- Authorized JavaScript origins: `https://santora.southouterspace.workers.dev`
-- Authorized redirect URIs: `https://santora.southouterspace.workers.dev/api/auth/callback/google` (add `http://localhost:3000/api/auth/callback/google` for local dev)
+- Authorized JavaScript origins: `https://santorahealth.com`
+- Authorized redirect URIs: `https://santorahealth.com/api/auth/callback/google` (add `http://localhost:3000/api/auth/callback/google` for local dev)
 
 A Google sign-in joins the existing or invited account with the same email. While sign-up is invite-only, Google can't create new accounts.
 

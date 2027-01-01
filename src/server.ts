@@ -1,9 +1,11 @@
 import handler from "@tanstack/react-start/server-entry"
 import { and, eq, isNotNull } from "drizzle-orm"
+import { canonicalRedirect } from "./lib/canonical"
 import { db, schema } from "./server/db"
 import { sendStatusEmail } from "./server/emails"
 import { loadSettings } from "./server/settings-store"
 import { refreshOrderTracking } from "./server/tracking"
+import { vars } from "./server/vars"
 
 // Imported here, at startup, on purpose: Cloudflare starts the Worker while the visitor's TLS handshake
 // is still in progress, so code evaluated at startup costs the visitor nothing. Left to load on first use,
@@ -25,6 +27,10 @@ async function warmUp() {
 
 export default {
   fetch: (request, _env, ctx) => {
+    const canonical = canonicalRedirect(request.url, vars.APP_URL)
+    if (canonical) {
+      return new Response(null, { status: 308, headers: { location: canonical, "cache-control": "public, max-age=3600" } })
+    }
     // Browsers ask for these icons on their own. Real files in public/ are served before the Worker runs,
     // so reaching here means there is none: answer at once instead of rendering the app's 404 page.
     const { pathname } = new URL(request.url)

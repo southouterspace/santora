@@ -1,3 +1,5 @@
+import { env } from "cloudflare:workers"
+import { parseFrom } from "../lib/email"
 import { vars } from "./vars"
 
 export interface Email {
@@ -9,14 +11,26 @@ export interface Email {
 }
 
 /**
- * Send an email through the configured provider. EMAIL_PROVIDER=log (default) only logs,
- * so the site works before an email service is chosen. Never throws: an email failure
+ * Send an email through the configured provider. "cloudflare" is Cloudflare Email Sending
+ * (the EMAIL binding), "resend" is Resend, and "log" (the default) only prints to the Worker log. Never throws: an email failure
  * must not lose an order.
  */
 export async function sendEmail(msg: Email): Promise<{ ok: boolean; error?: string }> {
   if (!msg.to) return { ok: false, error: "No recipient (set the email addresses in Admin > Settings)" }
   const provider = vars.EMAIL_PROVIDER ?? "log"
   try {
+    if (provider === "cloudflare") {
+      await env.EMAIL.send({
+        from: parseFrom(vars.EMAIL_FROM ?? ""),
+        to: msg.to,
+        subject: msg.subject,
+        html: msg.html,
+        text: msg.text,
+        // Settings can leave the support address empty, and an empty reply-to is rejected.
+        ...(msg.replyTo ? { replyTo: msg.replyTo } : {}),
+      })
+      return { ok: true }
+    }
     if (provider === "resend") {
       const key = vars.RESEND_API_KEY
       if (!key) throw new Error("RESEND_API_KEY is not set")

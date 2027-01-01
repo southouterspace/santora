@@ -14,3 +14,9 @@ export function normalizeEmail(email: string): string {
   }
   return `${local}@${domain}`
 }
+
+/** Split "Name <address>" into its parts. A bare address is returned as it is. */
+export function parseFrom(from: string): string | { name: string; email: string } {
+  const m = /^\s*(.*?)\s*<([^<>]+)>\s*$/.exec(from)
+  return m && m[1] ? { name: m[1].replace(/^"|"$/g, ""), email: m[2].trim() } : (m?.[2] ?? from).trim()
+}
