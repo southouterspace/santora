@@ -34,9 +34,9 @@
     // .dev.vars sets "log" for local development.
     "EMAIL_PROVIDER": "cloudflare",
     "EMAIL_FROM": "Santora Health <orders@santorahealth.com>",
-    // Feature flags (see src/lib/flags.ts). Empty = defaults: storefront hidden, admin works.
-    // Add "storefront" here (or in the dashboard) to open the store to customers.
-    "FEATURE_FLAGS": ""
+    // Feature flags (see src/lib/flags.ts). "storefront" opens the store to customers;
+    // remove it to go back to "Coming soon" (admin keeps working).
+    "FEATURE_FLAGS": "storefront"
   }
   // Secrets (set with `wrangler secret put NAME`): BETTER_AUTH_SECRET (required, 32+ random chars),
   // ADMIN_EMAILS (comma-separated; the only accounts that can be admins),
