@@ -563,7 +563,7 @@ function useBottomBarCanvas(on: boolean) {
 export function BottomBar({ className, children }: { className?: string; children: ReactNode }) {
   useBottomBarCanvas(true)
   return (
-    <div className={cx("pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card px-4 pt-3", className)}>{children}</div>
+    <div className={cx("pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card pt-3", className)}>{children}</div>
   )
 }
 
@@ -572,7 +572,7 @@ export function SelectionBar({ count, onClear, children }: { count: number; onCl
   if (count === 0) return null
   return (
     <BottomBar>
-      <div className="mx-auto flex max-w-6xl items-center gap-2">
+      <div className="site-width flex items-center gap-2">
         <span className="mr-auto text-sm font-medium tabular-nums">{count} selected</span>
         <Btn variant="secondary" size="sm" onClick={onClear}>
           Clear

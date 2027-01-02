@@ -215,7 +215,16 @@ textarea {
 
 /* Shared width of the header, shop, trust badges and footer, so their edges line up on wide screens. */
 @utility site-width {
-  @apply mx-auto w-full max-w-[84rem] px-4 lg:px-8;
+  @apply mx-auto w-full max-w-[90rem] px-4 lg:px-8;
+}
+/*
+ * Page columns. One column below lg; from lg, 12 equal columns with a 24px gap. Use only these splits:
+ *   two columns    8 + 4 (main left, side right)
+ *   three columns  3 + 6 + 3
+ * One-column forms and reading pages sit in the middle 6 (max-w-2xl), sign-in cards in the middle 4 (max-w-md).
+ */
+@utility site-grid {
+  @apply flex flex-col gap-6 lg:grid lg:grid-cols-12 lg:items-start;
 }
 
 /* The bottom-sheet surface: shared by the Sheet primitive (Menu, forms) and the docked order bar. */

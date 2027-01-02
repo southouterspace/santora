@@ -236,11 +236,13 @@ function SettingsPage() {
       </Tabs>
 
       <BottomBar>
-        <div className="mx-auto flex max-w-2xl justify-end">
-          <Btn size="lg" className="w-full sm:w-auto" onClick={save} disabled={saving || !dirty}>
-            {saving ? <Spinner data-icon="inline-start" /> : null}
-            Save settings
-          </Btn>
+        <div className="site-width">
+          <div className="mx-auto flex max-w-2xl justify-end">
+            <Btn size="lg" className="w-full sm:w-auto" onClick={save} disabled={saving || !dirty}>
+              {saving ? <Spinner data-icon="inline-start" /> : null}
+              Save settings
+            </Btn>
+          </div>
         </div>
       </BottomBar>
     </div>

@@ -30,7 +30,7 @@ function AccountPage() {
   }
 
   return (
-    <div className="page mx-auto max-w-xl px-4 pt-6 pb-16 lg:max-w-6xl">
+    <div className="page site-width pt-6 pb-16">
       <PageHeader
         title="My Account"
         description={a.email}
@@ -40,9 +40,9 @@ function AccountPage() {
           </Btn>
         }
       />
-      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start">
+      <div className="site-grid">
         <Orders orders={orders} />
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-6 lg:col-span-4">
           {viewer.flags.passkeys ? <Passkeys /> : null}
           <form
             className="card flex flex-col gap-4 p-4"
@@ -65,9 +65,9 @@ function AccountPage() {
             <TextField label="Street address" name="line1" defaultValue={a.line1} autoComplete="address-line1" />
             <TextField label="Apt, suite" name="line2" defaultValue={a.line2} autoComplete="address-line2" />
             <div className="grid grid-cols-6 gap-3">
-              <TextField label="City" name="city" defaultValue={a.city} autoComplete="address-level2" className="col-span-6 sm:col-span-3" />
-              <TextField label="State" name="state" defaultValue={a.state} autoComplete="address-level1" className="col-span-3 sm:col-span-1" />
-              <TextField label="ZIP" name="postalCode" defaultValue={a.postalCode} autoComplete="postal-code" className="col-span-3 sm:col-span-2" />
+              <TextField label="City" name="city" defaultValue={a.city} autoComplete="address-level2" className="col-span-6" />
+              <TextField label="State" name="state" defaultValue={a.state} autoComplete="address-level1" className="col-span-3" />
+              <TextField label="ZIP" name="postalCode" defaultValue={a.postalCode} autoComplete="postal-code" className="col-span-3" />
             </div>
             <Btn type="submit">Save details</Btn>
           </form>
@@ -112,7 +112,7 @@ function Orders({ orders }: { orders: Awaited<ReturnType<typeof getMyOrders>> })
   const [showAll, setShowAll] = useState(false)
   const shown = showAll ? orders : orders.slice(0, RECENT_ORDERS)
   return (
-    <section className="card p-4">
+    <section className="card p-4 lg:col-span-8">
       <h2 className="text-lg font-semibold">Orders</h2>
       {orders.length === 0 ? (
         <div className="mt-4 flex flex-col items-start gap-4">

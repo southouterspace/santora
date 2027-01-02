@@ -9,7 +9,7 @@ function TermsPage() {
   const { viewer } = Route.useRouteContext()
   const { storeName, compliance, supportEmail } = viewer.store
   return (
-    <article className="mx-auto max-w-3xl px-4 py-8 text-[15px] leading-relaxed text-foreground">
+    <article className="mx-auto max-w-[44rem] px-4 py-8 text-[15px] leading-relaxed text-foreground">
       <h1 className="text-3xl font-semibold tracking-tight text-foreground">Terms &amp; Research-Use Policy</h1>
       <p className="mt-2 text-sm text-muted-foreground">Last updated {new Date().getFullYear()}</p>
 

@@ -95,8 +95,8 @@ function AdminOrderPage() {
         ) : null}
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="flex flex-col gap-4">
+      <div className="site-grid">
+        <div className="flex flex-col gap-4 lg:col-span-8">
           <section className="card">
             <ul className="divide-y divide-border/60">
               {items.map((i) => (
@@ -167,7 +167,7 @@ function AdminOrderPage() {
           <MoneyForm order={o} onSaved={() => router.invalidate()} />
         </div>
 
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 lg:col-span-4">
           <section className="card p-4 text-sm">
             <h2 className="font-semibold">Customer</h2>
             <p className="mt-1">

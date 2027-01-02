@@ -106,20 +106,15 @@ function Catalog() {
   const shown = barOpen ? { count, total } : lastShown.current
 
   return (
-    <div
-      className={cx(
-        "mx-auto max-w-3xl px-4 pt-4 pb-28 lg:grid lg:max-w-[84rem] lg:items-start lg:gap-8 lg:px-8 lg:pb-16",
-        canOrder ? "lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[13rem_minmax(0,1fr)_20rem]" : "xl:grid-cols-[13rem_minmax(0,1fr)]",
-      )}
-    >
-      <CategoryList categories={categories} value={category} onChange={pickCategory} />
-      <div className="page min-w-0">
+    <div className="site-width site-grid pt-4 pb-28 lg:pb-16">
+      <CategoryList className={canOrder ? "col-span-3" : "col-span-4"} categories={categories} value={category} onChange={pickCategory} />
+      <div className={cx("page min-w-0", canOrder ? "lg:col-span-8 xl:col-span-6" : "lg:col-span-12 xl:col-span-8")}>
         {/* On desktop the extra top padding stops the search field level with the order panel and category list (top-4).
             The bar is wider than the cards so their borders and shadows don't show beside it.
-            The field is as tall as a category button, with the same gap below it as between those buttons. */}
+            The field and the category buttons are as tall as Review order, with the same gap below the field as between them. */}
         <div className="sticky top-0 z-30 -mx-4 bg-background px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-3 lg:-mt-2 lg:pt-4 lg:pb-2">
           <div aria-hidden="true" className="page-fade-t" />
-          <InputGroup className="h-11 w-full lg:h-9 bg-card shadow-sm ring-1 ring-foreground/5">
+          <InputGroup className="h-11 w-full bg-card shadow-sm ring-1 ring-foreground/5">
             <InputGroupAddon>
               <SearchIcon />
             </InputGroupAddon>
@@ -221,7 +216,7 @@ function CategoryChips({ categories, value, onChange }: CategoryProps) {
           tabIndex={value === name ? 0 : -1}
           onClick={() => onChange(name)}
           className={cx(
-            "shrink-0 rounded-full border px-3 py-1.5 text-sm whitespace-nowrap",
+            "shrink-0 rounded-full border px-3 py-1.5 text-sm whitespace-nowrap lg:h-11 lg:px-5 lg:font-medium",
             value === name ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground",
           )}
         >
@@ -233,13 +228,13 @@ function CategoryChips({ categories, value, onChange }: CategoryProps) {
 }
 
 /** The same filter as a side list with product counts, on screens wide enough to spare the column. */
-function CategoryList({ categories, value, onChange }: CategoryProps) {
+function CategoryList({ className, categories, value, onChange }: CategoryProps & { className: string }) {
   return (
     <div
       role="radiogroup"
       aria-label="Category"
       onKeyDown={onRadioGroupKeyDown}
-      className="sticky top-4 mt-2 hidden flex-col gap-2 xl:flex"
+      className={cx("sticky top-4 mt-2 hidden flex-col gap-2 xl:flex", className)}
     >
       {categories.map(({ name, count }) => (
         <button
@@ -251,8 +246,8 @@ function CategoryList({ categories, value, onChange }: CategoryProps) {
           tabIndex={value === name ? 0 : -1}
           onClick={() => onChange(name)}
           className={cx(
-            "flex justify-between gap-2 rounded-2xl px-3 py-2 text-left text-sm",
-            value === name ? "bg-muted font-semibold" : "text-muted-foreground hover:bg-muted/60",
+            buttonClass("ghost", "lg", "justify-between!"),
+            value === name ? "bg-muted font-semibold!" : "text-muted-foreground",
           )}
         >
           <span>{name}</span>

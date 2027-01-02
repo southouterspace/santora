@@ -21,7 +21,7 @@ function AdminLayout() {
   return (
     <div>
       <nav className="sticky top-0 z-30 border-b border-border bg-card pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-2 [scrollbar-width:none]">
+        <div className="site-width flex gap-1 overflow-x-auto px-1! [scrollbar-width:none] lg:px-5!">
           {NAV.map((n) => (
             <Link
               key={n.to}
@@ -36,7 +36,7 @@ function AdminLayout() {
           ))}
         </div>
       </nav>
-      <div className="page-outlet mx-auto max-w-6xl px-4 pt-6 pb-16">
+      <div className="page-outlet site-width pt-6 pb-16">
         <Outlet />
       </div>
     </div>

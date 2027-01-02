@@ -110,7 +110,7 @@ function CheckoutPage() {
   const p = info.profile
 
   return (
-    <div className="page mx-auto max-w-3xl px-4 pt-6 pb-16 lg:max-w-6xl">
+    <div className="page site-width pt-6 pb-16">
       <div className="mb-4 flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Review order</h1>
         <Link to="/" className="text-sm text-primary underline">
@@ -125,8 +125,8 @@ function CheckoutPage() {
       ) : null}
 
       {/* One column on phones. On wide screens the details go left, and the order and its total go right. */}
-      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[auto_1fr]">
-        <section className="card divide-y divide-border/60 lg:col-start-2 lg:row-start-1 lg:max-h-[25rem] lg:overflow-y-auto">
+      <div className="site-grid lg:grid-rows-[auto_1fr]">
+        <section className="card divide-y divide-border/60 lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:max-h-[25rem] lg:overflow-y-auto">
           {q
             ? q.lines.map((l) => (
                 <div key={l.productId} className="flex items-center gap-3 px-3 py-3 sm:px-4">
@@ -195,7 +195,7 @@ function CheckoutPage() {
             }
           }}
         >
-          <div className="flex flex-col gap-6 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+          <div className="flex flex-col gap-6 lg:col-span-8 lg:col-start-1 lg:row-span-2 lg:row-start-1">
             <section className="card flex flex-col gap-4 p-4">
               <h2 className="text-lg font-semibold">Contact{info.collectAddress ? " & shipping" : ""}</h2>
               <div className="grid gap-4 lg:grid-cols-2 lg:gap-3">
@@ -270,7 +270,7 @@ function CheckoutPage() {
             </section>
           </div>
 
-          <div className="flex flex-col gap-6 lg:sticky lg:top-4 lg:col-start-2 lg:row-start-2 lg:self-start">
+          <div className="flex flex-col gap-6 lg:sticky lg:top-4 lg:col-span-4 lg:col-start-9 lg:row-start-2 lg:self-start">
             <section className="card p-4">
               <div className="flex items-end gap-2">
                 <TextField

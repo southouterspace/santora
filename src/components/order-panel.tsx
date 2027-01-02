@@ -25,7 +25,7 @@ export function OrderPanel({
       tabIndex={-1}
       aria-label="Your order"
       // Shorter than the screen by the header above it, so a long order scrolls inside and Review order stays in view.
-      className="card sticky top-4 z-20 mt-2 hidden max-h-[calc(100dvh-8rem)] flex-col p-4 outline-none lg:flex"
+      className="card sticky top-4 z-20 mt-2 hidden max-h-[calc(100dvh-8rem)] flex-col p-4 outline-none lg:col-span-4 lg:flex xl:col-span-3"
     >
       <h2 className="font-semibold">Your order</h2>
       {lines.length === 0 ? (

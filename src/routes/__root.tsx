@@ -131,14 +131,13 @@ function SiteHeader() {
     <header className="site-header relative z-40 border-b border-border bg-background">
       {preview ? (
         <div className="preview-strip bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200">
-          <p className="mx-auto flex h-7 max-w-6xl items-center justify-center gap-2 px-4 text-xs font-medium">
+          <p className="site-width flex h-7 items-center justify-center gap-2 text-xs font-medium">
             <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-amber-500" />
             Preview Mode · hidden from customers
           </p>
         </div>
       ) : null}
-      {/* Admin pages are narrower than the shop; the header follows whichever it sits on. */}
-      <div className={cx("flex h-14 items-center justify-between gap-3", inAdmin ? "mx-auto max-w-6xl px-4" : "site-width")}>
+      <div className="site-width flex h-14 items-center justify-between gap-3">
         <Link to="/" className="truncate text-base font-bold tracking-tight">
           {viewer.store.storeName}
         </Link>

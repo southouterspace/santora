@@ -27,7 +27,7 @@ function OrderPage() {
   const vars = { orderNumber: order.orderNumber, total: formatMoney(order.totalCents) }
 
   return (
-    <div className={cx("page mx-auto max-w-3xl px-4 pt-6 pb-16", hasSide && "lg:max-w-6xl")}>
+    <div className="page site-width pt-6 pb-16">
       <Link to="/account" className="back-link self-start text-sm text-primary underline">
         My Account
       </Link>
@@ -43,9 +43,9 @@ function OrderPage() {
       ) : null}
 
       {/* Phones: one column in the order set by the order-* classes. Wide screens: items and history left, the rest right. */}
-      <div className={cx("flex flex-col gap-6", hasSide && "lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start")}>
+      <div className="site-grid">
         {hasSide ? (
-          <div className="contents lg:order-2 lg:flex lg:flex-col lg:gap-6">
+          <div className="contents lg:order-2 lg:col-span-4 lg:flex lg:flex-col lg:gap-6">
             {awaiting ? (
               <div className="max-lg:order-1">
                 <PaymentPanel
@@ -96,7 +96,7 @@ function OrderPage() {
             ) : null}
           </div>
         ) : null}
-        <div className="contents lg:flex lg:flex-col lg:gap-6">
+        <div className="contents lg:col-span-8 lg:flex lg:flex-col lg:gap-6">
           <section className="card divide-y divide-border/60 max-lg:order-3">
             {items.map((i) => (
               <div key={i.id} className="flex items-center justify-between gap-3 px-4 py-3">

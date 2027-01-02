@@ -87,8 +87,8 @@ function CustomerPage() {
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
-        <div className="flex flex-col gap-4">
+      <div className="site-grid">
+        <div className="flex flex-col gap-4 lg:order-2 lg:col-span-4">
           <form
             className="card flex flex-col gap-4 p-4"
             onSubmit={async (e) => {
@@ -203,7 +203,7 @@ function CustomerPage() {
           </section>
         </div>
 
-        <section className="card p-4">
+        <section className="card p-4 lg:col-span-8">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="font-semibold">Their prices</h2>

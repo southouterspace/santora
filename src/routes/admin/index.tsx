@@ -143,7 +143,7 @@ function Dashboard() {
         ) : null}
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-6">
         <Stat label="Profit" value={formatMoney(t.profitCents)} hint={`${formatPercent(t.marginPercent)} margin`} />
         <Stat label="Revenue" value={formatMoney(t.revenueCents)} hint={`${t.orders} paid order${t.orders === 1 ? "" : "s"}`} />
         <Stat
@@ -158,8 +158,8 @@ function Dashboard() {
         />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
-        <section className="card min-w-0 p-4">
+      <div className="site-grid">
+        <section className="card min-w-0 p-4 lg:col-span-8">
           <h2 className="font-semibold">Profit by {bucket}</h2>
           {data.buckets.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">No paid orders in this period.</p>
@@ -214,7 +214,7 @@ function Dashboard() {
           )}
         </section>
 
-        <section className="card p-4">
+        <section className="card p-4 lg:col-span-4">
           <h2 className="font-semibold">How profit is worked out</h2>
           <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
             <dt className="text-muted-foreground">Sales at customer prices</dt>
@@ -238,8 +238,8 @@ function Dashboard() {
         </section>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="card p-4">
+      <div className="site-grid">
+        <section className="card p-4 lg:col-span-8">
           <h2 className="font-semibold">Products by profit</h2>
           <div className="table-wrap mt-2">
             <table className="table">
@@ -273,7 +273,7 @@ function Dashboard() {
             </table>
           </div>
         </section>
-        <section className="card p-4">
+        <section className="card p-4 lg:col-span-4">
           <h2 className="font-semibold">Customers by profit</h2>
           <div className="table-wrap mt-2">
             <table className="table">
