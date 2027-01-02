@@ -141,7 +141,7 @@ function Catalog() {
           {filtered.length === 0 ? (
             <p className="py-12 text-center text-muted-foreground">No products match “{query}”.</p>
           ) : (
-            <ul className="grid gap-3">
+            <ul className="grid gap-3 lg:gap-2">
               {filtered.map((g) => (
                 <ProductCard
                   key={g.key}
