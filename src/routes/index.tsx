@@ -114,10 +114,12 @@ function Catalog() {
     >
       <CategoryList categories={categories} value={category} onChange={pickCategory} />
       <div className="page min-w-0">
-        {/* On desktop the extra top padding stops the search field level with the order panel and category list (top-4). */}
-        <div className="sticky top-0 z-30 -mx-4 bg-background px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-3 lg:mx-0 lg:-mt-2 lg:px-0 lg:pt-4">
+        {/* On desktop the extra top padding stops the search field level with the order panel and category list (top-4).
+            The bar is wider than the cards so their borders and shadows don't show beside it.
+            The field is as tall as a category button, with the same gap below it as between those buttons. */}
+        <div className="sticky top-0 z-30 -mx-4 bg-background px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-3 lg:-mt-2 lg:pt-4 lg:pb-2">
           <div aria-hidden="true" className="page-fade-t" />
-          <InputGroup className="h-11 w-full bg-card shadow-sm ring-1 ring-foreground/5">
+          <InputGroup className="h-11 w-full lg:h-9 bg-card shadow-sm ring-1 ring-foreground/5">
             <InputGroupAddon>
               <SearchIcon />
             </InputGroupAddon>
@@ -140,7 +142,7 @@ function Catalog() {
           <CategoryChips categories={categories} value={category} onChange={pickCategory} />
         </div>
 
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 lg:mt-0!">
           {filtered.length === 0 ? (
             <p className="py-12 text-center text-muted-foreground">No products match “{query}”.</p>
           ) : (
@@ -208,7 +210,7 @@ function CategoryChips({ categories, value, onChange }: CategoryProps) {
       role="radiogroup"
       aria-label="Category"
       onKeyDown={onRadioGroupKeyDown}
-      className="max-lg:scroll-fade-x -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:mt-3 lg:flex-wrap lg:overflow-visible lg:px-0 xl:hidden"
+      className="max-lg:scroll-fade-x -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:pb-0 lg:flex-wrap lg:overflow-visible lg:px-0 xl:hidden"
     >
       {categories.map(({ name }) => (
         <button
@@ -237,7 +239,7 @@ function CategoryList({ categories, value, onChange }: CategoryProps) {
       role="radiogroup"
       aria-label="Category"
       onKeyDown={onRadioGroupKeyDown}
-      className="sticky top-4 mt-2 hidden flex-col gap-0.5 xl:flex"
+      className="sticky top-4 mt-2 hidden flex-col gap-2 xl:flex"
     >
       {categories.map(({ name, count }) => (
         <button
