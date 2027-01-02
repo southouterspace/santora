@@ -158,11 +158,11 @@ function SiteHeader() {
               to="/account"
               aria-label="My Account"
               title="My Account"
-              className="flex size-10 items-center justify-center rounded-full hover:bg-muted"
-              activeProps={{ className: "text-foreground [&_svg]:stroke-[2.5]" }}
+              className="flex size-11 items-center justify-center rounded-full hover:bg-muted"
+              activeProps={{ className: "text-foreground [&_svg]:stroke-[2.25]" }}
               inactiveProps={{ className: "text-muted-foreground" }}
             >
-              <CircleUserRoundIcon aria-hidden className="size-5" />
+              <CircleUserRoundIcon aria-hidden strokeWidth={1.75} className="size-7" />
             </Link>
           ) : null}
         </nav>
