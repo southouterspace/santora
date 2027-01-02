@@ -159,7 +159,6 @@ function SiteHeader() {
               Sign in
             </Link>
           )}
-          <ThemeSwitch compact />
         </nav>
         <div className="flex items-center gap-1 sm:hidden">
           {isAdmin ? (
@@ -200,10 +199,6 @@ function SiteHeader() {
               Sign in
             </Link>
           )}
-          <div className="flex items-center justify-between gap-3 py-3">
-            <span className="text-base">Theme</span>
-            <ThemeSwitch />
-          </div>
         </nav>
       </Sheet>
     </header>
@@ -216,11 +211,11 @@ const THEMES: Array<{ value: ThemeChoice; label: string; Icon: typeof SunIcon }>
   { value: "system", label: "System", Icon: MonitorIcon },
 ]
 
-/** Light / Dark / System. Compact shows icons only (desktop header). */
-function ThemeSwitch({ compact = false }: { compact?: boolean }) {
+/** Light / Dark / System. Render it once: it also keeps the page following the system setting. */
+function ThemeSwitch() {
   const [theme, setTheme] = useTheme()
   return (
-    <div role="radiogroup" aria-label="Theme" onKeyDown={onRadioGroupKeyDown} className="inline-flex rounded-full bg-muted p-0.5">
+    <div role="radiogroup" aria-label="Theme" onKeyDown={onRadioGroupKeyDown} className="inline-flex shrink-0 rounded-full bg-muted p-0.5">
       {THEMES.map(({ value, label, Icon }) => (
         <button
           key={value}
@@ -232,13 +227,11 @@ function ThemeSwitch({ compact = false }: { compact?: boolean }) {
           title={label}
           onClick={() => setTheme(value)}
           className={cx(
-            "flex items-center gap-1.5 rounded-full text-sm text-muted-foreground transition-colors",
-            compact ? "size-8 justify-center" : "h-9 px-3",
+            "flex size-10 items-center justify-center rounded-full text-muted-foreground transition-colors sm:size-8",
             theme === value && "bg-background text-foreground shadow-sm",
           )}
         >
           <Icon className="size-4" />
-          {compact ? null : <span>{label}</span>}
         </button>
       ))}
     </div>
@@ -248,25 +241,40 @@ function ThemeSwitch({ compact = false }: { compact?: boolean }) {
 function SiteFooter() {
   const { viewer } = Route.useRouteContext()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
-  if (pathname.startsWith("/admin")) return null
+  const inAdmin = pathname.startsWith("/admin")
   return (
-    <footer className="border-t border-border bg-muted/50">
-      <div className="site-width py-6 text-xs leading-relaxed text-muted-foreground">
-        <p className="font-medium text-muted-foreground">Research use only.</p>
-        <p className="mt-1">{viewer.store.compliance.disclaimer}</p>
-        <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
-          <Link to="/terms" className="underline">
-            Terms &amp; research-use policy
-          </Link>
-          {viewer.store.supportEmail ? (
-            <a href={`mailto:${viewer.store.supportEmail}`} className="underline">
-              Contact
-            </a>
-          ) : null}
-          <span>
-            © {new Date().getFullYear()} {viewer.store.storeName}
-          </span>
-        </p>
+    <footer className={cx(!inAdmin && "border-t border-border bg-muted/50")}>
+      <div
+        className={cx(
+          "flex flex-col justify-between gap-4 text-xs leading-relaxed text-muted-foreground",
+          "site-width",
+          inAdmin ? "pb-6 [.has-bottom-bar_&]:pb-32" : "py-6 max-lg:[.has-bottom-bar_&]:pb-32 sm:flex-row sm:items-end sm:gap-8",
+        )}
+      >
+        {/* Admin pages only need the theme switch. The extra bottom padding keeps it clear of a pinned bar
+            (the shop's order bar only shows below lg). */}
+        {inAdmin ? null : (
+          <div>
+            <p className="font-medium text-muted-foreground">Research use only.</p>
+            <p className="mt-1">{viewer.store.compliance.disclaimer}</p>
+            <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
+              <Link to="/terms" className="underline">
+                Terms &amp; research-use policy
+              </Link>
+              {viewer.store.supportEmail ? (
+                <a href={`mailto:${viewer.store.supportEmail}`} className="underline">
+                  Contact
+                </a>
+              ) : null}
+              <span>
+                © {new Date().getFullYear()} {viewer.store.storeName}
+              </span>
+            </p>
+          </div>
+        )}
+        <div className="self-end">
+          <ThemeSwitch />
+        </div>
       </div>
     </footer>
   )

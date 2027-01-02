@@ -92,7 +92,7 @@ function SettingsPage() {
       <Tabs
         value={tab}
         onValueChange={(v) => navigate({ search: { tab: v === "general" ? undefined : (v as (typeof TABS)[number]) }, replace: true })}
-        className="gap-4 pb-24"
+        className="gap-4"
       >
         <TabsList>
           <TabsTrigger value="general">General</TabsTrigger>

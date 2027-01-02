@@ -245,7 +245,6 @@ function ProductsPage() {
           Change prices
         </Btn>
       </SelectionBar>
-      {selected.size > 0 ? <div className="h-20" aria-hidden="true" /> : null}
     </div>
   )
 }
