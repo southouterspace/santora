@@ -108,13 +108,14 @@ function Catalog() {
   return (
     <div
       className={cx(
-        "mx-auto max-w-3xl px-4 pt-4 pb-28 lg:grid lg:max-w-[120rem] lg:items-start lg:gap-8 lg:px-8 lg:pb-16",
-        canOrder ? "lg:grid-cols-[minmax(0,1fr)_20rem] 2xl:grid-cols-[13rem_minmax(0,1fr)_20rem]" : "2xl:grid-cols-[13rem_minmax(0,1fr)]",
+        "mx-auto max-w-3xl px-4 pt-4 pb-28 lg:grid lg:max-w-[84rem] lg:items-start lg:gap-8 lg:px-8 lg:pb-16",
+        canOrder ? "lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[13rem_minmax(0,1fr)_20rem]" : "xl:grid-cols-[13rem_minmax(0,1fr)]",
       )}
     >
       <CategoryList categories={categories} value={category} onChange={pickCategory} />
       <div className="page min-w-0">
-        <div className="sticky top-0 z-30 -mx-4 bg-background px-4 lg:mx-0 lg:px-0 pt-[max(0.5rem,env(safe-area-inset-top))] pb-3">
+        {/* On desktop the extra top padding stops the search field level with the order panel and category list (top-4). */}
+        <div className="sticky top-0 z-30 -mx-4 bg-background px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-3 lg:mx-0 lg:-mt-2 lg:px-0 lg:pt-4">
           <div aria-hidden="true" className="page-fade-t" />
           <InputGroup className="h-11 w-full bg-card shadow-sm ring-1 ring-foreground/5">
             <InputGroupAddon>
@@ -143,7 +144,7 @@ function Catalog() {
           {filtered.length === 0 ? (
             <p className="py-12 text-center text-muted-foreground">No products match “{query}”.</p>
           ) : (
-            <ul className="grid gap-3 lg:grid-cols-[repeat(auto-fill,minmax(17rem,1fr))]">
+            <ul className="grid gap-3">
               {filtered.map((g) => (
                 <ProductCard
                   key={g.key}
@@ -207,7 +208,7 @@ function CategoryChips({ categories, value, onChange }: CategoryProps) {
       role="radiogroup"
       aria-label="Category"
       onKeyDown={onRadioGroupKeyDown}
-      className="max-lg:scroll-fade-x -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:mt-3 lg:flex-wrap lg:overflow-visible lg:px-0 2xl:hidden"
+      className="max-lg:scroll-fade-x -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:mt-3 lg:flex-wrap lg:overflow-visible lg:px-0 xl:hidden"
     >
       {categories.map(({ name }) => (
         <button
@@ -236,7 +237,7 @@ function CategoryList({ categories, value, onChange }: CategoryProps) {
       role="radiogroup"
       aria-label="Category"
       onKeyDown={onRadioGroupKeyDown}
-      className="sticky top-4 mt-2 hidden flex-col gap-0.5 2xl:flex"
+      className="sticky top-4 mt-2 hidden flex-col gap-0.5 xl:flex"
     >
       {categories.map(({ name, count }) => (
         <button
@@ -311,14 +312,15 @@ function ProductCardBody({ group, picture, canOrder, quantities, setQuantity }: 
   }, [qty])
 
   return (
-    <li className={cx("card flex p-4", picture ? "shop-card gap-4 lg:flex-col" : "flex-col")}>
+    <li className={cx("card flex p-4", picture ? "shop-card gap-4" : "flex-col")}>
       {picture ? (
-        // A fixed column on phones keeps the text lined up from card to card, whatever the bottle's width.
-        <div className="flex w-18 shrink-0 justify-center self-center lg:w-auto lg:py-2">
-          <Bottle kind={bottleKind(group.name, variants.map((v) => v.strength))} name={group.name} strength={p.strength} />
+        // A fixed column keeps the text lined up from card to card, whatever the bottle's width.
+        <div className="flex w-18 shrink-0 justify-center self-center">
+          <Bottle kind={bottleKind(group.name, variants.map((v) => v.strength))} strength={p.strength} />
         </div>
       ) : null}
-      <div className="flex min-w-0 flex-1 flex-col">
+      {/* Phones stack name, options, then price and stepper. Desktop is two rows: name and price, options and Add. */}
+      <div className="flex min-w-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:content-center lg:gap-x-6">
         {group.description ? (
           <>
             <button
@@ -326,7 +328,7 @@ function ProductCardBody({ group, picture, canOrder, quantities, setQuantity }: 
               aria-expanded={open}
               aria-controls={descId}
               onClick={() => setOpen((o) => !o)}
-              className="-mx-1 flex max-w-full items-center gap-1 rounded-md px-1 text-left font-medium leading-snug outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="-mx-1 flex max-w-full items-center lg:justify-self-start gap-1 rounded-md px-1 text-left font-medium leading-snug outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span className="min-w-0">{group.name}</span>
               <ChevronDownIcon
@@ -337,7 +339,7 @@ function ProductCardBody({ group, picture, canOrder, quantities, setQuantity }: 
             <div
               id={descId}
               className={cx(
-                "grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none",
+                "grid lg:col-start-1 transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none",
                 open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
               )}
               inert={!open}
@@ -351,12 +353,12 @@ function ProductCardBody({ group, picture, canOrder, quantities, setQuantity }: 
           <div className="font-medium leading-snug">{group.name}</div>
         )}
         {showOptions ? (
-          <div className="mt-2">
+          <div className="mt-2 lg:col-start-1 lg:row-start-3 lg:mt-3">
             <div
               role="radiogroup"
               aria-label={`${group.name} ${group.optionLabel.toLowerCase()}`}
               onKeyDown={onRadioGroupKeyDown}
-              className="flex flex-wrap gap-2 lg:gap-1"
+              className="flex flex-wrap gap-2"
             >
               {variants.map((v) => {
                 const n = quantities[v.id] ?? 0
@@ -371,12 +373,12 @@ function ProductCardBody({ group, picture, canOrder, quantities, setQuantity }: 
                     aria-label={`${group.name} ${v.strength}`}
                     onClick={() => setPicked(v.id)}
                     className={cx(
-                      "relative h-10 min-w-14 rounded-3xl border px-3 text-sm font-medium tabular-nums lg:h-8 lg:min-w-10 lg:px-1.5 lg:text-[13px]",
+                      "relative h-10 min-w-14 rounded-3xl border px-3 text-sm font-medium tabular-nums lg:h-9",
                       active
                         ? n > 0
                           ? // Viewed and in the order: accent fill
                             "border-brand bg-brand text-brand-foreground"
-                          : // Viewed, not in the order: default fill. In the desktop grid an only option is gray,
+                          : // Viewed, not in the order: default fill. On desktop an only option is gray,
                             // or most cards would carry a solid black chip with nothing to choose.
                             cx(
                               "border-primary bg-primary text-primary-foreground",
@@ -394,7 +396,7 @@ function ProductCardBody({ group, picture, canOrder, quantities, setQuantity }: 
                       <span
                         className={cx(
                           "absolute -top-2 -right-2 flex size-5 items-center justify-center rounded-full text-[11px] font-semibold",
-                          "bg-brand text-brand-foreground ring-2 ring-card lg:-right-2.5",
+                          "bg-brand text-brand-foreground ring-2 ring-card",
                         )}
                       >
                         {n}
@@ -406,19 +408,19 @@ function ProductCardBody({ group, picture, canOrder, quantities, setQuantity }: 
             </div>
           </div>
         ) : null}
-        <div className="mt-auto flex items-center justify-between gap-3 pt-2 lg:gap-2 lg:pt-3">
-          <div className="text-sm">
-            <span className="font-semibold tabular-nums">{formatMoney(p.priceCents)}</span>
+        <div className="mt-auto flex items-center justify-between gap-3 pt-2 lg:contents">
+          <div className="flex flex-wrap items-baseline gap-x-2 text-sm lg:col-start-2 lg:row-start-1 lg:flex-row-reverse lg:flex-nowrap lg:whitespace-nowrap">
+            <span className="font-semibold tabular-nums lg:text-base">{formatMoney(p.priceCents)}</span>
             {p.priceCents < p.listPriceCents ? (
-              <span className="ml-2 text-muted-foreground tabular-nums line-through">{formatMoney(p.listPriceCents)}</span>
+              <span className="text-muted-foreground tabular-nums line-through">{formatMoney(p.listPriceCents)}</span>
             ) : null}
-            {p.soldOut ? <span className="ml-2 font-medium text-destructive">Sold out</span> : null}
+            {p.soldOut ? <span className="font-medium text-destructive">Sold out</span> : null}
             {!p.soldOut && p.stock !== null && p.stock <= 5 ? (
-              <span className="ml-2 text-amber-700 dark:text-amber-300">Only {p.stock} left</span>
+              <span className="text-amber-700 dark:text-amber-300">Only {p.stock} left</span>
             ) : null}
           </div>
           {canOrder ? (
-            <>
+            <div className="shrink-0 lg:col-start-2 lg:row-start-3 lg:mt-3 lg:flex lg:h-9 lg:items-center lg:self-end lg:justify-self-end">
               {qty === 0 ? (
                 <button
                   ref={addRef}
@@ -429,12 +431,12 @@ function ProductCardBody({ group, picture, canOrder, quantities, setQuantity }: 
                     refocus.current = true
                     setQuantity(p.id, 1)
                   }}
-                  className="h-8 rounded-full border border-border px-3.5 text-sm font-medium hover:bg-muted disabled:opacity-50 max-lg:hidden"
+                  className="h-9 rounded-full border border-border px-4 text-sm font-medium hover:bg-muted disabled:opacity-50 max-lg:hidden"
                 >
                   Add
                 </button>
               ) : null}
-              <div ref={stepperRef} className={cx("shrink-0", qty === 0 && "lg:hidden")}>
+              <div ref={stepperRef} className={cx(qty === 0 && "lg:hidden")}>
                 <QtyInput
                   compact
                   label={`${group.name} ${p.strength}`}
@@ -447,7 +449,7 @@ function ProductCardBody({ group, picture, canOrder, quantities, setQuantity }: 
                   }}
                 />
               </div>
-            </>
+            </div>
           ) : null}
         </div>
       </div>

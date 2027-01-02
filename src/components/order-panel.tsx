@@ -7,7 +7,7 @@ import type { CatalogProduct } from "~/server/fns/shop"
 
 type PanelProduct = Pick<CatalogProduct, "id" | "name" | "strength" | "priceCents" | "stock">
 
-/** The order so far, beside the product grid on wide screens. Phones get the docked bar instead. */
+/** The order so far, beside the product list on wide screens. Phones get the docked bar instead. */
 export function OrderPanel({
   products,
   quantities,
