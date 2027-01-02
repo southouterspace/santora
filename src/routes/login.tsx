@@ -3,7 +3,7 @@ import { nextPath } from "~/lib/next-path"
 import { searchParams, str } from "~/lib/search"
 import { useEffect, useState } from "react"
 import { AuthCard } from "~/components/auth-card"
-import { Alert, Btn, TextField, formValues } from "~/components/ui"
+import { Alert, Btn, TextField, buttonClass, formValues } from "~/components/ui"
 import { authClient } from "~/lib/auth-client"
 import { getSetupState } from "~/server/fns/session"
 
@@ -130,7 +130,7 @@ function LoginPage() {
               Sign in with a passkey
             </Btn>
             <div className="flex items-center gap-3 text-xs text-muted-foreground">
-              <span className="h-px flex-1 bg-muted" /> or use your password <span className="h-px flex-1 bg-muted" />
+              <span className="h-px flex-1 bg-muted" /> or <span className="h-px flex-1 bg-muted" />
             </div>
           </>
         ) : null}
@@ -155,17 +155,17 @@ function LoginPage() {
             Sign in
           </Btn>
         </form>
-        <div className="flex flex-col gap-1 text-sm">
-          {flags.magicLink ? (
-            <Btn variant="link" size="sm" className="self-start" onClick={() => setMode("magic")}>
-              Email me a sign-in link instead
-            </Btn>
-          ) : null}
-          <Btn variant="link" size="sm" className="self-start" onClick={() => setMode("forgot")}>
+        <div className="flex flex-wrap items-center justify-between gap-x-4">
+          <Btn variant="link" size="sm" onClick={() => setMode("forgot")}>
             Forgot password?
           </Btn>
+          {flags.magicLink ? (
+            <Btn variant="link" size="sm" onClick={() => setMode("magic")}>
+              Email me a link
+            </Btn>
+          ) : null}
           {viewer.store.signupMode !== "invite" ? (
-            <Link to="/signup" className="text-primary underline-offset-2 hover:underline">
+            <Link to="/signup" className={buttonClass("link", "sm")}>
               Create account
             </Link>
           ) : null}

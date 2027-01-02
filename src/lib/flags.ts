@@ -7,8 +7,8 @@ export const FLAG_DEFAULTS = {
   storefront: false,
   /** Sign in with a passkey (Face ID, Touch ID, Windows Hello) and register passkeys. */
   passkeys: true,
-  /** "Email me a sign-in link" on the login page. */
-  magicLink: true,
+  /** "Email me a link" on the login page. Off: "Forgot password?" already covers getting in by email. */
+  magicLink: false,
   /** Live carrier status/ETA through a paid tracking service (choice of service is still TBD). */
   liveTracking: false,
   /** "Continue with Google" on the sign-in page (also needs GOOGLE_CLIENT_ID/SECRET). */

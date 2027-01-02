@@ -70,7 +70,7 @@ All work ships to `main`. Unfinished or not-yet-launched features stay behind fl
 | --- | --- | --- |
 | `storefront` | off | Opens the store to customers. While off, visitors see "Coming soon"; sign-in, setup and admin still work. |
 | `passkeys` | on | Passkey sign-in and passkey management. |
-| `magicLink` | on | "Email me a sign-in link" on the sign-in page. |
+| `magicLink` | off | "Email me a link" on the sign-in page. |
 | `liveTracking` | off | Live carrier status and ETA through a tracking service. |
 | `google` | on | "Continue with Google", once the Google OAuth secrets are set. |
 | `openSignup` | on | Lets the admin switch sign-up from invite-only to approval or open. |
