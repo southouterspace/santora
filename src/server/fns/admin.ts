@@ -292,8 +292,7 @@ export const approveCustomer = createServerFn({ method: "POST" })
   .validator(z.object({ id: z.string() }))
   .handler(async ({ data }) => {
     await requireAdmin()
-    await db().update(schema.users).set({ status: "active" }).where(eq(schema.users.id, data.id))
-    return { ok: true as const }
+    return updateCustomer(data.id, { status: "active" })
   })
 
 export const setCustomerPrice = createServerFn({ method: "POST" })

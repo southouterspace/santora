@@ -124,7 +124,7 @@ function SettingsPage() {
         <Card title="Store">
           <TextField label="Store name" name="storeName" value={s.storeName} onValueChange={(v) => set("storeName", v)} />
           <TextField label="Tagline" name="tagline" value={s.tagline} onValueChange={(v) => set("tagline", v)} />
-          <TextField label="New-order emails go to" name="notifyEmail" type="email" value={s.notifyEmail} onValueChange={(v) => set("notifyEmail", v)} />
+          <TextField label="New-order and account-request emails go to" name="notifyEmail" type="email" value={s.notifyEmail} onValueChange={(v) => set("notifyEmail", v)} />
           <TextField label="Customer support email" name="supportEmail" type="email" value={s.supportEmail} onValueChange={(v) => set("supportEmail", v)} />
           <TextField label="Time zone" name="timezone" value={s.timezone} onValueChange={(v) => set("timezone", v)} placeholder="America/Chicago" />
         </Card>

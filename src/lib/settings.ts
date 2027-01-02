@@ -9,7 +9,7 @@ export type TrackingProvider = "none" | "easypost"
 export interface StoreSettings {
   storeName: string
   tagline: string
-  // Where new-order emails go.
+  // Where new-order and account-request emails go.
   notifyEmail: string
   supportEmail: string
   timezone: string

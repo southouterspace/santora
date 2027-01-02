@@ -15,6 +15,8 @@ export const FLAG_DEFAULTS = {
   google: true,
   /** Lets the admin switch sign-up from invite-only to approval or open. */
   openSignup: true,
+  /** Approval sign-up: email the store when someone requests an account, and the customer once approved. */
+  signupEmails: true,
   /** Admins can draft an order for a customer and place it for them (Admin > Orders > New order). */
   draftOrders: true,
   /** Speed: keep the signed-in session in a signed cookie for 12 hours instead of reading D1 on every request.

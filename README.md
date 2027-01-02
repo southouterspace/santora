@@ -74,6 +74,7 @@ All work ships to `main`. Unfinished or not-yet-launched features stay behind fl
 | `liveTracking` | off | Live carrier status and ETA through a tracking service. |
 | `google` | on | "Continue with Google", once the Google OAuth secrets are set. |
 | `openSignup` | on | Lets the admin switch sign-up from invite-only to approval or open. |
+| `signupEmails` | on | Approval sign-up: emails the store about a new account request, and the customer once approved. |
 
 To launch: set `FEATURE_FLAGS` to `storefront` in production.
 

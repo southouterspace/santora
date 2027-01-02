@@ -2,7 +2,7 @@ import { formatMoney } from "~/lib/money"
 import { paymentNote, venmoLink } from "~/lib/payment"
 import type { StoreSettings } from "~/lib/settings"
 import { fillCopy } from "~/lib/copy"
-import type { Order, OrderItem } from "./schema"
+import type { Order, OrderItem, User } from "./schema"
 import { appUrl, sendEmail } from "./email"
 
 const esc = (s: string) =>
@@ -152,5 +152,39 @@ export async function sendAuthEmail(
       `<p style="font-size:14px">${copy.body}</p><p><a href="${link}" style="display:inline-block;background:#1d4ed8;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">${copy.button}</a></p>`,
     ),
     text: `${copy.body.replace(/<[^>]+>/g, "")}\n${link}`,
+  })
+}
+
+/** Tells the store someone signed up and is waiting for approval. */
+export async function sendSignupRequestEmail(settings: StoreSettings, u: Pick<User, "name" | "email" | "phone">) {
+  const url = appUrl("/admin/customers")
+  return sendEmail({
+    to: settings.notifyEmail,
+    replyTo: u.email,
+    subject: `New account request from ${u.email}`,
+    html: layout(
+      settings,
+      `<h2 style="margin:0 0 8px">New account request</h2>
+<p style="margin:0 0 12px;font-size:14px">${esc(u.name)} · ${esc(u.email)}${u.phone ? ` · ${esc(u.phone)}` : ""}</p>
+<p style="font-size:14px">They can't sign in or order until you approve them.</p>
+<p><a href="${url}" style="display:inline-block;background:#1d4ed8;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">Review request</a></p>`,
+    ),
+    text: `New account request\n${u.name} <${u.email}>${u.phone ? ` ${u.phone}` : ""}\nThey can't sign in or order until you approve them.\n\n${url}`,
+  })
+}
+
+/** Tells a customer their account was approved. */
+export async function sendApprovedEmail(settings: StoreSettings, u: Pick<User, "name" | "email">) {
+  const url = appUrl("/login")
+  const body = `Hi ${u.name || "there"}, your ${settings.storeName} account is approved. You can sign in and order now.`
+  return sendEmail({
+    to: u.email,
+    replyTo: settings.supportEmail,
+    subject: `Your ${settings.storeName} account is approved`,
+    html: layout(
+      settings,
+      `<p style="font-size:14px">${esc(body)}</p><p><a href="${url}" style="display:inline-block;background:#1d4ed8;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">Sign in</a></p>`,
+    ),
+    text: `${body}\n${url}`,
   })
 }

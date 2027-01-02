@@ -1,3 +1,4 @@
+import { waitUntil } from "cloudflare:workers"
 import { cimd } from "@better-auth/cimd"
 import { mcp } from "@better-auth/mcp"
 import { passkey } from "@better-auth/passkey"
@@ -16,7 +17,7 @@ import { chatGptClientOptions } from "./mcp/chatgpt-client"
 import { ACCOUNTS_SCOPE, mcpUrl } from "./mcp/config"
 import { hashPassword, verifyPassword } from "./crypto"
 import { db, schema } from "./db"
-import { sendAuthEmail } from "./emails"
+import { sendAuthEmail, sendSignupRequestEmail } from "./emails"
 import { loadSettings } from "./settings-store"
 import { vars } from "./vars"
 
@@ -155,6 +156,15 @@ function createAuth() {
                 termsAcceptedAt: Date.now(),
               },
             }
+          },
+          after: async (user) => {
+            const u = user as typeof user & { status?: string; phone?: string | null }
+            if (u.status !== "pending" || !flags.signupEmails) return
+            waitUntil(
+              loadSettings()
+                .then((s) => sendSignupRequestEmail(s, { name: u.name, email: u.email, phone: u.phone ?? null }))
+                .catch((err: unknown) => console.error("[signup email]", err)),
+            )
           },
         },
       },

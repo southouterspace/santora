@@ -1,10 +1,12 @@
+import { waitUntil } from "cloudflare:workers"
 import { and, asc, desc, eq, sql } from "drizzle-orm"
 import type { PriceRule } from "~/lib/pricing"
 import { isListedAdmin } from "./admins"
 import { issueInviteToken } from "./auth"
 import { db, schema } from "./db"
 import { appUrl } from "./email"
-import { sendAuthEmail } from "./emails"
+import { sendApprovedEmail, sendAuthEmail } from "./emails"
+import { flags } from "./flags"
 import type { User } from "./schema"
 import { loadSettings } from "./settings-store"
 
@@ -66,6 +68,18 @@ export async function createCustomer(values: CustomerValues, sendInvite: boolean
 export async function updateCustomer(id: string, values: Partial<CustomerValues> & { status?: string }) {
   const d = db()
   if (values.email && (await emailTaken(values.email, id))) return EMAIL_TAKEN
+  if (values.status === "active") {
+    // Only the pending -> active change is an approval, and only the request that makes it sends the email.
+    const [approved] = await d
+      .update(schema.users)
+      .set({ status: "active" })
+      .where(and(eq(schema.users.id, id), eq(schema.users.role, "customer"), eq(schema.users.status, "pending")))
+      .returning()
+    if (approved && flags.signupEmails) {
+      const to = { name: values.name ?? approved.name, email: values.email ?? approved.email }
+      waitUntil(loadSettings().then((s) => sendApprovedEmail(s, to)).catch((err: unknown) => console.error("[approved email]", err)))
+    }
+  }
   await d.update(schema.users).set(values).where(and(eq(schema.users.id, id), eq(schema.users.role, "customer")))
   if (values.status === "disabled") {
     await d.delete(schema.sessions).where(eq(schema.sessions.userId, id))

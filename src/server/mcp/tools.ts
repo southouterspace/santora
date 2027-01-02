@@ -234,7 +234,7 @@ export function createAccountsServer(adminId: string) {
     {
       title: "Update a customer account",
       description:
-        "Use this when asked to change a customer's details or discount, approve someone who signed up (status active), or turn an account off (status disabled, which signs them out). Only the fields you send change; null clears one.",
+        "Use this when asked to change a customer's details or discount, approve someone who signed up (status active, which emails them that they can sign in), or turn an account off (status disabled, which signs them out). Only the fields you send change; null clears one.",
       inputSchema: z.object({
         customer_id: customerId,
         name: name.optional(),
