@@ -13,7 +13,7 @@ import { Logo } from "~/components/logo"
 import { Btn, Modal, Toasts, cx, onRadioGroupKeyDown } from "~/components/ui"
 import { CartProvider } from "~/lib/cart"
 import { syncThemeColor, themeBootScript, useTheme, type ThemeChoice } from "~/lib/theme"
-import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react"
+import { CircleUserRoundIcon, MonitorIcon, MoonIcon, SunIcon } from "lucide-react"
 import { confirmAge, getViewer } from "~/server/fns/session"
 import appCss from "~/styles.css?url"
 
@@ -122,11 +122,13 @@ function SiteHeader() {
 
   // No Shop link: the logo is the way to the shop. What's left fits on a phone, so there is no menu.
   const links = user
-    ? [...(isAdmin ? [{ to: "/admin", label: "Admin" }] : []), { to: "/account", label: "My Account" }]
+    ? isAdmin
+      ? [{ to: "/admin", label: "Admin" }]
+      : []
     : [{ to: "/login", label: "Sign in" }]
 
   return (
-    <header className="site-header relative z-40 border-b border-border bg-background">
+    <header className="site-header relative z-40 bg-background">
       {preview ? (
         <div className="preview-strip bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200">
           <p className="site-width flex h-7 items-center justify-center gap-2 text-xs font-medium">
@@ -139,7 +141,7 @@ function SiteHeader() {
         <Link to="/" aria-label={viewer.store.storeName} className="shrink-0">
           <Logo />
         </Link>
-        <nav className="-mr-3 flex items-center sm:mr-0 sm:gap-1">
+        <nav className={cx("flex items-center sm:gap-1", user ? "-mr-2.5" : "-mr-3 sm:mr-0")}>
           {links.map((l) => (
             <Link
               key={l.to}
@@ -151,6 +153,18 @@ function SiteHeader() {
               {l.label}
             </Link>
           ))}
+          {user ? (
+            <Link
+              to="/account"
+              aria-label="My Account"
+              title="My Account"
+              className="flex size-10 items-center justify-center rounded-full hover:bg-muted"
+              activeProps={{ className: "text-foreground [&_svg]:stroke-[2.5]" }}
+              inactiveProps={{ className: "text-muted-foreground" }}
+            >
+              <CircleUserRoundIcon aria-hidden className="size-5" />
+            </Link>
+          ) : null}
         </nav>
       </div>
     </header>
