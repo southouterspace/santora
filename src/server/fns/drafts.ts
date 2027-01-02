@@ -118,6 +118,7 @@ export const adminSaveOrder = createServerFn({ method: "POST" })
       userId: z.string().min(1, "Pick a customer"),
       items: cartItemsSchema,
       code: z.string().max(64).nullish(),
+      codeApplied: z.boolean().optional(),
       paymentMethod: z.enum(schema.orders.paymentMethod.enumValues),
       name: z.string().trim().min(1, "Enter the customer's name").max(200),
       phone: z.string().trim().max(40).optional(),

@@ -97,6 +97,7 @@ export const placeOrder = createServerFn({ method: "POST" })
       phone: z.string().trim().max(40).optional(),
       address: addressSchema.nullable(),
       saveAddress: z.boolean().optional(),
+      codeApplied: z.boolean().optional(),
       note: z.string().trim().max(2000).optional(),
       acceptTerms: z.literal(true, { message: "Please accept the terms" }),
     }),

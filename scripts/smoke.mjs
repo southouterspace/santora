@@ -167,6 +167,48 @@ await go(c, `${BASE}/orders/${orderNumber}`)
 await c.getByRole("link", { name: "Track package" }).waitFor()
 await shot(c, "13-customer-order-shipped")
 
+// --- Discount codes never block an order ---
+async function fillCart() {
+  await go(c, `${BASE}/`)
+  await c.getByLabel("Search products").fill("bpc")
+  await c.getByRole("button", { name: "More BPC-157 10mg" }).click()
+  await c.getByRole("link", { name: "Review order" }).click()
+  await c.waitForURL(/checkout/)
+  await c.getByRole("checkbox", { name: /research use only/ }).click({ force: true })
+}
+const place = c.getByRole("button", { name: /Place order/ })
+
+// A code that isn't accepted: the order goes through without it.
+await fillCart()
+await c.getByLabel("Discount code").fill("nope")
+await c.getByRole("button", { name: "Apply" }).click()
+await c.getByText("That code isn't valid.").waitFor()
+await shot(c, "14-code-rejected")
+await place.click()
+await c.waitForURL(/\/orders\/S-/)
+log("order placed with a rejected code")
+
+// A code that stops working after it was applied: the higher total shows first, then the order goes through.
+await fillCart()
+await c.getByLabel("Discount code").fill("welcome5")
+await c.getByRole("button", { name: "Apply" }).click()
+await c.getByLabel("Code applied").waitFor()
+const withCode = await place.innerText()
+await go(a, `${BASE}/admin/discounts`)
+await a.getByText("WELCOME5").first().click()
+await a.getByRole("switch", { name: "Active" }).click({ force: true })
+await a.getByRole("button", { name: "Save code" }).click()
+await a.getByText("Off", { exact: true }).waitFor()
+await place.click()
+await c.getByText(/The total no longer includes it/).waitFor()
+await c.getByLabel("Code applied").waitFor({ state: "hidden" })
+const withoutCode = await place.innerText()
+if (withoutCode === withCode) throw new Error(`total didn't change: ${withCode}`)
+await shot(c, "15-code-stopped")
+await place.click()
+await c.waitForURL(/\/orders\/S-/)
+log("order placed after its code stopped working:", withCode, "->", withoutCode)
+
 await browser.close()
 if (pageErrors.length) {
   console.error("page errors:\n" + pageErrors.join("\n"))

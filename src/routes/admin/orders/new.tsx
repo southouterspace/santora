@@ -138,6 +138,7 @@ function NewOrderPage() {
           userId,
           items,
           code: code.trim() || null,
+          codeApplied: !!quote?.quote.discountCode,
           paymentMethod: payment,
           name: form.name,
           phone: form.phone,
@@ -149,7 +150,10 @@ function NewOrderPage() {
           place,
         },
       })
-      if ("error" in res) return setError(res.error)
+      if ("error" in res) {
+        if (res.refresh) adminQuote({ data: { userId, items, code: code.trim() || null } }).then(setQuote, () => {})
+        return setError(res.error)
+      }
       toast.success(place ? `Order ${res.orderNumber} placed` : "Draft saved")
       if (place) navigate({ to: "/admin/orders/$id", params: { id: String(res.id) } })
       else navigate({ to: "/admin/orders/new", search: { draft: res.id }, replace: true })
@@ -312,6 +316,7 @@ function NewOrderPage() {
                   onValueChange={(v) => setCodeInput(v.toUpperCase())}
                   autoComplete="off"
                   disabled={checkingCode}
+                  maxLength={64}
                   end={
                     code && quote && !quote.codeMessage && !checkingCode ? (
                       <CheckIcon aria-label="Code applied" className="size-5 text-brand-ink" />

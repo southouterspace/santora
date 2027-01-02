@@ -106,6 +106,7 @@ function CheckoutPage() {
 
   // A quote for an older cart stays on screen (no blank flash) while the new one loads.
   const q = quote?.quote
+  const typedCode = codeInput.trim().toUpperCase()
   const p = info.profile
 
   return (
@@ -160,6 +161,7 @@ function CheckoutPage() {
                 data: {
                   items: cart.items,
                   code: cart.code || null,
+                  codeApplied: !!q?.discountCode,
                   paymentMethod: payment,
                   name: v.name,
                   phone: v.phone,
@@ -174,7 +176,10 @@ function CheckoutPage() {
               if ("error" in res) {
                 setSubmitting(false)
                 setError(res.error ?? "Couldn't place the order.")
-                if ("refresh" in res && res.refresh) router.invalidate()
+                if ("refresh" in res && res.refresh) {
+                  router.invalidate()
+                  fetchQuote(cart.items, cart.code).then(setQuote, () => {})
+                }
                 return
               }
               // Move to the confirmation first and empty the cart after, so this page never flashes
@@ -275,7 +280,8 @@ function CheckoutPage() {
                   autoCapitalize="characters"
                   autoComplete="off"
                   disabled={checkingCode}
-                  end={q?.discountCode && !checkingCode ? <CheckIcon aria-label="Code applied" className="size-5 text-brand-ink" /> : null}
+                  maxLength={64}
+                  end={q?.discountCode && typedCode === cart.code && !checkingCode ? <CheckIcon aria-label="Code applied" className="size-5 text-brand-ink" /> : null}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
                       e.preventDefault()
@@ -288,7 +294,7 @@ function CheckoutPage() {
                     <Spinner data-icon="inline-start" />
                     Checking
                   </Btn>
-                ) : cart.code ? (
+                ) : cart.code && (!typedCode || typedCode === cart.code) ? (
                   <Btn
                     type="button"
                     variant="secondary"
@@ -301,7 +307,7 @@ function CheckoutPage() {
                     Remove
                   </Btn>
                 ) : (
-                  <Btn type="button" variant="secondary" className="min-w-28" disabled={!codeInput.trim()} onClick={applyCode}>
+                  <Btn type="button" variant="secondary" className="min-w-28" disabled={!typedCode} onClick={applyCode}>
                     Apply
                   </Btn>
                 )}

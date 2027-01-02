@@ -14,6 +14,8 @@ export interface OrderInput extends CartInput {
   address: ShipAddress | null
   note?: string
   saveAddress?: boolean
+  /** Whether the total on screen had the code taken off. Left out (an older open tab) counts as yes. */
+  codeApplied?: boolean
 }
 
 export interface CreateOrderOptions {
@@ -54,7 +56,11 @@ export async function createOrder(opts: CreateOrderOptions): Promise<CreateOrder
     return { error: "This account is not active. Contact us for help." }
   }
   if (placing && problems.length) return { error: problems.join(" "), refresh: true }
-  if (input.code?.trim() && codeMessage) return { error: codeMessage }
+  // A code that isn't accepted is left off, never a reason to refuse the order. The one exception is a code that
+  // stopped working after it was applied: show the new, higher total before charging it.
+  if (codeMessage && input.codeApplied !== false) {
+    return { error: `${codeMessage} The total no longer includes it. You can still continue without it.`, refresh: true }
+  }
   if (!quote.lines.length) return { error: placing ? "The order is empty." : "Add at least one product." }
 
   if (opts.draftId) {
