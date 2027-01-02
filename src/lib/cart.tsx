@@ -1,5 +1,5 @@
 import { CART_COOKIE, encodeCart, type CartItem, type SavedCart } from "./cart-cookie"
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react"
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
 
 type Quantities = SavedCart["quantities"]
 
@@ -7,8 +7,23 @@ export interface CartState extends SavedCart {
   setQuantity: (productId: number, qty: number) => void
   setCode: (code: string) => void
   clear: () => void
+  /** Empty the saved copy right away but leave this page as it is; call `clear` once the page has moved on. */
+  clearSaved: () => void
   items: CartItem[]
   count: number
+}
+
+function readSaved(key: string) {
+  const raw = localStorage.getItem(key)
+  const parsed = raw ? JSON.parse(raw) : {}
+  return { quantities: (parsed.quantities ?? {}) as Quantities, code: (parsed.code ?? "") as string }
+}
+
+function save(key: string, userId: string | null, cart: SavedCart) {
+  localStorage.setItem(key, JSON.stringify(cart))
+  const empty = Object.keys(cart.quantities).length === 0 && !cart.code
+  const secure = location.protocol === "https:" ? "; secure" : ""
+  document.cookie = `${CART_COOKIE}=${empty ? "" : encodeCart(userId, cart)}; path=/; samesite=lax${secure}; max-age=${empty ? 0 : 31_536_000}`
 }
 
 function sameQuantities(a: Quantities, b: Quantities) {
@@ -33,17 +48,20 @@ export function CartProvider({ userId, initial, children }: { userId: string | n
   const [quantities, setQuantities] = useState<Quantities>(initial?.quantities ?? {})
   const [code, setCode] = useState(initial?.code ?? "")
   const [loaded, setLoaded] = useState(false)
+  const received = useRef<string | null>(null)
+  const latest = useRef<SavedCart>({ quantities, code })
+  useEffect(() => {
+    latest.current = { quantities, code }
+  }, [quantities, code])
   const [readyStore] = useState<ReadyStore>(() => ({ ready: initial !== null, atRender: initial !== null, listeners: new Set() }))
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(key)
-      const parsed = raw ? JSON.parse(raw) : {}
-      const saved: Quantities = parsed.quantities ?? {}
+      const saved = readSaved(key)
       // Usually the server already rendered this same cart from its cookie. Keep the current object then: a new
       // one would re-render everything that reads the cart just as the page is becoming interactive.
-      setQuantities((q) => (sameQuantities(q, saved) ? q : saved))
-      setCode(parsed.code ?? "")
+      setQuantities((q) => (sameQuantities(q, saved.quantities) ? q : saved.quantities))
+      setCode(saved.code)
     } catch {
       setQuantities({})
     }
@@ -54,11 +72,40 @@ export function CartProvider({ userId, initial, children }: { userId: string | n
 
   useEffect(() => {
     if (!loaded) return
-    localStorage.setItem(key, JSON.stringify({ quantities, code }))
-    const empty = Object.keys(quantities).length === 0 && !code
-    const secure = location.protocol === "https:" ? "; secure" : ""
-    document.cookie = `${CART_COOKIE}=${empty ? "" : encodeCart(userId, { quantities, code })}; path=/; samesite=lax${secure}; max-age=${empty ? 0 : 31_536_000}`
+    // A cart that just came from another tab is already saved; writing it back could undo a newer change there.
+    const fromOtherTab = JSON.stringify({ quantities, code }) === received.current
+    received.current = null
+    if (!fromOtherTab) save(key, userId, { quantities, code })
   }, [key, userId, quantities, code, loaded])
+
+  // Follow changes made in other tabs, so an order placed in one doesn't leave its items in the rest. Phones can
+  // pause background tabs and drop the event, so check again when the tab comes back.
+  useEffect(() => {
+    function sync() {
+      try {
+        const saved = readSaved(key)
+        const now = latest.current
+        if (sameQuantities(now.quantities, saved.quantities) && now.code === saved.code) return
+        received.current = JSON.stringify(saved)
+        setQuantities(saved.quantities)
+        setCode(saved.code)
+      } catch {
+        // Unreadable saved cart: keep what's on screen.
+      }
+    }
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === key) sync()
+    }
+    const onVisible = () => {
+      if (document.visibilityState === "visible") sync()
+    }
+    window.addEventListener("storage", onStorage)
+    document.addEventListener("visibilitychange", onVisible)
+    return () => {
+      window.removeEventListener("storage", onStorage)
+      document.removeEventListener("visibilitychange", onVisible)
+    }
+  }, [key])
 
   const setQuantity = useCallback((productId: number, qty: number) => {
     setQuantities((q) => {
@@ -74,6 +121,8 @@ export function CartProvider({ userId, initial, children }: { userId: string | n
     setCode("")
   }, [])
 
+  const clearSaved = useCallback(() => save(key, userId, { quantities: {}, code: "" }), [key, userId])
+
   const value = useMemo<CartState>(() => {
     const items = Object.entries(quantities).map(([id, quantity]) => ({ productId: Number(id), quantity }))
     return {
@@ -82,10 +131,11 @@ export function CartProvider({ userId, initial, children }: { userId: string | n
       setQuantity,
       setCode,
       clear,
+      clearSaved,
       items,
       count: items.reduce((s, i) => s + i.quantity, 0),
     }
-  }, [quantities, code, setQuantity, clear])
+  }, [quantities, code, setQuantity, clear, clearSaved])
 
   return (
     <CartReadyContext.Provider value={readyStore}>

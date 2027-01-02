@@ -182,8 +182,10 @@ function CheckoutPage() {
                 }
                 return
               }
-              // Move to the confirmation first and empty the cart after, so this page never flashes
+              // The order exists now, so empty the saved cart at once in case the shopper leaves before the
+              // confirmation loads. Empty the one on screen after moving there, so this page never flashes
               // "Your cart is empty". The button keeps its spinner until the new page is up.
+              cart.clearSaved()
               await router.navigate({ to: "/orders/$orderNumber", params: { orderNumber: res.orderNumber }, search: { placed: true } })
               cart.clear()
               toast.success(`Order ${res.orderNumber} placed`)
