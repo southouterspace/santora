@@ -3,7 +3,7 @@ import { getCookie, getRequest, getRequestUrl, setCookie } from "@tanstack/react
 import { count, eq } from "drizzle-orm"
 import { z } from "zod"
 import { mayBeAdmin } from "../admins"
-import { findValidInvite, getViewerState, setUserPassword } from "../auth"
+import { findValidInvite, getViewerState, setUserPassword, usedInviteBySignedInUser } from "../auth"
 import { googleEnabled } from "../google"
 import { db, schema } from "../db"
 import { flags } from "../flags"
@@ -92,7 +92,8 @@ export const getInviteInfo = createServerFn({ method: "GET" })
   .validator(z.object({ token: z.string() }))
   .handler(async ({ data }) => {
     const t = await findValidInvite(data.token)
-    if (!t) return { valid: false as const }
+    // `mine`: the signed-in user already used this link (e.g. they refreshed the passkey step).
+    if (!t) return { valid: false as const, mine: await usedInviteBySignedInUser(data.token) }
     const [u] = await db().select().from(schema.users).where(eq(schema.users.id, t.userId))
     return { valid: true as const, email: u?.email ?? "", name: u?.name ?? "" }
   })

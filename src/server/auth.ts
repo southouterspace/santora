@@ -106,3 +106,15 @@ export async function findValidInvite(token: string) {
   if (!t || t.usedAt || t.expiresAt < Date.now()) return null
   return t
 }
+
+/** True when the signed-in user is the one who used this invite link. */
+export async function usedInviteBySignedInUser(token: string) {
+  const user = await getSessionUser()
+  if (!user) return false
+  const [t] = await db()
+    .select({ userId: schema.authTokens.userId, usedAt: schema.authTokens.usedAt })
+    .from(schema.authTokens)
+    .where(eq(schema.authTokens.id, await sha256(token)))
+    .limit(1)
+  return !!t?.usedAt && t.userId === user.id
+}

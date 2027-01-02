@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useRouter } from "@tanstack/react-router"
+import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router"
 import { useState } from "react"
 import { AuthCard } from "~/components/auth-card"
 import { Alert, Btn, CheckField, TextField, errorMessage, formValues } from "~/components/ui"
@@ -7,7 +7,12 @@ import { getInviteInfo, redeemInvite } from "~/server/fns/session"
 
 // Invite links: the customer sets a first password, then can add a passkey.
 export const Route = createFileRoute("/account-link/$token")({
-  loader: ({ params }) => getInviteInfo({ data: { token: params.token } }),
+  loader: async ({ params }) => {
+    const info = await getInviteInfo({ data: { token: params.token } })
+    // Already set up with this link: go to the shop, where the passkey prompt shows if they have none.
+    if (!info.valid && info.mine) throw redirect({ to: "/" })
+    return info
+  },
   component: AccountLinkPage,
 })
 
