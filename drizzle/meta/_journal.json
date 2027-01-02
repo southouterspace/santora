@@ -15,6 +15,13 @@
       "when": 1797214412430,
       "tag": "0001_product_options",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798903132612,
+      "tag": "0002_chatgpt_connection",
+      "breakpoints": true
     }
   ]
 }

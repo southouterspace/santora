@@ -4,6 +4,7 @@ import { BottomBar, Btn, PageHeader, SelectField, SwitchField, TextAreaField, Te
 import { centsToInput, parseMoney } from "~/lib/money"
 import { Spinner } from "~/components/ui/spinner"
 import type { ShippingMode, SignupMode, StoreSettings, TrackingProvider } from "~/lib/settings"
+import { disconnectChatGpt, getChatGptConnection } from "~/server/fns/connect"
 import { adminGetSettings, adminSaveSettings } from "~/server/fns/admin"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs"
 import { COPY_GROUPS, DEFAULT_COPY, type CopyField, type CopyKey } from "~/lib/copy"
@@ -13,7 +14,10 @@ const TABS = ["general", "copy"] as const
 
 export const Route = createFileRoute("/admin/settings")({
   validateSearch: searchParams({ tab: oneOf(TABS) }),
-  loader: () => adminGetSettings(),
+  loader: async () => {
+    const [settings, chatgpt] = await Promise.all([adminGetSettings(), getChatGptConnection()])
+    return { settings, chatgpt }
+  },
   component: SettingsPage,
 })
 
@@ -40,7 +44,7 @@ function textFields(s: StoreSettings) {
 
 function SettingsPage() {
   const { flags } = Route.useRouteContext().viewer
-  const initial = Route.useLoaderData()
+  const { settings: initial, chatgpt } = Route.useLoaderData()
   const router = useRouter()
   const navigate = useNavigate({ from: Route.fullPath })
   const tab = Route.useSearch().tab ?? "general"
@@ -114,6 +118,8 @@ function SettingsPage() {
             Manage passkeys and password
           </Link>
         </Card>
+
+        {chatgpt ? <ChatGptCard {...chatgpt} /> : null}
 
         <Card title="Store">
           <TextField label="Store name" name="storeName" value={s.storeName} onValueChange={(v) => set("storeName", v)} />
@@ -238,6 +244,48 @@ function SettingsPage() {
         </div>
       </BottomBar>
     </div>
+  )
+}
+
+function ChatGptCard({ url, connected }: { url: string; connected: boolean }) {
+  const router = useRouter()
+  return (
+    <Card title="ChatGPT" description="Set up customer accounts by asking ChatGPT. Add this address as a custom MCP server in ChatGPT's Plugins page.">
+      <TextField
+        label="Server address"
+        name="mcpUrl"
+        value={url}
+        readOnly
+        end={
+          <Btn
+            variant="ghost"
+            size="sm"
+            onClick={async () => {
+              await navigator.clipboard.writeText(url)
+              toast.success("Copied")
+            }}
+          >
+            Copy
+          </Btn>
+        }
+      />
+      {connected ? (
+        <Btn
+          variant="secondary"
+          onClick={async () => {
+            try {
+              await disconnectChatGpt()
+              toast.success("ChatGPT disconnected")
+              router.invalidate()
+            } catch (err) {
+              toast.error(errorMessage(err))
+            }
+          }}
+        >
+          Disconnect ChatGPT
+        </Btn>
+      ) : null}
+    </Card>
   )
 }
 

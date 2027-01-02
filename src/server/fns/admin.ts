@@ -1,4 +1,3 @@
-import { isListedAdmin } from "../admins"
 import { createServerFn } from "@tanstack/react-start"
 import { and, asc, count, desc, eq, gte, isNotNull, like, lte, ne, or, sql, sum } from "drizzle-orm"
 import { z } from "zod"
@@ -7,10 +6,10 @@ import { ORDER_STATUSES, canChangeStatus } from "~/lib/order-status"
 import { BUCKETS, RANGE_KEYS, groupByBucket, rangeBounds, totals, type ProfitOrder } from "~/lib/profit"
 import { DEFAULT_SETTINGS, type StoreSettings } from "~/lib/settings"
 import { CARRIER_IDS, parseTrackingInput, trackingUrlFor } from "~/lib/tracking"
-import { issueInviteToken, requireAdmin } from "../auth"
+import { requireAdmin } from "../auth"
+import { createCustomer, listCustomers, listTiers, sendAccountLink, setCustomerPrices, updateCustomer } from "../customers"
 import { db, schema } from "../db"
-import { appUrl } from "../email"
-import { sendAuthEmail, sendStatusEmail } from "../emails"
+import { sendStatusEmail } from "../emails"
 import { loadSettings, saveSettings } from "../settings-store"
 import { loadPricing } from "../store"
 import { refreshOrderTracking } from "../tracking"
@@ -202,29 +201,8 @@ export const bulkSetPrices = createServerFn({ method: "POST" })
 
 export const adminListCustomers = createServerFn({ method: "GET" }).handler(async () => {
   await requireAdmin()
-  const d = db()
-  const rows = await d
-    .select({
-      id: schema.users.id,
-      name: schema.users.name,
-      email: schema.users.email,
-      phone: schema.users.phone,
-      status: schema.users.status,
-      percentOff: schema.users.percentOff,
-      tierName: schema.tiers.name,
-      tierPercentOff: schema.tiers.percentOff,
-      lastLoginAt: schema.users.lastLoginAt,
-      createdAt: schema.users.createdAt,
-      orders: sql<number>`(SELECT COUNT(*) FROM orders o WHERE o.user_id = ${schema.users.id} AND o.status != 'cancelled')`,
-      spentCents: sql<number>`(SELECT COALESCE(SUM(o.total_cents), 0) FROM orders o WHERE o.user_id = ${schema.users.id} AND o.paid_at IS NOT NULL AND o.status != 'cancelled')`,
-      overrides: sql<number>`(SELECT COUNT(*) FROM customer_prices cp WHERE cp.user_id = ${schema.users.id})`,
-    })
-    .from(schema.users)
-    .leftJoin(schema.tiers, eq(schema.tiers.id, schema.users.tierId))
-    .where(eq(schema.users.role, "customer"))
-    .orderBy(desc(schema.users.createdAt))
-  const tiers = await d.select().from(schema.tiers).orderBy(asc(schema.tiers.percentOff))
-  return { customers: rows, tiers }
+  const [customers, tiers] = await Promise.all([listCustomers(), listTiers()])
+  return { customers, tiers }
 })
 
 export const adminGetCustomer = createServerFn({ method: "GET" })
@@ -290,27 +268,14 @@ export const saveCustomer = createServerFn({ method: "POST" })
   .validator(customerInput)
   .handler(async ({ data }) => {
     await requireAdmin()
-    const d = db()
-    const { id, sendInvite, ...values } = data
-    const [clash] = await d.select().from(schema.users).where(eq(schema.users.email, values.email))
-    if (clash && clash.id !== id) return { error: "Another account already uses that email." }
+    const { id, sendInvite, status, ...values } = data
     if (id) {
-      await d.update(schema.users).set(values).where(and(eq(schema.users.id, id), eq(schema.users.role, "customer")))
-      if (values.status === "disabled") await d.delete(schema.sessions).where(eq(schema.sessions.userId, id))
-      return { ok: true as const, id, inviteLink: null, emailed: false }
+      const res = await updateCustomer(id, status ? { ...values, status } : values)
+      return "error" in res ? res : { ...res, inviteLink: null, emailed: false }
     }
-    const [u] = await d
-      .insert(schema.users)
-      // An allowlisted email (ADMIN_EMAILS) becomes an admin; everyone else is a customer.
-      .values({ ...values, id: crypto.randomUUID(), status: "invited", role: isListedAdmin(values.email) ? "admin" : "customer" })
-      .returning()
-    const token = await issueInviteToken(u.id)
-    const link = appUrl(`/account-link/${token}`)
-    let emailed = false
-    if (sendInvite) {
-      emailed = (await sendAuthEmail(await loadSettings(), u.email, u.name, link, "invite")).ok
-    }
-    return { ok: true as const, id: u.id, inviteLink: link, emailed }
+    const res = await createCustomer(values, !!sendInvite)
+    if ("error" in res) return res
+    return { ok: true as const, id: res.id, inviteLink: res.link, emailed: res.emailed }
   })
 
 /** A link that lets the customer set a new password (first time or reset). Works for 14 days, once. */
@@ -320,10 +285,7 @@ export const createAccountLink = createServerFn({ method: "POST" })
     await requireAdmin()
     const [u] = await db().select().from(schema.users).where(eq(schema.users.id, data.id))
     if (!u) return { error: "Customer not found" }
-    const token = await issueInviteToken(u.id)
-    const link = appUrl(`/account-link/${token}`)
-    const emailed = data.send ? (await sendAuthEmail(await loadSettings(), u.email, u.name, link, "invite")).ok : false
-    return { ok: true as const, link, emailed }
+    return { ok: true as const, ...(await sendAccountLink(u, data.send)) }
   })
 
 export const approveCustomer = createServerFn({ method: "POST" })
@@ -350,22 +312,7 @@ export const setCustomerPrice = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     await requireAdmin()
-    const d = db()
-    for (const productId of data.productIds) {
-      if (!data.rule) {
-        await d
-          .delete(schema.customerPrices)
-          .where(and(eq(schema.customerPrices.userId, data.userId), eq(schema.customerPrices.productId, productId)))
-      } else {
-        await d
-          .insert(schema.customerPrices)
-          .values({ userId: data.userId, productId, ...data.rule, updatedAt: Date.now() })
-          .onConflictDoUpdate({
-            target: [schema.customerPrices.userId, schema.customerPrices.productId],
-            set: { ...data.rule, updatedAt: Date.now() },
-          })
-      }
-    }
+    await setCustomerPrices(data.userId, data.productIds, data.rule)
     return { ok: true as const }
   })
 

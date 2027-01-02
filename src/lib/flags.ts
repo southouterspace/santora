@@ -24,6 +24,8 @@ export const FLAG_DEFAULTS = {
   settingsCache: true,
   /** Pixel-shader bottle pictures on the shop cards. */
   productImages: false,
+  /** Admins can connect ChatGPT (Admin > Settings) to manage customer accounts by asking. */
+  chatgpt: true,
 } as const
 
 export type FlagName = keyof typeof FLAG_DEFAULTS

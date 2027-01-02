@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as AdminRouteRouteImport } from './routes/admin/route'
 import { Route as CheckoutRouteImport } from './routes/checkout'
+import { Route as ConnectRouteImport } from './routes/connect'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as OrdersRouteRouteImport } from './routes/orders/route'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -51,6 +52,11 @@ const AdminRouteRoute = AdminRouteRouteImport.update({
 const CheckoutRoute = CheckoutRouteImport.update({
   id: '/checkout',
   path: '/checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConnectRoute = ConnectRouteImport.update({
+  id: '/connect',
+  path: '/connect',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -155,6 +161,7 @@ export interface FileRoutesByFullPath {
   '/orders': typeof OrdersRouteRouteWithChildren
   '/account': typeof AccountRoute
   '/checkout': typeof CheckoutRoute
+  '/connect': typeof ConnectRoute
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/setup': typeof SetupRoute
@@ -178,6 +185,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
   '/checkout': typeof CheckoutRoute
+  '/connect': typeof ConnectRoute
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/setup': typeof SetupRoute
@@ -204,6 +212,7 @@ export interface FileRoutesById {
   '/orders': typeof OrdersRouteRouteWithChildren
   '/account': typeof AccountRoute
   '/checkout': typeof CheckoutRoute
+  '/connect': typeof ConnectRoute
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/setup': typeof SetupRoute
@@ -231,6 +240,7 @@ export interface FileRouteTypes {
     | '/orders'
     | '/account'
     | '/checkout'
+    | '/connect'
     | '/login'
     | '/reset-password'
     | '/setup'
@@ -254,6 +264,7 @@ export interface FileRouteTypes {
     | '/'
     | '/account'
     | '/checkout'
+    | '/connect'
     | '/login'
     | '/reset-password'
     | '/setup'
@@ -279,6 +290,7 @@ export interface FileRouteTypes {
     | '/orders'
     | '/account'
     | '/checkout'
+    | '/connect'
     | '/login'
     | '/reset-password'
     | '/setup'
@@ -305,6 +317,7 @@ export interface RootRouteChildren {
   OrdersRouteRoute: typeof OrdersRouteRouteWithChildren
   AccountRoute: typeof AccountRoute
   CheckoutRoute: typeof CheckoutRoute
+  ConnectRoute: typeof ConnectRoute
   LoginRoute: typeof LoginRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SetupRoute: typeof SetupRoute
@@ -342,6 +355,13 @@ declare module '@tanstack/react-router' {
       path: '/checkout'
       fullPath: '/checkout'
       preLoaderRoute: typeof CheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/connect': {
+      id: '/connect'
+      path: '/connect'
+      fullPath: '/connect'
+      preLoaderRoute: typeof ConnectRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -528,6 +548,7 @@ const rootRouteChildren: RootRouteChildren = {
   OrdersRouteRoute: OrdersRouteRouteWithChildren,
   AccountRoute: AccountRoute,
   CheckoutRoute: CheckoutRoute,
+  ConnectRoute: ConnectRoute,
   LoginRoute: LoginRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SetupRoute: SetupRoute,

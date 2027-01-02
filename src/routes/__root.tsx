@@ -352,7 +352,7 @@ function PasskeyPrompt() {
   }, [user])
   const ageOk = !viewer.store.compliance.ageGate || viewer.ageConfirmed
   const open =
-    !!user && viewer.flags.passkeys && !viewer.hasPasskey && ready && !hidden && ageOk && !pathname.startsWith("/account-link")
+    !!user && viewer.flags.passkeys && !viewer.hasPasskey && ready && !hidden && ageOk && !pathname.startsWith("/account-link") && pathname !== "/connect"
   function dismiss() {
     if (user) localStorage.setItem(passkeyPromptKey(user.id), "1")
     setHidden(true)

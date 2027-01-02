@@ -1,8 +1,10 @@
+import { cimd } from "@better-auth/cimd"
+import { mcp } from "@better-auth/mcp"
 import { passkey } from "@better-auth/passkey"
 import { betterAuth } from "better-auth"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import { APIError, createAuthMiddleware } from "better-auth/api"
-import { admin, magicLink } from "better-auth/plugins"
+import { admin, jwt, magicLink } from "better-auth/plugins"
 import { tanstackStartCookies } from "better-auth/tanstack-start"
 import { eq, sql } from "drizzle-orm"
 import { normalizeEmail } from "../lib/email"
@@ -10,6 +12,8 @@ import { isListedAdmin, mayBeAdmin } from "./admins"
 import { flags } from "./flags"
 import { googleEnabled } from "./google"
 import { VIEWER_COOKIE } from "./viewer-cookie"
+import { chatGptClientOptions } from "./mcp/chatgpt-client"
+import { ACCOUNTS_SCOPE, mcpUrl } from "./mcp/config"
 import { hashPassword, verifyPassword } from "./crypto"
 import { db, schema } from "./db"
 import { sendAuthEmail } from "./emails"
@@ -37,6 +41,14 @@ function createAuth() {
         account: schema.accounts,
         verification: schema.verifications,
         passkey: schema.passkeys,
+        jwks: schema.jwks,
+        oauthClient: schema.oauthClient,
+        oauthResource: schema.oauthResource,
+        oauthClientResource: schema.oauthClientResource,
+        oauthRefreshToken: schema.oauthRefreshToken,
+        oauthAccessToken: schema.oauthAccessToken,
+        oauthConsent: schema.oauthConsent,
+        oauthClientAssertion: schema.oauthClientAssertion,
       },
     }),
     // OAuth errors (expired link, cancelled consent) land on the sign-in page, not Better Auth's error page.
@@ -89,6 +101,8 @@ function createAuth() {
         await sendAuthEmail(await loadSettings(), user.email, user.name, url, "reset")
       },
     },
+    // The jwt plugin's own token endpoint is not needed: ChatGPT gets tokens from /oauth2/token.
+    disabledPaths: ["/token"],
     plugins: [
       admin({ defaultRole: "customer", adminRoles: ["admin"] }),
       magicLink({
@@ -100,6 +114,19 @@ function createAuth() {
       }),
       ...(flags.passkeys
         ? [passkey({ rpID: new URL(origin).hostname, rpName: "Santora Health", origin })]
+        : []),
+      // Lets an admin connect ChatGPT to /mcp (src/server/mcp).
+      ...(flags.chatgpt
+        ? [
+            jwt({ disableSettingJwtHeader: true }),
+            mcp({
+              loginPage: "/connect/login",
+              consentPage: "/connect/consent",
+              resource: mcpUrl(),
+              scopes: ["openid", "email", "offline_access", ACCOUNTS_SCOPE],
+            }),
+            cimd(chatGptClientOptions()),
+          ]
         : []),
       tanstackStartCookies(), // must be last
     ],

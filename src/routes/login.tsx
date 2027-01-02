@@ -1,4 +1,5 @@
 import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router"
+import { nextPath } from "~/lib/next-path"
 import { searchParams, str } from "~/lib/search"
 import { useEffect, useState } from "react"
 import { AuthCard } from "~/components/auth-card"
@@ -6,12 +7,13 @@ import { Alert, Btn, TextField, formValues } from "~/components/ui"
 import { authClient } from "~/lib/auth-client"
 import { getSetupState } from "~/server/fns/session"
 
-const validateSearch = searchParams({ error: str })
+const validateSearch = searchParams({ error: str, next: nextPath })
 
 export const Route = createFileRoute("/login")({
   validateSearch,
-  beforeLoad: async ({ context }) => {
-    if (context.viewer.user) throw redirect({ to: context.viewer.user.role === "admin" ? "/admin" : "/" })
+  beforeLoad: async ({ context, search }) => {
+    // With `next`, Better Auth has just said this browser needs to sign in, so show the form.
+    if (context.viewer.user && !search.next) throw redirect({ to: context.viewer.user.role === "admin" ? "/admin" : "/" })
     const { needsSetup } = await getSetupState()
     if (needsSetup) throw redirect({ to: "/setup" })
   },
@@ -24,12 +26,13 @@ function LoginPage() {
   const { viewer } = Route.useRouteContext()
   const { flags } = viewer
   const router = useRouter()
-  const { error: linkError } = Route.useSearch()
+  const { error: linkError, next } = Route.useSearch()
   const [error, setError] = useState<string | null>(linkError ? socialErrorMessage(linkError) : null)
   const [mode, setMode] = useState<Mode>("password")
   const [email, setEmail] = useState("")
 
   async function finish() {
+    if (next) return window.location.assign(next)
     await router.invalidate()
     const v = router.state.matches[0]?.context as { viewer?: typeof viewer } | undefined
     await router.navigate({ to: v?.viewer?.user?.role === "admin" ? "/admin" : "/" })
@@ -77,7 +80,7 @@ function LoginPage() {
             const address = formValues(e.currentTarget).email
             setEmail(address)
             const res = magic
-              ? await authClient.signIn.magicLink({ email: address, callbackURL: "/" })
+              ? await authClient.signIn.magicLink({ email: address, callbackURL: next ?? "/" })
               : await authClient.requestPasswordReset({ email: address, redirectTo: "/reset-password" })
             if (res.error && res.error.status !== 404) return setError(res.error.message ?? "Something went wrong.")
             setMode(magic ? "sent-magic" : "sent-reset")
@@ -97,7 +100,7 @@ function LoginPage() {
   }
 
   return (
-    <AuthCard title="Sign in">
+    <AuthCard title="Sign in" description={next ? "Use your admin account to connect ChatGPT." : undefined}>
       <div className="flex flex-col gap-4">
         {viewer.googleSignIn ? (
           <Btn
@@ -105,7 +108,7 @@ function LoginPage() {
             size="lg"
             onClick={async () => {
               setError(null)
-              const res = await authClient.signIn.social({ provider: "google", callbackURL: "/", errorCallbackURL: "/login" })
+              const res = await authClient.signIn.social({ provider: "google", callbackURL: next ?? "/", errorCallbackURL: "/login" })
               if (res?.error) setError(res.error.message ?? "Couldn't start Google sign-in.")
             }}
           >
