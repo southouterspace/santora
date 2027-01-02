@@ -196,37 +196,37 @@ function SiteFooter() {
   const inAdmin = pathname.startsWith("/admin")
   return (
     <footer className={cx(!inAdmin && "border-t border-border bg-muted/50")}>
+      {/* The extra bottom padding keeps the footer clear of a pinned bar (the shop's order bar only shows below lg). */}
       <div
         className={cx(
-          "flex flex-col justify-between gap-4 text-xs leading-relaxed text-muted-foreground",
-          "site-width",
-          inAdmin ? "pb-6 [.has-bottom-bar_&]:pb-32" : "py-6 max-lg:[.has-bottom-bar_&]:pb-32 sm:flex-row sm:items-end sm:gap-8",
+          "site-width flex flex-col gap-4 text-xs text-muted-foreground",
+          inAdmin ? "pb-6 [.has-bottom-bar_&]:pb-32" : "py-6 max-lg:[.has-bottom-bar_&]:pb-32",
         )}
       >
-        {/* Admin pages only need the theme switch. The extra bottom padding keeps it clear of a pinned bar
-            (the shop's order bar only shows below lg). */}
+        <div className="flex items-center justify-between">
+          {inAdmin ? null : (
+            <Link to="/" aria-label={viewer.store.storeName} className="shrink-0 text-foreground">
+              <Logo />
+            </Link>
+          )}
+          <div className="ml-auto flex">
+            <ThemeSwitch />
+          </div>
+        </div>
+        {/* Admin pages only need the theme switch. */}
         {inAdmin ? null : (
-          <div>
-            <p className="font-medium text-muted-foreground">Research use only.</p>
-            <p className="mt-1">{viewer.store.compliance.disclaimer}</p>
-            <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+            <p className="flex gap-4">
+              <span>Research Use Only</span>
               <Link to="/terms" className="underline">
-                Terms &amp; research-use policy
+                Terms
               </Link>
-              {viewer.store.supportEmail ? (
-                <a href={`mailto:${viewer.store.supportEmail}`} className="underline">
-                  Contact
-                </a>
-              ) : null}
-              <span>
-                © {new Date().getFullYear()} {viewer.store.storeName}
-              </span>
+            </p>
+            <p>
+              © {new Date().getFullYear()} {viewer.store.storeName}
             </p>
           </div>
         )}
-        <div className="self-end">
-          <ThemeSwitch />
-        </div>
       </div>
     </footer>
   )
