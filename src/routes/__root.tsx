@@ -9,6 +9,7 @@ import {
   useRouterState,
 } from "@tanstack/react-router"
 import { useEffect, useState, type ReactNode } from "react"
+import { Logo } from "~/components/logo"
 import { Btn, Modal, Sheet, Toasts, cx, onRadioGroupKeyDown } from "~/components/ui"
 import { CartProvider } from "~/lib/cart"
 import { syncThemeColor, themeBootScript, useTheme, type ThemeChoice } from "~/lib/theme"
@@ -138,8 +139,8 @@ function SiteHeader() {
         </div>
       ) : null}
       <div className="site-width flex h-14 items-center justify-between gap-3">
-        <Link to="/" className="truncate text-base font-bold tracking-tight">
-          {viewer.store.storeName}
+        <Link to="/" aria-label={viewer.store.storeName} className="shrink-0">
+          <Logo />
         </Link>
         <nav className="hidden items-center gap-1 sm:flex">
           {(isAdmin ? [{ to: "/admin", label: "Admin" }, ...links] : links).map((l) => (
