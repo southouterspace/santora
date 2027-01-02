@@ -19,7 +19,6 @@ export function OrderPanel({
 }) {
   const ref = useRef<HTMLElement>(null)
   const lines = products.filter((p) => (quantities[p.id] ?? 0) > 0)
-  const count = lines.reduce((s, p) => s + quantities[p.id], 0)
   return (
     <aside
       ref={ref}
@@ -59,14 +58,8 @@ export function OrderPanel({
               </li>
             ))}
           </ul>
-          <div className="mt-4 flex items-baseline justify-between">
-            <span className="text-sm text-muted-foreground">
-              {count} item{count === 1 ? "" : "s"}
-            </span>
-            <span className="text-xl font-semibold tabular-nums">{formatMoney(total)}</span>
-          </div>
-          <Link to="/checkout" className={buttonClass("accent", "lg", "mt-3 w-full shrink-0")}>
-            Review order
+          <Link to="/checkout" className={buttonClass("accent", "lg", "mt-4 w-full shrink-0 tabular-nums")}>
+            Review order · {formatMoney(total)}
           </Link>
         </>
       )}
