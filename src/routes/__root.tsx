@@ -143,8 +143,7 @@ function SiteHeader() {
           {viewer.store.storeName}
         </Link>
         <nav className="hidden items-center gap-1 sm:flex">
-          {isAdmin ? <AdminLink /> : null}
-          {links.map((l) => (
+          {(isAdmin ? [{ to: "/admin", label: "Admin" }, ...links] : links).map((l) => (
             <Link
               key={l.to}
               to={l.to}
@@ -164,7 +163,16 @@ function SiteHeader() {
           <ThemeSwitch compact />
         </nav>
         <div className="flex items-center gap-1 sm:hidden">
-          {isAdmin ? <AdminLink /> : null}
+          {isAdmin ? (
+            <Link
+              to="/admin"
+              className="flex h-10 items-center rounded-2xl px-3 text-sm font-medium hover:bg-muted"
+              activeProps={{ className: "text-foreground" }}
+              inactiveProps={{ className: "text-muted-foreground" }}
+            >
+              Admin
+            </Link>
+          ) : null}
           <button
             type="button"
             onClick={() => setMenuOpen(true)}
@@ -235,18 +243,6 @@ function ThemeSwitch({ compact = false }: { compact?: boolean }) {
         </button>
       ))}
     </div>
-  )
-}
-
-function AdminLink() {
-  return (
-    <Link
-      to="/admin"
-      className="rounded-full bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/80"
-      activeProps={{ "aria-current": "page" }}
-    >
-      Admin
-    </Link>
   )
 }
 
