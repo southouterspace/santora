@@ -62,7 +62,7 @@ Payment note: <strong>${esc(note)}</strong><br/>
 
 export async function sendNewOrderEmails(settings: StoreSettings, o: Order, items: OrderItem[]) {
   const adminUrl = appUrl(`/admin/orders/${o.id}`)
-  const orderUrl = appUrl(`/orders/${o.orderNumber}`)
+  const orderUrl = appUrl(`/account/orders/${o.orderNumber}`)
   const address = addressText(o)
   const vars = { orderNumber: o.orderNumber, total: formatMoney(o.totalCents) }
 
@@ -99,7 +99,7 @@ ${itemsTable(items)}${totalsBlock(o)}${payHtml(settings, o)}
 }
 
 export async function sendStatusEmail(settings: StoreSettings, o: Order, kind: "paid" | "shipped" | "delivered" | "cancelled") {
-  const orderUrl = appUrl(`/orders/${o.orderNumber}`)
+  const orderUrl = appUrl(`/account/orders/${o.orderNumber}`)
   const copy = {
     paid: { subject: `Payment received for ${o.orderNumber}` },
     shipped: { subject: `Order ${o.orderNumber} has shipped` },

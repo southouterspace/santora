@@ -163,7 +163,7 @@ await shot(a, "11-admin-dashboard")
 await go(a, `${BASE}/admin/products`)
 await shot(a, "12-admin-products")
 
-await go(c, `${BASE}/orders/${orderNumber}`)
+await go(c, `${BASE}/account/orders/${orderNumber}`)
 await c.getByRole("link", { name: "Track package" }).waitFor()
 await shot(c, "13-customer-order-shipped")
 
@@ -208,6 +208,17 @@ await shot(c, "15-code-stopped")
 await place.click()
 await c.waitForURL(/\/orders\/S-/)
 log("order placed after its code stopped working:", withCode, "->", withoutCode)
+
+// --- My Account holds the orders and sign-out; links from before it did still land there ---
+await go(c, `${BASE}/orders/${orderNumber}`)
+await c.waitForURL(`${BASE}/account/orders/${orderNumber}`)
+await go(c, `${BASE}/orders`)
+await c.waitForURL(`${BASE}/account`)
+await c.getByRole("link", { name: new RegExp(orderNumber) }).waitFor()
+await shot(c, "16-my-account")
+await c.getByRole("button", { name: "Sign out" }).click()
+await c.waitForURL(/\/login/)
+log("My Account shows orders and signs out")
 
 await browser.close()
 if (pageErrors.length) {

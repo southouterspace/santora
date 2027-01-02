@@ -32,7 +32,7 @@ const custState = await login(custEmail)
 const ONLY = process.env.ONLY?.split(",")
 let pages = [
   ["anon", "/login"], ["anon", "/terms"],
-  ["cust", "/"], ["cust", "/checkout"], ["cust", "/account"], ["cust", "/orders/S-1001"],
+  ["cust", "/"], ["cust", "/checkout"], ["cust", "/account"], ["cust", "/account/orders/S-1001"],
   ["admin", "/admin"], ["admin", "/admin/orders"], ["admin", "/admin/orders/1"], ["admin", "/admin/orders/new"],
   ["admin", "/admin/products"], ["admin", "/admin/customers"], ["admin", "/admin/discounts"], ["admin", "/admin/settings"],
 ]

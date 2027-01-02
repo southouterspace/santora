@@ -113,7 +113,6 @@ function RootDocument({ children }: { children: ReactNode }) {
 function SiteHeader() {
   const { viewer } = Route.useRouteContext()
   const [menuOpen, setMenuOpen] = useState(false)
-  const router = useRouter()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const user = viewer.user
   const isAdmin = user?.role === "admin"
@@ -124,18 +123,9 @@ function SiteHeader() {
   const links: Array<{ to: string; label: string }> = user
     ? [
         { to: "/", label: "Shop" },
-        { to: "/orders", label: "My orders" },
-        { to: "/account", label: "Account" },
+        { to: "/account", label: "My Account" },
       ]
     : []
-
-  async function signOut() {
-    setMenuOpen(false)
-    const { authClient } = await loadAuthClient()
-    await authClient.signOut()
-    await router.invalidate()
-    router.navigate({ to: "/login" })
-  }
 
   return (
     <header className="site-header relative z-40 border-b border-border bg-background">
@@ -166,11 +156,7 @@ function SiteHeader() {
               {l.label}
             </Link>
           ))}
-          {user ? (
-            <button type="button" onClick={signOut} className="rounded-2xl px-3 py-2 text-sm text-muted-foreground hover:bg-muted">
-              Sign out
-            </button>
-          ) : (
+          {user ? null : (
             <Link to="/login" className="rounded-2xl px-3 py-2 text-sm font-medium text-primary hover:bg-muted">
               Sign in
             </Link>
@@ -211,11 +197,6 @@ function SiteHeader() {
             <span className="text-base">Theme</span>
             <ThemeSwitch />
           </div>
-          {user ? (
-            <button type="button" onClick={signOut} className="py-3.5 text-left text-base text-destructive">
-              Sign out
-            </button>
-          ) : null}
         </nav>
       </Sheet>
     </header>
@@ -329,8 +310,8 @@ function AgeGate() {
   )
 }
 
-// Better Auth's client (with passkeys) is ~50 KB; every page loads this file, but only sign-out and the
-// passkey prompt need it, so fetch it then. Sign-in and account pages import it directly.
+// Better Auth's client (with passkeys) is ~50 KB; every page loads this file, but only the
+// passkey prompt needs it, so fetch it then. Sign-in and account pages import it directly.
 const loadAuthClient = () => import("~/lib/auth-client")
 
 export const passkeyPromptKey = (userId: string) => `santora-passkey-prompt-${userId}`
@@ -372,7 +353,7 @@ function PasskeyPrompt() {
             setError(null)
             const { authClient } = await loadAuthClient()
             const res = await authClient.passkey.addPasskey({ name: deviceName() })
-            if (res?.error) return setError(res.error.message ?? "Couldn't save the passkey. Try again from Account.")
+            if (res?.error) return setError(res.error.message ?? "Couldn't save the passkey. Try again from My Account.")
             setHidden(true)
             await router.invalidate()
           }}

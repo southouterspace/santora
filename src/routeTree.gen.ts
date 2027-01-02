@@ -10,23 +10,24 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AccountRouteImport } from './routes/account'
+import { Route as AccountRouteRouteImport } from './routes/account/route'
 import { Route as AdminRouteRouteImport } from './routes/admin/route'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as ConnectRouteImport } from './routes/connect'
 import { Route as LoginRouteImport } from './routes/login'
-import { Route as OrdersRouteRouteImport } from './routes/orders/route'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AccountLinkTokenRouteImport } from './routes/account-link/$token'
+import { Route as AccountIndexRouteImport } from './routes/account/index'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminDiscountsRouteImport } from './routes/admin/discounts'
 import { Route as AdminProductsRouteImport } from './routes/admin/products'
 import { Route as AdminSettingsRouteImport } from './routes/admin/settings'
 import { Route as OrdersIndexRouteImport } from './routes/orders/index'
 import { Route as OrdersOrderNumberRouteImport } from './routes/orders/$orderNumber'
+import { Route as AccountOrdersOrderNumberRouteImport } from './routes/account/orders/$orderNumber'
 import { Route as AdminCustomersIndexRouteImport } from './routes/admin/customers/index'
 import { Route as AdminCustomersIdRouteImport } from './routes/admin/customers/$id'
 import { Route as AdminOrdersIndexRouteImport } from './routes/admin/orders/index'
@@ -39,7 +40,7 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AccountRoute = AccountRouteImport.update({
+const AccountRouteRoute = AccountRouteRouteImport.update({
   id: '/account',
   path: '/account',
   getParentRoute: () => rootRouteImport,
@@ -62,11 +63,6 @@ const ConnectRoute = ConnectRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const OrdersRouteRoute = OrdersRouteRouteImport.update({
-  id: '/orders',
-  path: '/orders',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -94,6 +90,11 @@ const AccountLinkTokenRoute = AccountLinkTokenRouteImport.update({
   path: '/account-link/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AccountIndexRoute = AccountIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AccountRouteRoute,
+} as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -115,15 +116,21 @@ const AdminSettingsRoute = AdminSettingsRouteImport.update({
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const OrdersIndexRoute = OrdersIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => OrdersRouteRoute,
+  id: '/orders/',
+  path: '/orders/',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const OrdersOrderNumberRoute = OrdersOrderNumberRouteImport.update({
-  id: '/$orderNumber',
-  path: '/$orderNumber',
-  getParentRoute: () => OrdersRouteRoute,
+  id: '/orders/$orderNumber',
+  path: '/orders/$orderNumber',
+  getParentRoute: () => rootRouteImport,
 } as any)
+const AccountOrdersOrderNumberRoute =
+  AccountOrdersOrderNumberRouteImport.update({
+    id: '/orders/$orderNumber',
+    path: '/orders/$orderNumber',
+    getParentRoute: () => AccountRouteRoute,
+  } as any)
 const AdminCustomersIndexRoute = AdminCustomersIndexRouteImport.update({
   id: '/customers/',
   path: '/customers/',
@@ -157,9 +164,8 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/account': typeof AccountRouteRouteWithChildren
   '/admin': typeof AdminRouteRouteWithChildren
-  '/orders': typeof OrdersRouteRouteWithChildren
-  '/account': typeof AccountRoute
   '/checkout': typeof CheckoutRoute
   '/connect': typeof ConnectRoute
   '/login': typeof LoginRoute
@@ -172,8 +178,10 @@ export interface FileRoutesByFullPath {
   '/admin/products': typeof AdminProductsRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/orders/$orderNumber': typeof OrdersOrderNumberRoute
+  '/account/': typeof AccountIndexRoute
   '/admin/': typeof AdminIndexRoute
   '/orders/': typeof OrdersIndexRoute
+  '/account/orders/$orderNumber': typeof AccountOrdersOrderNumberRoute
   '/admin/customers/$id': typeof AdminCustomersIdRoute
   '/admin/orders/$id': typeof AdminOrdersIdRoute
   '/admin/orders/new': typeof AdminOrdersNewRoute
@@ -183,7 +191,6 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/account': typeof AccountRoute
   '/checkout': typeof CheckoutRoute
   '/connect': typeof ConnectRoute
   '/login': typeof LoginRoute
@@ -196,8 +203,10 @@ export interface FileRoutesByTo {
   '/admin/products': typeof AdminProductsRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/orders/$orderNumber': typeof OrdersOrderNumberRoute
+  '/account': typeof AccountIndexRoute
   '/admin': typeof AdminIndexRoute
   '/orders': typeof OrdersIndexRoute
+  '/account/orders/$orderNumber': typeof AccountOrdersOrderNumberRoute
   '/admin/customers/$id': typeof AdminCustomersIdRoute
   '/admin/orders/$id': typeof AdminOrdersIdRoute
   '/admin/orders/new': typeof AdminOrdersNewRoute
@@ -208,9 +217,8 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/account': typeof AccountRouteRouteWithChildren
   '/admin': typeof AdminRouteRouteWithChildren
-  '/orders': typeof OrdersRouteRouteWithChildren
-  '/account': typeof AccountRoute
   '/checkout': typeof CheckoutRoute
   '/connect': typeof ConnectRoute
   '/login': typeof LoginRoute
@@ -223,8 +231,10 @@ export interface FileRoutesById {
   '/admin/products': typeof AdminProductsRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/orders/$orderNumber': typeof OrdersOrderNumberRoute
+  '/account/': typeof AccountIndexRoute
   '/admin/': typeof AdminIndexRoute
   '/orders/': typeof OrdersIndexRoute
+  '/account/orders/$orderNumber': typeof AccountOrdersOrderNumberRoute
   '/admin/customers/$id': typeof AdminCustomersIdRoute
   '/admin/orders/$id': typeof AdminOrdersIdRoute
   '/admin/orders/new': typeof AdminOrdersNewRoute
@@ -236,9 +246,8 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/admin'
-    | '/orders'
     | '/account'
+    | '/admin'
     | '/checkout'
     | '/connect'
     | '/login'
@@ -251,8 +260,10 @@ export interface FileRouteTypes {
     | '/admin/products'
     | '/admin/settings'
     | '/orders/$orderNumber'
+    | '/account/'
     | '/admin/'
     | '/orders/'
+    | '/account/orders/$orderNumber'
     | '/admin/customers/$id'
     | '/admin/orders/$id'
     | '/admin/orders/new'
@@ -262,7 +273,6 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/account'
     | '/checkout'
     | '/connect'
     | '/login'
@@ -275,8 +285,10 @@ export interface FileRouteTypes {
     | '/admin/products'
     | '/admin/settings'
     | '/orders/$orderNumber'
+    | '/account'
     | '/admin'
     | '/orders'
+    | '/account/orders/$orderNumber'
     | '/admin/customers/$id'
     | '/admin/orders/$id'
     | '/admin/orders/new'
@@ -286,9 +298,8 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
-    | '/admin'
-    | '/orders'
     | '/account'
+    | '/admin'
     | '/checkout'
     | '/connect'
     | '/login'
@@ -301,8 +312,10 @@ export interface FileRouteTypes {
     | '/admin/products'
     | '/admin/settings'
     | '/orders/$orderNumber'
+    | '/account/'
     | '/admin/'
     | '/orders/'
+    | '/account/orders/$orderNumber'
     | '/admin/customers/$id'
     | '/admin/orders/$id'
     | '/admin/orders/new'
@@ -313,9 +326,8 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AccountRouteRoute: typeof AccountRouteRouteWithChildren
   AdminRouteRoute: typeof AdminRouteRouteWithChildren
-  OrdersRouteRoute: typeof OrdersRouteRouteWithChildren
-  AccountRoute: typeof AccountRoute
   CheckoutRoute: typeof CheckoutRoute
   ConnectRoute: typeof ConnectRoute
   LoginRoute: typeof LoginRoute
@@ -324,6 +336,8 @@ export interface RootRouteChildren {
   SignupRoute: typeof SignupRoute
   TermsRoute: typeof TermsRoute
   AccountLinkTokenRoute: typeof AccountLinkTokenRoute
+  OrdersOrderNumberRoute: typeof OrdersOrderNumberRoute
+  OrdersIndexRoute: typeof OrdersIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
@@ -340,7 +354,7 @@ declare module '@tanstack/react-router' {
       id: '/account'
       path: '/account'
       fullPath: '/account'
-      preLoaderRoute: typeof AccountRouteImport
+      preLoaderRoute: typeof AccountRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin': {
@@ -369,13 +383,6 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/orders': {
-      id: '/orders'
-      path: '/orders'
-      fullPath: '/orders'
-      preLoaderRoute: typeof OrdersRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -413,6 +420,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AccountLinkTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/account/': {
+      id: '/account/'
+      path: '/'
+      fullPath: '/account/'
+      preLoaderRoute: typeof AccountIndexRouteImport
+      parentRoute: typeof AccountRouteRoute
+    }
     '/admin/': {
       id: '/admin/'
       path: '/'
@@ -443,17 +457,24 @@ declare module '@tanstack/react-router' {
     }
     '/orders/': {
       id: '/orders/'
-      path: '/'
+      path: '/orders'
       fullPath: '/orders/'
       preLoaderRoute: typeof OrdersIndexRouteImport
-      parentRoute: typeof OrdersRouteRoute
+      parentRoute: typeof rootRouteImport
     }
     '/orders/$orderNumber': {
       id: '/orders/$orderNumber'
-      path: '/$orderNumber'
+      path: '/orders/$orderNumber'
       fullPath: '/orders/$orderNumber'
       preLoaderRoute: typeof OrdersOrderNumberRouteImport
-      parentRoute: typeof OrdersRouteRoute
+      parentRoute: typeof rootRouteImport
+    }
+    '/account/orders/$orderNumber': {
+      id: '/account/orders/$orderNumber'
+      path: '/orders/$orderNumber'
+      fullPath: '/account/orders/$orderNumber'
+      preLoaderRoute: typeof AccountOrdersOrderNumberRouteImport
+      parentRoute: typeof AccountRouteRoute
     }
     '/admin/customers/': {
       id: '/admin/customers/'
@@ -500,6 +521,20 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AccountRouteRouteChildren {
+  AccountIndexRoute: typeof AccountIndexRoute
+  AccountOrdersOrderNumberRoute: typeof AccountOrdersOrderNumberRoute
+}
+
+const AccountRouteRouteChildren: AccountRouteRouteChildren = {
+  AccountIndexRoute: AccountIndexRoute,
+  AccountOrdersOrderNumberRoute: AccountOrdersOrderNumberRoute,
+}
+
+const AccountRouteRouteWithChildren = AccountRouteRoute._addFileChildren(
+  AccountRouteRouteChildren,
+)
+
 interface AdminRouteRouteChildren {
   AdminDiscountsRoute: typeof AdminDiscountsRoute
   AdminProductsRoute: typeof AdminProductsRoute
@@ -528,25 +563,10 @@ const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(
   AdminRouteRouteChildren,
 )
 
-interface OrdersRouteRouteChildren {
-  OrdersOrderNumberRoute: typeof OrdersOrderNumberRoute
-  OrdersIndexRoute: typeof OrdersIndexRoute
-}
-
-const OrdersRouteRouteChildren: OrdersRouteRouteChildren = {
-  OrdersOrderNumberRoute: OrdersOrderNumberRoute,
-  OrdersIndexRoute: OrdersIndexRoute,
-}
-
-const OrdersRouteRouteWithChildren = OrdersRouteRoute._addFileChildren(
-  OrdersRouteRouteChildren,
-)
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AccountRouteRoute: AccountRouteRouteWithChildren,
   AdminRouteRoute: AdminRouteRouteWithChildren,
-  OrdersRouteRoute: OrdersRouteRouteWithChildren,
-  AccountRoute: AccountRoute,
   CheckoutRoute: CheckoutRoute,
   ConnectRoute: ConnectRoute,
   LoginRoute: LoginRoute,
@@ -555,6 +575,8 @@ const rootRouteChildren: RootRouteChildren = {
   SignupRoute: SignupRoute,
   TermsRoute: TermsRoute,
   AccountLinkTokenRoute: AccountLinkTokenRoute,
+  OrdersOrderNumberRoute: OrdersOrderNumberRoute,
+  OrdersIndexRoute: OrdersIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport

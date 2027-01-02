@@ -140,7 +140,7 @@ export const getMyOrder = createServerFn({ method: "GET" })
           ne(schema.orders.status, "draft"),
         ),
       )
-    if (!order) throw redirect({ to: "/orders" })
+    if (!order) throw redirect({ to: "/account" })
     const [items, events, settings] = await Promise.all([
       d.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, order.id)),
       d
