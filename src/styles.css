@@ -227,7 +227,7 @@ textarea {
   @apply flex flex-col gap-6 lg:grid lg:grid-cols-12 lg:items-start;
 }
 
-/* The bottom-sheet surface: shared by the Sheet primitive (Menu, forms) and the docked order bar. */
+/* The bottom-sheet surface: shared by the Sheet primitive (forms) and the docked order bar. */
 @utility sheet-surface {
   @apply rounded-t-4xl border-t border-border bg-popover text-popover-foreground shadow-xl;
 }

@@ -10,7 +10,7 @@ import {
 } from "@tanstack/react-router"
 import { useEffect, useState, type ReactNode } from "react"
 import { Logo } from "~/components/logo"
-import { Btn, Modal, Sheet, Toasts, cx, onRadioGroupKeyDown } from "~/components/ui"
+import { Btn, Modal, Toasts, cx, onRadioGroupKeyDown } from "~/components/ui"
 import { CartProvider } from "~/lib/cart"
 import { syncThemeColor, themeBootScript, useTheme, type ThemeChoice } from "~/lib/theme"
 import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react"
@@ -113,7 +113,6 @@ function RootDocument({ children }: { children: ReactNode }) {
 
 function SiteHeader() {
   const { viewer } = Route.useRouteContext()
-  const [menuOpen, setMenuOpen] = useState(false)
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const user = viewer.user
   const isAdmin = user?.role === "admin"
@@ -121,12 +120,10 @@ function SiteHeader() {
   const preview = !viewer.flags.storefront && isAdmin && !inAdmin
   useEffect(() => syncThemeColor(), [preview])
 
-  const links: Array<{ to: string; label: string }> = user
-    ? [
-        { to: "/", label: "Shop" },
-        { to: "/account", label: "My Account" },
-      ]
-    : []
+  // No Shop link: the logo is the way to the shop. What's left fits on a phone, so there is no menu.
+  const links = user
+    ? [...(isAdmin ? [{ to: "/admin", label: "Admin" }] : []), { to: "/account", label: "My Account" }]
+    : [{ to: "/login", label: "Sign in" }]
 
   return (
     <header className="site-header relative z-40 border-b border-border bg-background">
@@ -142,66 +139,20 @@ function SiteHeader() {
         <Link to="/" aria-label={viewer.store.storeName} className="shrink-0">
           <Logo />
         </Link>
-        <nav className="hidden items-center gap-1 sm:flex">
-          {(isAdmin ? [{ to: "/admin", label: "Admin" }, ...links] : links).map((l) => (
-            <Link
-              key={l.to}
-              to={l.to}
-              className="rounded-2xl px-3 py-2 text-sm hover:bg-muted"
-              activeProps={{ className: "font-semibold text-foreground" }}
-              inactiveProps={{ className: "text-muted-foreground" }}
-              activeOptions={{ exact: l.to === "/" }}
-            >
-              {l.label}
-            </Link>
-          ))}
-          {user ? null : (
-            <Link to="/login" className="rounded-2xl px-3 py-2 text-sm font-medium text-primary hover:bg-muted">
-              Sign in
-            </Link>
-          )}
-        </nav>
-        <div className="flex items-center gap-1 sm:hidden">
-          {isAdmin ? (
-            <Link
-              to="/admin"
-              className="flex h-10 items-center rounded-2xl px-3 text-sm font-medium hover:bg-muted"
-              activeProps={{ className: "text-foreground" }}
-              inactiveProps={{ className: "text-muted-foreground" }}
-            >
-              Admin
-            </Link>
-          ) : null}
-          <button
-            type="button"
-            onClick={() => setMenuOpen(true)}
-            className="flex h-10 items-center rounded-2xl px-3 text-sm font-medium text-muted-foreground hover:bg-muted"
-          >
-            Menu
-          </button>
-        </div>
-      </div>
-      <Sheet open={menuOpen} onOpenChange={setMenuOpen} title={user?.name || user?.email || "Menu"}>
-        <nav className="flex flex-col pb-4">
+        <nav className="-mr-3 flex items-center sm:mr-0 sm:gap-1">
           {links.map((l) => (
             <Link
               key={l.to}
               to={l.to}
-              onClick={() => setMenuOpen(false)}
-              className="py-3.5 text-base"
-              activeProps={{ className: "font-semibold" }}
-              activeOptions={{ exact: l.to === "/" }}
+              className="flex h-10 items-center rounded-2xl px-3 text-sm hover:bg-muted"
+              activeProps={{ className: "font-semibold text-foreground" }}
+              inactiveProps={{ className: "text-muted-foreground" }}
             >
               {l.label}
             </Link>
           ))}
-          {user ? null : (
-            <Link to="/login" onClick={() => setMenuOpen(false)} className="py-3.5 text-base">
-              Sign in
-            </Link>
-          )}
         </nav>
-      </Sheet>
+      </div>
     </header>
   )
 }
